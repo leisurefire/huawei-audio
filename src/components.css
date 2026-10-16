@@ -1,0 +1,54 @@
+/* Desktop component state layer. Existing palette/layout tokens remain authoritative. */
+:root{--state-hover:color-mix(in srgb,var(--text) 7%,transparent);--state-pressed:color-mix(in srgb,var(--text) 12%,transparent);--focus-ring:var(--blue);--disabled-opacity:.43;--menu-shadow:0 8px 32px #0002;--control-height:36px;--switch-width:38px;--switch-height:22px;--switch-knob:16px}
+button{position:relative;isolation:isolate}
+button::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:transparent}
+button:is(:hover,[data-preview-state=hover]):not(:disabled)::after{background:var(--state-hover)}
+button:is(:active,[data-preview-state=pressed]):not(:disabled)::after{background:var(--state-pressed)}
+button:is(:focus-visible,[data-preview-state=focus]),input:is(:focus-visible,[data-preview-state=focus]),.select-control:has(select:focus-visible),.select-control[data-preview-state=focus]{outline:2px solid var(--focus-ring);outline-offset:3px}
+button:disabled,input:disabled,.select-control.is-disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
+button[aria-pressed=true]:not(.quick-tile):not(.nav):not([data-eq]):not([data-device]){color:var(--selected-text);background:var(--selected)}
+input[type=checkbox],.shell:not(.compact) input[type=checkbox]{appearance:none;width:var(--switch-width);height:var(--switch-height);border-radius:20px;background:var(--control);border:1px solid transparent}
+input[type=checkbox]::before,.shell:not(.compact) input[type=checkbox]::before{width:var(--switch-knob);height:var(--switch-knob);top:2px;left:2px;box-shadow:0 1px 2px #0002}
+input[type=checkbox]:checked,.shell:not(.compact) input[type=checkbox]:checked{background:var(--blue);border-color:var(--blue)}
+input[type=checkbox]:checked::before,.shell:not(.compact) input[type=checkbox]:checked::before{transform:translateX(16px)}
+input[type=checkbox]:is(:hover,[data-preview-state=hover]):not(:disabled){box-shadow:0 0 0 4px var(--state-hover)}
+input[type=checkbox]:is(:active,[data-preview-state=pressed]):not(:disabled){filter:brightness(.88);box-shadow:0 0 0 4px var(--state-pressed)}
+.select-control{position:relative;display:inline-flex;align-items:center;min-height:var(--control-height);min-width:130px;max-width:260px;border-radius:var(--radius-control);background:var(--control);vertical-align:middle;flex-shrink:0}
+.select-control>select,.shell:not(.compact) .select-control>select,.feature-row .select-control>select{position:absolute;inset:0;width:100%;height:100%;min-width:0;max-width:none;margin:0;padding:0;opacity:0;cursor:pointer}
+.select-value{display:block;width:100%;padding:8px 32px 8px 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;pointer-events:none}
+.select-control::after{content:'';position:absolute;right:12px;top:14px;width:6px;height:6px;border-right:1.7px solid var(--text);border-bottom:1.7px solid var(--text);transform:rotate(45deg);pointer-events:none}
+.shell:not(.compact) .select-control{background:transparent}
+.select-control:is(:hover,[data-preview-state=hover]):not(.is-disabled){background:var(--state-hover)}
+.select-control:is(:active,[data-preview-state=pressed]):not(.is-disabled),.select-control:has([aria-expanded=true]){background:var(--state-pressed)}
+.select-menu{position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;font:14px "Segoe UI","Microsoft YaHei",sans-serif;z-index:1000}
+.select-menu [role=option]{position:relative;padding:9px 30px 9px 12px;min-height:38px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+.select-menu [role=option].is-active{background:var(--state-hover);outline:1px solid var(--line);outline-offset:-1px}
+.select-menu [aria-selected=true]{color:var(--selected-text);background:var(--selected)}
+.select-menu [aria-selected=true]::after{content:'✓';position:absolute;right:10px;font-weight:600}
+.select-menu [aria-disabled=true]{opacity:var(--disabled-opacity);cursor:not-allowed}
+.select-menu [role=option]:active:not([aria-disabled=true]){background:var(--state-pressed)}
+#setting-search,.search-control{appearance:none;height:40px;border:1px solid transparent;border-radius:8px;font:inherit;color:var(--text);background-color:var(--control);padding:0 14px}
+#setting-search{padding-left:38px}
+:is(#setting-search,.search-control)::placeholder{color:var(--muted);opacity:1}
+:is(#setting-search,.search-control):is(:hover,[data-preview-state=hover]):not(:disabled){background-color:color-mix(in srgb,var(--control) 75%,var(--hover))}
+:is(#setting-search,.search-control):is(:active,[data-preview-state=pressed]):not(:disabled){background-color:var(--hover)}
+:is(#setting-search,.search-control):focus{background-color:var(--card);border-color:var(--blue)}
+input[type=search]::-webkit-search-cancel-button{appearance:none;width:14px;height:14px;background:var(--muted);mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 5 10 10M15 5 5 15' stroke='black' stroke-width='2'/%3E%3C/svg%3E") center/contain;cursor:pointer}
+input[type=range]{appearance:none;height:20px;width:220px;max-width:100%;margin:8px 0;border-radius:20px;background:linear-gradient(to right,var(--blue) var(--range-fill,60%),var(--control) var(--range-fill,60%));cursor:pointer}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border:3px solid var(--blue);border-radius:50%;background:white;box-shadow:0 0 0 1px #00000008}
+input[type=range]:is(:hover,[data-preview-state=hover]):not(:disabled){box-shadow:0 0 0 3px var(--state-hover)}
+input[type=range]:is(:active,[data-preview-state=pressed]):not(:disabled)::-webkit-slider-thumb{border-width:4px;box-shadow:0 0 0 3px var(--state-pressed)}
+.segmented{display:flex;gap:2px;padding:3px;background:var(--control);border-radius:22px}
+.segmented button{flex:1;min-height:32px;border-radius:20px;background:transparent;padding:6px 14px}
+.segmented button[aria-pressed=true]{background:var(--card)!important;color:var(--text)!important;box-shadow:0 1px 3px #0002}
+.setting-line,.feature-row,.row{border-color:var(--line)}
+.setting-line:focus-within,.feature-row:focus-within,.row:focus-within{border-radius:8px}
+.banner,.error{display:block;border:1px solid transparent;font-size:13px;line-height:1.5}
+.empty{color:var(--text)}.empty>.ui-icon{width:48px;height:48px;color:var(--muted);margin:8px auto 20px}.empty p{max-width:440px;margin:12px auto 20px}
+@media(forced-colors:active){button,input,.select-control,.select-menu{border:1px solid ButtonText}.select-menu [aria-selected=true],input:checked{outline:2px solid Highlight}}
+
+:is(#setting-search,.search-control){padding-left:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888b94' stroke-width='1.7'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");background-size:19px;background-repeat:no-repeat;background-position:12px center}
+::selection{background:var(--selected);color:var(--selected-text)}
+.compact .quick-sound .eq-options button::after{inset:auto;top:4px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%}
+
+.select-menu{line-height:20px;scrollbar-width:thin;scrollbar-color:var(--muted) transparent}.select-menu::-webkit-scrollbar{width:6px}.select-menu::-webkit-scrollbar-track{background:transparent}.select-menu::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px}.select-menu::-webkit-scrollbar-button{display:none}

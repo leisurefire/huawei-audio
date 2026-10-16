@@ -1,0 +1,25 @@
+耳畔 / EarPan
+Copyright (c) 2026 leisurefire
+SPDX-License-Identifier: GPL-3.0-only
+
+EarPan's original code and documentation are licensed under version 3
+of the GNU General Public License as published by the Free Software
+Foundation. You may redistribute and modify them under those terms.
+
+This program is distributed in the hope that it will be useful, but
+WITHOUT ANY WARRANTY, including the implied warranties of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License
+for details. See LICENSE in the source tree for the full terms.
+
+耳畔的原创代码和文档采用 GNU 通用公共许可证第 3 版。请查阅随附的许可正文。
+从发布页下载与安装包同一版本的源码。可选择 earpan-source.zip 或对应
+标签的 Source code (zip)。开发构建请使用对应提交的源码。构建步骤见 README.md。
+
+Project     https://github.com/leisurefire/huawei-audio
+Releases    https://github.com/leisurefire/huawei-audio/releases
+License     https://www.gnu.org/licenses/gpl-3.0.html
+
+Third-party software retains its own license terms. Third-party product
+images and trademarks belong to their respective owners. No rights to
+those images or marks are granted by the EarPan license. See DISCLAIMER.md
+and public/products/SOURCES.txt in the source archive.

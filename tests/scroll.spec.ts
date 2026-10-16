@@ -1,0 +1,22 @@
+import {test,expect} from '@playwright/test';
+test('background refresh preserves middle-list scroll, search selection and open menu',async({page})=>{
+ await page.goto('/?demo=1');await page.evaluate(()=>document.documentElement.dataset.nativeFrame='true');
+ await page.getByRole('button',{name:'探测 / 刷新能力'}).click();
+ await page.evaluate(()=>{document.querySelector('main')!.scrollTop=450;document.getElementById('feature-triple_left')!.focus({preventScroll:true})});
+ const before=await page.locator('main').evaluate(e=>e.scrollTop);expect(before).toBeGreaterThan(200);
+ await page.keyboard.press('Enter');await page.keyboard.press('End');const activeOption=await page.locator('.select-menu .is-active').textContent();
+ for(let i=0;i<5;i++)await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));
+ expect(await page.locator('main').evaluate(e=>e.scrollTop)).toBe(before);
+ await expect(page.locator('#feature-triple_left')).toBeFocused();
+ await expect(page.locator('#feature-triple_left')).toHaveAttribute('aria-expanded','true');
+ await expect(page.locator('.select-menu .is-active')).toHaveText(activeOption!);
+ await page.keyboard.press('Escape');
+ await page.locator('#setting-search').fill('耳');
+ await page.evaluate(()=>{const e=document.querySelector<HTMLInputElement>('#setting-search')!;e.setSelectionRange(0,1);document.querySelector('main')!.scrollTop=180});
+ const filtered=await page.locator('main').evaluate(e=>e.scrollTop);
+ for(let i=0;i<5;i++)await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));
+ await expect(page.locator('#setting-search')).toHaveValue('耳');await expect(page.locator('#setting-search')).toBeFocused();
+ expect(await page.locator('#setting-search').evaluate((e:HTMLInputElement)=>[e.selectionStart,e.selectionEnd])).toEqual([0,1]);
+ expect(await page.locator('main').evaluate(e=>e.scrollTop)).toBe(filtered);
+ await page.screenshot({path:'evidence/scroll-preserved.png'});
+});

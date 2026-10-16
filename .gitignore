@@ -1,0 +1,23 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+test-results/
+playwright-report/
+.npm-cache/
+.build-tools/
+evidence/
+deliverables/
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+# Local hardware/session history is retained locally, never committed.
+docs/CONTROLS-REVIEW.md
+docs/CONNECTION-LIFECYCLE.md
+docs/FEATURES.md
+docs/PROTOCOL-MATRIX.md
+docs/NOTIFICATIONS.md

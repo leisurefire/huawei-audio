@@ -1,0 +1,6 @@
+import {chromium} from '@playwright/test';
+import {glyph} from '../src/icons.ts';
+const names=['headphones','settings','bluetooth','battery','volume','refresh','bell','theme','voice','ear','expand','close','disconnected','case','sliders','anc','info','tray','power','check','warning'];
+const browser=await chromium.launch();const page=await browser.newPage({viewport:{width:1300,height:1100},deviceScaleFactor:1});
+await page.setContent(`<style>body{font:14px 'Segoe UI';margin:24px;background:#f3f3f5;color:#17181c}.row{display:flex;align-items:center;gap:18px;padding:18px;border-radius:12px;margin:8px;background:white}.dark{background:#25262c;color:#f5f5f7}.selected{background:#dbe9fc;color:#0957f6}.disabled svg{opacity:.43}svg{width:var(--size);height:var(--size)}h1{font-size:20px}label{width:150px;flex:none}small{color:#666}</style><h1>原创 SVG · 16 / 20 / 24px 光学与状态检查</h1><small>官方 Symbol 仅作视觉参考；以下路径均为应用独立绘制。</small>${[16,20,24].flatMap(size=>['light','dark','selected','disabled'].map(cls=>[size,cls,cls+' '+size+'px'])).map(([size,cls,label])=>`<div class="row ${cls}" style="--size:${size}px"><label>${label}</label>${names.map(n=>glyph(n)).join('')}</div>`).join('')}`);
+await page.screenshot({path:'evidence/icon-study.png'});await browser.close();

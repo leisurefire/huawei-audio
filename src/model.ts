@@ -1,0 +1,26 @@
+export type Device = { id:string; name:string; kind:'freeclip'|'studio'; connected:boolean };
+export type Reading = { model:string; firmware:string; battery:(number|null)[]; eq:number|null; presets:number[]; sampled:number };
+export type Notice = { title:string; detail:string; kind:'connected'|'disconnected'|'low'; device_id?:string; device_kind?:string; battery?:(number|null)[] };
+export type Preferences = { connected:boolean; disconnected:boolean; low:boolean; theme:'system'|'light'|'dark' };
+export const defaults:Preferences = {connected:true,disconnected:true,low:true,theme:'system'};
+export function preferences(raw:string|null):Preferences { try {const p=JSON.parse(raw||'{}'); return {connected:typeof p.connected==='boolean'?p.connected:true,disconnected:typeof p.disconnected==='boolean'?p.disconnected:true,low:typeof p.low==='boolean'?p.low:true,theme:['light','dark','system'].includes(p.theme)?p.theme:'system'};} catch{return {...defaults}} }
+export function capability(d:Device,r?:Reading) { return {anc:d.kind==='freeclip'?'unsupported':'unverified',eq: d.kind==='freeclip' && r?.model==='BTFT0017' && r.presets.length>0,read:d.kind==='freeclip'}; }
+export class EventTracker {
+ private previous:Map<string,Device>|null=null;
+ private low=new Set<string>();
+ connections(devices:Device[],prefs:Preferences):Notice[] {
+  const next=new Map(devices.map(d=>[d.id,d])); const out:Notice[]=[];
+  if(this.previous) for(const [id,d] of new Map([...this.previous,...next])) {
+   const before:boolean=this.previous.get(id)?.connected??false,after:boolean=next.get(id)?.connected??false;
+   if(before!==after) {if(!after)this.low.delete(id); const kind=after?'connected':'disconnected';if(prefs[kind])out.push({kind,title:after?'耳机已连接':'耳机已断开',detail:d.name,device_id:d.id,device_kind:d.kind});}
+  }
+  this.previous=next;return out;
+ }
+ battery(d:Device,r:Reading,prefs:Preferences,now=Date.now()):Notice[] {
+  if(!d.connected || now-r.sampled>60000)return [];
+  const values=r.battery.filter((v):v is number=>v!==null && v>=0 && v<=100);
+  if(!values.length)return []; const min=Math.min(...values);
+  if(min>25)this.low.delete(d.id);
+  if(min<=20&&!this.low.has(d.id)){this.low.add(d.id);return prefs.low?[{kind:'low',title:'电量偏低',detail:`${d.name} · 最低 ${min}%`,device_id:d.id,device_kind:d.kind,battery:r.battery }]:[];}return [];
+ }
+}
