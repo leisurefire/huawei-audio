@@ -15,6 +15,7 @@ pub struct Device {
 #[derive(Clone, Serialize)]
 pub struct Reading {
     pub model: String,
+    pub appearance:Option<crate::appearance::Identity>,
     pub firmware: String,
     pub battery: [Option<u8>; 4],
     pub eq: Option<u8>,
@@ -286,17 +287,21 @@ pub(crate) fn eligible(id: &str) -> Result<(), String> {
     }
 }
 pub(crate) fn identity(s: &Session) -> Result<(String, String), String> {
-    let f = s.read([1, 7], &[3, 7, 10, 15])?;
+    let (model,firmware,_)=identity_details(s)?;Ok((model,firmware))
+}
+fn identity_details(s:&Session)->Result<(String,String,Option<crate::appearance::Identity>),String>{
+    let f=s.read([1,7],&[2,3,7,10,15,25])?;
     let model = text(&f, 15);
     if model != "BTFT0017" {
         return Err("型号未通过一代 FreeClip 校验".into());
     }
-    Ok((model, text(&f, 7)))
+    Ok((model,text(&f,7),crate::appearance::decode(&f)))
 }
 pub fn read(id: &str) -> Result<Reading, String> {
+    if devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){return crate::studio::read(id)}
     eligible(id)?;
     let s = Session::open(id)?;
-    let (model, firmware) = identity(&s)?;
+    let (model, firmware, appearance) = identity_details(&s)?;
     let b = s.read([1, 8], &[1, 2, 3])?;
     let mut battery = [None; 4];
     if let Some(v) = b.get(&1).filter(|v| v.len() == 1) {
@@ -311,7 +316,7 @@ pub fn read(id: &str) -> Result<Reading, String> {
         .read([0x2b, 0x4a], &[1, 2, 3, 4, 5, 6, 7, 8])
         .unwrap_or_default();
     Ok(Reading {
-        model,
+        model, appearance,
         firmware,
         battery,
         eq: e.get(&2).filter(|v| v.len() == 1).map(|v| v[0]),

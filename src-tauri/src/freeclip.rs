@@ -80,13 +80,34 @@ fn confirm_once<T>(write:impl FnOnce()->Result<(),String>,readback:impl FnOnce()
  if !matches(&after){return Err("回读与目标不一致，结果未确认；请只读刷新，不自动重试或回滚".into())}Ok(after)
 }
 pub fn peers(id:&str)->Result<Vec<Peer>,String>{
- let s=session(id)?;s.send(&protocol::query([0x2b,0x31],&[1]))?;let mut rows=PeerRows::default();
+ peers_from_session(session(id)?)
+}
+pub(crate) fn peers_from_session(s:Session)->Result<Vec<Peer>,String>{
+ let listing=peer_listing_from_session(s)?;
+ if !listing.complete{return Err("设备列表不完整，请只读刷新".into())}Ok(listing.peers)
+}
+#[derive(Serialize)]pub struct PeerListing{pub peers:Vec<Peer>,pub complete:bool,pub reported_count:u8,pub notice:Option<String>}
+pub(crate) fn peer_listing_from_session(s:Session)->Result<PeerListing,String>{
+ s.send(&protocol::query([0x2b,0x31],&[1]))?;let mut rows=PeerRows::default();
  let end=std::time::Instant::now()+std::time::Duration::from_secs(5);
- for _ in 0..96 {let(cmd,f)=s.next(end)?;if cmd!=[0x2b,0x31]{continue}if rows.push(f)?{return Ok(rows.items.into_values().collect())}}
- Err("设备列表不完整，请只读刷新".into())
+ for _ in 0..96 {
+  // An idle boundary can retain valid rows, but never proves absent peers were unpaired.
+  // Broken/partial frames still propagate as errors through next_event.
+  let Some((cmd,f))=s.next_event(end)? else{return rows.finish()};
+  if cmd!=[0x2b,0x31]{continue}
+  crate::transport_trace::record("peer-row",format!("count={:?}, index={:?}, state={:?}, addressBytes={:?}",byte(&f,2),byte(&f,3),byte(&f,5),f.get(&4).map(Vec::len)));
+  if rows.push(f)?{return rows.finish()}
+ }
+ Err("设备枚举响应过多，请只读刷新".into())
 }
 #[derive(Default)]struct PeerRows{count:Option<u8>,items:std::collections::BTreeMap<u8,Peer>}
-impl PeerRows{fn push(&mut self,f:Fields)->Result<bool,String>{
+impl PeerRows{
+ fn finish(self)->Result<PeerListing,String>{
+  let reported_count=self.count.ok_or("耳机未返回设备列表")?;
+  let complete=self.items.len()==reported_count as usize;
+  Ok(PeerListing{peers:self.items.into_values().collect(),complete,reported_count,notice:if complete{None}else{Some("已更新返回的设备，部分记录未返回".into())}})
+ }
+ fn push(&mut self,f:Fields)->Result<bool,String>{
  let count=byte(&f,2).ok_or("设备列表缺少条数")?;if count>32{return Err("设备列表过大".into())}
  if self.count.is_some_and(|previous|previous!=count){return Err("枚举期间设备条数发生变化，请只读刷新".into())}self.count=Some(count);if count==0{return Ok(true)}
   let index=byte(&f,3).ok_or("设备列表缺少索引")?;let mac=f.get(&4).filter(|v|v.len()==6).ok_or("设备地址长度无效")?;
@@ -100,19 +121,27 @@ pub fn manage_peer(id:&str,address:&str,action:&str)->Result<Vec<Peer>,String>{
  let before=peers(id)?;let peer=before.iter().find(|p|p.address==address).ok_or("设备不在最新列表")?;
  let Some(frame)=plan_peer(peer,action)? else{return Ok(before)};
  let s=session(id)?;
- confirm_once(||{let result=s.send(&frame);drop(s);result},||{std::thread::sleep(std::time::Duration::from_millis(500));peers(id)},|after|after.iter().find(|p|p.address==address).is_some_and(|p|peer_matches(p,action)))
+ confirm_once(||{let result=s.send(&frame);drop(s);result},||{std::thread::sleep(std::time::Duration::from_millis(500));peers(id)},|after|peer_list_matches(after,address,action))
  .map_err(|e|format!("{e}；连接可能已切换"))
 }
-fn peer_matches(p:&Peer,action:&str)->bool{match action{"connect"=>[1,9].contains(&p.state),"disconnect"=>p.state==0,"auto_on"=>p.auto_connect==Some(1),"auto_off"=>p.auto_connect==Some(0),"preferred"=>p.preferred==Some(1),_=>false}}
-fn plan_peer(peer:&Peer,action:&str)->Result<Option<Vec<u8>>,String>{
- let (cmd,tag)=match action{"connect"=>([0x2b,0x33],1),"disconnect"=>([0x2b,0x33],2),"auto_on"=>([0x2b,0x33],4),"auto_off"=>([0x2b,0x33],5),"preferred"=>([0x2b,0x32],1),_=>return Err("不允许此操作（无删除配对功能）".into())};
- if ![0,1,9].contains(&peer.state)||(action=="preferred"&&!peer.preferred.is_some_and(|v|v<=1))||(action.starts_with("auto_")&&!peer.auto_connect.is_some_and(|v|v<=1)){return Err("设备未报告已知状态或所需能力；本次未发送写入".into())}
+pub(crate) fn peer_list_matches(peers:&[Peer],address:&str,action:&str)->bool{let peer=peers.iter().find(|p|p.address==address);if action=="clear_preferred"{peer.is_some_and(|p|p.preferred==Some(0))&&peers.iter().all(|p|p.preferred==Some(0))}else if action=="unpair"{peer.is_none()}else{peer.is_some_and(|p|peer_matches(p,action))}}
+pub(crate) fn peer_matches(p:&Peer,action:&str)->bool{match action{"connect"=>[1,9].contains(&p.state),"disconnect"=>p.state==0,"auto_on"=>p.auto_connect==Some(1),"auto_off"=>p.auto_connect==Some(0),"preferred"=>p.preferred==Some(1),"clear_preferred"=>p.preferred==Some(0),_=>false}}
+pub(crate) fn plan_peer(peer:&Peer,action:&str)->Result<Option<Vec<u8>>,String>{
+ let (cmd,tag)=match action{"connect"=>([0x2b,0x33],1),"disconnect"=>([0x2b,0x33],2),"unpair"=>([0x2b,0x33],3),"auto_on"=>([0x2b,0x33],4),"auto_off"=>([0x2b,0x33],5),"preferred"|"clear_preferred"=>([0x2b,0x32],1),_=>return Err("不允许此操作".into())};
+ if ![0,1,9].contains(&peer.state)||(matches!(action,"preferred"|"clear_preferred")&&!peer.preferred.is_some_and(|v|v<=1))||(action.starts_with("auto_")&&!peer.auto_connect.is_some_and(|v|v<=1)){return Err("设备未报告已知状态或所需能力；本次未发送写入".into())}
  if peer.address.len()!=12||!peer.address.bytes().all(|c|c.is_ascii_hexdigit()){return Err("设备地址无效".into())}
  if peer_matches(peer,action){return Ok(None)}
- let mac=(0..12).step_by(2).map(|i|u8::from_str_radix(&peer.address[i..i+2],16).unwrap()).collect();
+ // Clearing the global preference uses the zero address, not the selected peer MAC.
+ let mac=if action=="clear_preferred"{vec![0;6]}else{(0..12).step_by(2).map(|i|u8::from_str_radix(&peer.address[i..i+2],16).unwrap()).collect()};
  Ok(Some(protocol::frame(cmd,&[(tag,mac)])))
 }
 #[cfg(test)]mod tests{use super::*;
+ #[test]fn studio_sparse_slots_keep_observed_devices_without_claiming_completeness(){
+  let mut rows=PeerRows::default();assert!(PeerRows::default().finish().is_err());
+  for index in [4,6,5,3,2,0]{let f:Fields=[(2,vec![7]),(3,vec![index]),(4,vec![0,1,2,3,4,index]),(5,vec![if index==4||index==6{1}else{0}])].into();assert!(!rows.push(f).unwrap())}
+  let result=rows.finish().unwrap();assert_eq!(result.peers.len(),6);assert_eq!(result.reported_count,7);assert!(!result.complete);assert!(result.notice.is_some());assert_eq!(result.peers.iter().filter(|p|p.state==1).count(),2);
+  let mut empty=PeerRows::default();assert!(empty.push([(2,vec![0])].into()).unwrap());let result=empty.finish().unwrap();assert!(result.complete);assert!(result.peers.is_empty());
+ }
  #[test]fn unknown_boolean_preserved(){let s=specs().remove(0);let r=decode(&s,[(1,vec![7])].into());assert_eq!(r.value,Some(7));assert!(r.options.is_empty())}
  #[test]fn malformed_cannot_write(){let s=specs().remove(0);assert!(decode(&s,[(1,vec![1,0])].into()).value.is_none())}
  #[test]fn model_uncertain_gestures_are_readonly(){for key in ["long_left","swipe_left"]{let s=specs().into_iter().find(|s|s.key==key).unwrap();let r=decode(&s,[(1,vec![10]),(3,vec![0,1,10,18,255])].into());assert_eq!(r.value,Some(10));assert!(r.options.is_empty());assert!(plan_setting(&s,&r,1).is_err());}}
@@ -123,7 +152,9 @@ fn plan_peer(peer:&Peer,action:&str)->Result<Option<Vec<u8>>,String>{
  #[test]fn write_once_and_readback_are_required(){use std::cell::Cell;let writes=Cell::new(0);let result=confirm_once(||{writes.set(writes.get()+1);Ok(())},||Ok(2),|v|*v==2);assert_eq!(result.unwrap(),2);assert_eq!(writes.get(),1);assert!(confirm_once(||Ok(()),||Ok(1),|v|*v==2).unwrap_err().contains("不一致"));assert!(confirm_once::<u8>(||Ok(()),||Err("timeout".into()),|_|true).unwrap_err().contains("可能已生效"));}
  #[test]fn partial_write_failure_never_retries_or_reads(){let e=confirm_once::<u8>(||Err("partial send".into()),||panic!("must not read after partial send"),|_|true).unwrap_err();assert!(e.contains("结果未知"));}
  fn peer()->Peer{Peer{address:"001122334455".into(),name:"fixture".into(),state:0,preferred:Some(0),auto_connect:Some(0)}}
- #[test]fn peer_wire_and_forbidden_actions(){for(action,cmd,tag)in [("connect",[0x2b,0x33],1),("auto_on",[0x2b,0x33],4),("preferred",[0x2b,0x32],1)]{let p=peer();let frame=plan_peer(&p,action).unwrap().unwrap();assert_eq!(protocol::parse(&frame).unwrap(),(cmd,[(tag,vec![0,17,34,51,68,85])].into()));}let p=peer();assert!(plan_peer(&p,"unpair").is_err());assert!(plan_peer(&p,"disconnect").unwrap().is_none());assert!(!peer_matches(&p,"connect"));}
+ #[test]fn clear_priority_uses_zero_address_and_requires_known_capability(){let mut p=peer();p.preferred=Some(1);let frame=plan_peer(&p,"clear_preferred").unwrap().unwrap();assert_eq!(protocol::parse(&frame).unwrap(),([0x2b,0x32],[(1,vec![0;6])].into()));p.preferred=Some(0);assert!(plan_peer(&p,"clear_preferred").unwrap().is_none());for v in [None,Some(7)]{p.preferred=v;assert!(plan_peer(&p,"clear_preferred").is_err())}p.preferred=Some(1);p.state=8;assert!(plan_peer(&p,"clear_preferred").is_err());p.state=0;p.address="bad".into();assert!(plan_peer(&p,"clear_preferred").is_err());}
+ #[test]fn clear_priority_requires_all_reported_peers_to_confirm_no_preference(){let p=peer();let mut other=p.clone();other.address="001122334466".into();assert!(peer_list_matches(&[p.clone(),other.clone()],&p.address,"clear_preferred"));for v in [Some(1),None,Some(7)]{other.preferred=v;assert!(!peer_list_matches(&[p.clone(),other.clone()],&p.address,"clear_preferred"))}assert!(!peer_list_matches(&[],&p.address,"clear_preferred"));assert!(!peer_list_matches(&[other],&p.address,"clear_preferred"));}
+ #[test]fn peer_wire_and_forbidden_actions(){for(action,cmd,tag)in [("unpair",[0x2b,0x33],3),("connect",[0x2b,0x33],1),("auto_on",[0x2b,0x33],4),("preferred",[0x2b,0x32],1)]{let p=peer();let frame=plan_peer(&p,action).unwrap().unwrap();assert_eq!(protocol::parse(&frame).unwrap(),(cmd,[(tag,vec![0,17,34,51,68,85])].into()));}let p=peer();assert!(!peer_list_matches(&[p.clone()],&p.address,"unpair"));assert!(peer_list_matches(&[],&p.address,"unpair"));assert!(!peer_list_matches(&[],&p.address,"connect"));assert!(plan_peer(&p,"unknown").is_err());assert!(plan_peer(&p,"disconnect").unwrap().is_none());assert!(!peer_matches(&p,"connect"));}
  #[test]fn absent_or_unknown_peer_fields_reject_writes(){let mut p=peer();p.preferred=None;p.auto_connect=Some(7);assert!(plan_peer(&p,"preferred").is_err());assert!(plan_peer(&p,"auto_off").is_err());p.state=8;assert!(plan_peer(&p,"connect").is_err());p.state=0;p.address="bad".into();assert!(plan_peer(&p,"connect").is_err());}
  #[test]fn peer_list_rejects_conflicting_and_partial_snapshots(){let mut rows=PeerRows::default();let f:Fields=[(2,vec![2]),(3,vec![0]),(4,vec![0,1,2,3,4,5]),(5,vec![0])].into();assert!(!rows.push(f.clone()).unwrap());assert!(!rows.push(f.clone()).unwrap());assert_eq!(rows.items.len(),1);let mut changed=f.clone();changed.insert(2,vec![1]);assert!(rows.push(changed).is_err());let mut rows=PeerRows::default();rows.push(f.clone()).unwrap();let mut duplicate=f.clone();duplicate.insert(3,vec![1]);assert!(rows.push(duplicate).is_err());let mut complete=f;complete.insert(3,vec![1]);complete.insert(4,vec![0,1,2,3,4,6]);assert!(rows.push(complete).unwrap());}
 }

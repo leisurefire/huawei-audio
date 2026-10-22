@@ -1,8 +1,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod bluetooth;
+mod appearance;
+#[tauri::command]
+async fn lookup_color(kind:String,identity:appearance::Identity)->Result<String,String>{tauri::async_runtime::spawn_blocking(move||appearance::lookup(&kind,&identity)).await.map_err(|e|e.to_string())?}
 mod control;
 mod transport_trace;
 mod freeclip;
+mod studio;
 mod protocol;
 mod frame;
 mod notifications;
@@ -21,7 +25,7 @@ pub static UI_PREVIEW:AtomicBool=AtomicBool::new(false);
 #[tauri::command]
 fn preview_mode()->bool{UI_PREVIEW.load(Ordering::Relaxed)}
 #[tauri::command]
-async fn observe_events(id:String)->Result<Vec<freeclip::Observed>,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;freeclip::observe(&id)}).await.map_err(|e|e.to_string())?}
+async fn observe_events(id:String)->Result<Vec<freeclip::Observed>,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;if bluetooth::devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){studio::observe(&id)}else{freeclip::observe(&id)}}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
 async fn probe_features(id:String)->Result<freeclip::Features,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;freeclip::probe(&id)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
@@ -98,6 +102,7 @@ fn show_window(app: tauri::AppHandle, label: String) -> Result<(), String> {
     }
     let w = app.get_webview_window(&label).ok_or("窗口不存在")?;
     w.show().map_err(|e| e.to_string())?;
+    w.unminimize().map_err(|e| e.to_string())?;
     w.set_focus().map_err(|e| e.to_string())
 }
 #[tauri::command]
@@ -120,19 +125,34 @@ fn update_notification(id:String,battery:Vec<Option<u8>>)->Result<Vec<notificati
 fn show(app: &tauri::AppHandle, label: &str) {
     if let Some(w) = app.get_webview_window(label) {
         let _ = w.show();
+        let _ = w.unminimize();
         let _ = w.set_focus();
     }
 }
+#[tauri::command]
+async fn probe_studio(id:String)->Result<studio::Snapshot,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::probe(&id)}).await.map_err(|e|e.to_string())?}
+#[tauri::command]
+async fn set_studio(id:String,key:String,value:u8,expected:u8,expected_mode:u8)->Result<studio::SettingUpdate,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::set(&id,&key,value,expected,expected_mode)}).await.map_err(|e|e.to_string())?}
+#[tauri::command]
+async fn manage_studio_peer(id:String,address:String,action:String)->Result<freeclip::PeerListing,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::manage_peer(&id,&address,&action)}).await.map_err(|e|e.to_string())?}
+#[tauri::command]
+async fn refresh_studio_connections(id:String)->Result<studio::Connections,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::connections(&id)}).await.map_err(|e|e.to_string())?}
 fn main() {
-    if std::env::args().any(|a|["--diagnose","--probe-features","--observe-events"].contains(&a.as_str())){transport_trace::start()}
+    if std::env::args().any(|a|["--diagnose","--probe-features","--observe-events","--studio-diagnose","--studio-observe","--studio-explore","--diagnose-color","--diagnose-connections"].contains(&a.as_str())){transport_trace::start()}
     let _notification_runtime=notifications::initialize();
     UI_PREVIEW.store(std::env::args().any(|a|a=="--ui-preview"),Ordering::Relaxed);
-    if UI_PREVIEW.load(Ordering::Relaxed)&&std::env::args().any(|a|["--register-notifications","--unregister-notifications","--observe-events","--probe-features","--diagnose"].contains(&a.as_str())){eprintln!("Preview mode forbids external diagnostics and registration");std::process::exit(1)}
+    if UI_PREVIEW.load(Ordering::Relaxed)&&std::env::args().any(|a|["--register-notifications","--unregister-notifications","--observe-events","--probe-features","--diagnose","--studio-diagnose","--studio-observe","--studio-explore","--diagnose-color","--diagnose-connections"].contains(&a.as_str())){eprintln!("Preview mode forbids external diagnostics and registration");std::process::exit(1)}
     if let Some(path)=std::env::args().skip_while(|a|a!="--register-notifications").nth(1){if let Err(e)=notifications::register(std::path::Path::new(&path)){eprintln!("{e}");std::process::exit(1)}return}
     if std::env::args().any(|a|a=="--unregister-notifications"){if notifications::unregister().is_err(){std::process::exit(1)}return}
     if let Some(path)=std::env::args().skip_while(|a|a!="--observe-events").nth(1){let result=control::Operation::acquire().and_then(|_operation|bluetooth::devices().and_then(|ds|{let d=ds.iter().find(|d|d.kind=="freeclip"&&d.connected).ok_or("FreeClip 未连接")?;freeclip::observe(&d.id)}));transport_trace::write(&path,&result);return;}
 
     if let Some(path)=std::env::args().skip_while(|a|a!="--probe-features").nth(1){let result=control::Operation::acquire().and_then(|_operation|bluetooth::devices().and_then(|ds|{let d=ds.iter().find(|d|d.kind=="freeclip"&&d.connected).ok_or("FreeClip 未连接")?;freeclip::probe(&d.id)}));transport_trace::write(&path,&result);return;}
+    if let Some(path)=std::env::args().skip_while(|a|a!="--diagnose-color").nth(1){let result=control::Operation::acquire().and_then(|_operation|bluetooth::devices().and_then(|ds|{let connected=ds.iter().filter(|d|d.connected).collect::<Vec<_>>();if connected.is_empty(){return Err("未检测到已连接耳机；未发送查询".into())}Ok(connected.into_iter().map(|d|appearance::diagnose(&d.id,&d.kind)).collect::<Vec<_>>())}));transport_trace::write(&path,&result);return;}
+    if let Some(path)=std::env::args().skip_while(|a|a!="--diagnose-connections").nth(1){let result=control::Operation::acquire().and_then(|_operation|bluetooth::devices().and_then(|ds|{let d=ds.iter().find(|d|d.kind=="studio"&&d.connected).ok_or("Studio 未连接")?;studio::connections(&d.id).map(|c|serde_json::json!({"dual_enabled":c.dual_enabled,"dual_error":c.dual_error,"peers_error":c.peers_error,"peers_complete":c.peers_complete,"peers_notice":c.peers_notice,"peers":c.peers.iter().map(|p|serde_json::json!({"state":p.state,"preferred":p.preferred,"auto_connect":p.auto_connect})).collect::<Vec<_>>(),"settingsWrites":0}))}));transport_trace::write(&path,&result);return;}
+    if let Some(path)=std::env::args().skip_while(|a|a!="--inventory").nth(1){let result=bluetooth::devices().map(|ds|ds.into_iter().map(|d|serde_json::json!({"kind":d.kind,"connected":d.connected})).collect::<Vec<_>>());transport_trace::write(&path,&result);return;}
+    if let Some(path)=std::env::args().skip_while(|a|a!="--studio-explore").nth(1){let result=control::Operation::acquire().and_then(|_operation|bluetooth::devices().and_then(|ds|{let d=ds.iter().find(|d|d.kind=="studio"&&d.connected).ok_or("Studio 未连接")?;studio::explore(&d.id)}));transport_trace::write(&path,&result);return;}
+    if let Some(path)=std::env::args().skip_while(|a|a!="--studio-observe").nth(1){let result=control::Operation::acquire().and_then(|_operation|bluetooth::devices().and_then(|ds|{let d=ds.iter().find(|d|d.kind=="studio"&&d.connected).ok_or("Studio 未连接")?;studio::observe(&d.id)}));transport_trace::write(&path,&result);return;}
+    if let Some(path)=std::env::args().skip_while(|a|a!="--studio-diagnose").nth(1){let result=control::Operation::acquire().and_then(|_operation|bluetooth::devices().and_then(|ds|{let d=ds.iter().find(|d|d.kind=="studio"&&d.connected).ok_or("Studio 未连接；未发送协议查询")?;studio::probe(&d.id)}));transport_trace::write(&path,&result);return;}
     if let Some(path)=std::env::args().skip_while(|a|a!="--runtime-status").nth(1){std::fs::write(path,serde_json::to_vec_pretty(&notifications::status()).unwrap()).expect("诊断文件写入失败");return;}
     if let Some(path) = std::env::args().skip_while(|a| a != "--diagnose").nth(1) {
         let result = control::Operation::acquire().and_then(|_operation|bluetooth::devices().map(|ds| {
@@ -156,11 +176,11 @@ fn main() {
             show(app, if args.iter().any(|a|a=="--toast-activate"){"center"}else{"main"})
         }))
         .invoke_handler(tauri::generate_handler![
-            list_devices,
+            list_devices, lookup_color,
             preview_mode,
             read_device,
             set_eq,
-            probe_features,
+            probe_features, probe_studio, set_studio, manage_studio_peer,refresh_studio_connections,
             observe_events,
             set_feature,
             manage_peer,
@@ -176,20 +196,17 @@ fn main() {
             if std::env::args().any(|a|a=="--toast-activate"){let _=app.get_webview_window("main").unwrap().hide();}
             let main = MenuItem::with_id(app, "main", "打开设备页", true, None::<&str>)?;
             let center = MenuItem::with_id(app, "center", "控制中心", true, None::<&str>)?;
-            let exit = MenuItem::with_id(app, "exit", "退出耳畔…", true, None::<&str>)?;
+            let exit = MenuItem::with_id(app, "exit", "退出耳畔", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&main, &center, &exit])?;
             TrayIconBuilder::new()
-                .icon(app.default_window_icon().unwrap().clone())
+                .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?)
                 .tooltip("耳畔 · 华为耳机助手")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {
                     "main" => show(app, "main"),
                     "center" => show(app, "center"),
-                    "exit" => {
-                        show(app, "main");
-                        let _ = app.emit("request-close", ());
-                    }
+                    "exit" => quit(app.clone()),
                     _ => (),
                 })
                 .on_tray_icon_event(|tray, event| {
@@ -218,11 +235,7 @@ fn main() {
         .on_window_event(|w, event| {
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
-                if w.label() == "main" {
-                    let _ = w.emit("request-close", ());
-                } else {
-                    let _ = w.hide();
-                }
+                let _ = w.hide();
             }
         })
         .run(tauri::generate_context!())
