@@ -1,10 +1,10 @@
 export type Device = { id:string; name:string; kind:'freeclip'|'studio'; connected:boolean };
-export type Reading = { model:string; firmware:string; battery:(number|null)[]; eq:number|null; presets:number[]; sampled:number };
+export type Reading = { model:string; appearance?:{model_id:string;color_id:string}|null; firmware:string; battery:(number|null)[]; eq:number|null; presets:number[]; sampled:number };
 export type Notice = { title:string; detail:string; kind:'connected'|'disconnected'|'low'; device_id?:string; device_kind?:string; battery?:(number|null)[] };
 export type Preferences = { connected:boolean; disconnected:boolean; low:boolean; theme:'system'|'light'|'dark' };
 export const defaults:Preferences = {connected:true,disconnected:true,low:true,theme:'system'};
 export function preferences(raw:string|null):Preferences { try {const p=JSON.parse(raw||'{}'); return {connected:typeof p.connected==='boolean'?p.connected:true,disconnected:typeof p.disconnected==='boolean'?p.disconnected:true,low:typeof p.low==='boolean'?p.low:true,theme:['light','dark','system'].includes(p.theme)?p.theme:'system'};} catch{return {...defaults}} }
-export function capability(d:Device,r?:Reading) { return {anc:d.kind==='freeclip'?'unsupported':'unverified',eq: d.kind==='freeclip' && r?.model==='BTFT0017' && r.presets.length>0,read:d.kind==='freeclip'}; }
+export function capability(d:Device,r?:Reading) { return {anc:d.kind==='freeclip'?'unsupported':'unverified',eq: d.kind==='freeclip' && r?.model==='BTFT0017' && r.presets.length>0,read:true}; }
 export class EventTracker {
  private previous:Map<string,Device>|null=null;
  private low=new Set<string>();

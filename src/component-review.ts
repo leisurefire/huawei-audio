@@ -17,3 +17,5 @@ states.forEach(s=>{const wrap=document.getElementById(`select-${s}`)?.parentElem
 function theme(t:string){document.documentElement.dataset.theme=t;document.getElementById('light')?.setAttribute('aria-pressed',String(t==='light'));document.getElementById('dark')?.setAttribute('aria-pressed',String(t==='dark'))}
 document.getElementById('light')!.onclick=()=>theme('light');document.getElementById('dark')!.onclick=()=>theme('dark');
 document.querySelectorAll<HTMLElement>('.spec-cell .segmented').forEach(g=>g.querySelectorAll('button').forEach(b=>b.onclick=()=>{g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))}));theme('light');
+
+import './scrollbars.css';

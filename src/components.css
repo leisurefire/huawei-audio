@@ -1,5 +1,5 @@
 /* Desktop component state layer. Existing palette/layout tokens remain authoritative. */
-:root{--state-hover:color-mix(in srgb,var(--text) 7%,transparent);--state-pressed:color-mix(in srgb,var(--text) 12%,transparent);--focus-ring:var(--blue);--disabled-opacity:.43;--menu-shadow:0 8px 32px #0002;--control-height:36px;--switch-width:38px;--switch-height:22px;--switch-knob:16px}
+:root{--focus-ring:var(--blue);--disabled-opacity:.43;--menu-shadow:0 8px 32px #0002;--control-height:36px;--switch-width:38px;--switch-height:22px;--switch-knob:16px}
 button{position:relative;isolation:isolate}
 button::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:transparent}
 button:is(:hover,[data-preview-state=hover]):not(:disabled)::after{background:var(--state-hover)}
@@ -20,13 +20,13 @@ input[type=checkbox]:is(:active,[data-preview-state=pressed]):not(:disabled){fil
 .shell:not(.compact) .select-control{background:transparent}
 .select-control:is(:hover,[data-preview-state=hover]):not(.is-disabled){background:var(--state-hover)}
 .select-control:is(:active,[data-preview-state=pressed]):not(.is-disabled),.select-control:has([aria-expanded=true]){background:var(--state-pressed)}
-.select-menu{position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;font:14px "Segoe UI","Microsoft YaHei",sans-serif;z-index:1000}
-.select-menu [role=option]{position:relative;padding:9px 30px 9px 12px;min-height:38px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
-.select-menu [role=option].is-active{background:var(--state-hover);outline:1px solid var(--line);outline-offset:-1px}
-.select-menu [aria-selected=true]{color:var(--selected-text);background:var(--selected)}
-.select-menu [aria-selected=true]::after{content:'✓';position:absolute;right:10px;font-weight:600}
-.select-menu [aria-disabled=true]{opacity:var(--disabled-opacity);cursor:not-allowed}
-.select-menu [role=option]:active:not([aria-disabled=true]){background:var(--state-pressed)}
+:is(.select-menu,.select-menu-exit){position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;font:14px "Segoe UI","Microsoft YaHei",sans-serif;z-index:1000}
+:is(.select-menu,.select-menu-exit) [role=option]{position:relative;padding:9px 30px 9px 12px;min-height:38px;border-radius:8px;cursor:pointer;overflow-wrap:anywhere}
+:is(.select-menu,.select-menu-exit) [role=option].is-active{background:var(--state-hover);outline:1px solid var(--line);outline-offset:-1px}
+:is(.select-menu,.select-menu-exit) [aria-selected=true]{color:var(--selected-text);background:var(--selected)}
+:is(.select-menu,.select-menu-exit) [aria-selected=true]::after{content:'✓';position:absolute;right:10px;font-weight:600}
+:is(.select-menu,.select-menu-exit) [aria-disabled=true]{opacity:var(--disabled-opacity);cursor:not-allowed}
+:is(.select-menu,.select-menu-exit) [role=option]:active:not([aria-disabled=true]){background:var(--state-pressed)}
 #setting-search,.search-control{appearance:none;height:40px;border:1px solid transparent;border-radius:8px;font:inherit;color:var(--text);background-color:var(--control);padding:0 14px}
 #setting-search{padding-left:38px}
 :is(#setting-search,.search-control)::placeholder{color:var(--muted);opacity:1}
@@ -45,10 +45,51 @@ input[type=range]:is(:active,[data-preview-state=pressed]):not(:disabled)::-webk
 .setting-line:focus-within,.feature-row:focus-within,.row:focus-within{border-radius:8px}
 .banner,.error{display:block;border:1px solid transparent;font-size:13px;line-height:1.5}
 .empty{color:var(--text)}.empty>.ui-icon{width:48px;height:48px;color:var(--muted);margin:8px auto 20px}.empty p{max-width:440px;margin:12px auto 20px}
-@media(forced-colors:active){button,input,.select-control,.select-menu{border:1px solid ButtonText}.select-menu [aria-selected=true],input:checked{outline:2px solid Highlight}}
+@media(forced-colors:active){button,input,.select-control,:is(.select-menu,.select-menu-exit){border:1px solid ButtonText}:is(.select-menu,.select-menu-exit) [aria-selected=true],input:checked{outline:2px solid Highlight}}
 
 :is(#setting-search,.search-control){padding-left:38px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888b94' stroke-width='1.7'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");background-size:19px;background-repeat:no-repeat;background-position:12px center}
 ::selection{background:var(--selected);color:var(--selected-text)}
 .compact .quick-sound .eq-options button::after{inset:auto;top:4px;left:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%}
 
-.select-menu{line-height:20px;scrollbar-width:thin;scrollbar-color:var(--muted) transparent}.select-menu::-webkit-scrollbar{width:6px}.select-menu::-webkit-scrollbar-track{background:transparent}.select-menu::-webkit-scrollbar-thumb{background:var(--muted);border-radius:6px}.select-menu::-webkit-scrollbar-button{display:none}
+
+/* Reference: HarmonyOS floating selection list, scaled for mouse and keyboard. */
+:is(.select-menu,.select-menu-exit){padding:6px;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px #0000001c;background:var(--raised);font-family:var(--font-ui);font-size:14px}
+:is(.select-menu,.select-menu-exit) [role=option]{min-height:40px;padding:10px 34px 10px 12px;border-radius:0;line-height:20px}
+:is(.select-menu,.select-menu-exit) [role=option]+[role=option]{border-top:1px solid var(--line)}
+:is(.select-menu,.select-menu-exit) [aria-selected=true]{background:transparent;color:var(--text)}
+:is(.select-menu,.select-menu-exit) [aria-selected=true]::after{content:'';right:12px;top:14px;width:12px;height:7px;border-bottom:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(-45deg)}
+:is(.select-menu,.select-menu-exit) [role=option].is-active{background:var(--state-hover);outline:0;border-radius:10px}
+.select-value{text-align:right;color:var(--muted);padding-right:26px}
+.select-control::after{width:0;height:0;border:5px solid transparent;border-top:6px solid var(--muted);transform:none;right:7px;top:16px;opacity:.6}
+
+/* Huawei reference: solid / dotted / struck-through ear marks on optical circles. */
+.feature-label{display:inline-flex;align-items:center;gap:12px}
+.feature-label>.ui-icon{width:22px;height:22px;flex:none}
+.feature-label>span{min-width:0}.feature-label small{display:block}
+.info-rows .feature-label>.ui-icon,.battery-line>.feature-label>.ui-icon{width:20px;height:20px;color:var(--muted)}
+.info-rows .setting-line>.muted{max-width:65%;overflow-wrap:anywhere}
+.error>.ui-icon{width:18px;height:18px;margin-right:8px}
+.noise-control{padding:4px 0 20px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.noise-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.noise-heading h3{margin:0;font-size:16px;font-weight:600;white-space:nowrap}
+.noise-heading>.feature-row{border:0;min-height:44px;padding:0;gap:0}
+.noise-heading>.feature-row>.feature-label{display:none}
+.noise-heading .select-control{min-width:128px;background:transparent}
+.noise-heading .select-value{color:var(--muted)}
+.noise-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:20px 10px 4px}
+.noise-modes>button{flex-direction:column;gap:10px;padding:6px 8px;border:0;background:transparent;color:var(--muted);border-radius:18px;min-width:0;font-size:14px}
+.noise-modes>button[aria-pressed=true]{background:transparent!important;color:var(--blue)!important}
+.noise-disc{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--canvas);transition:background .15s,color .15s}
+.noise-disc>.ui-icon{width:30px;height:30px}
+.noise-modes>button[aria-pressed=true]>.noise-disc{background:var(--blue);color:var(--on-blue)}
+@media(max-width:420px){.noise-modes{gap:6px;padding-inline:0}.noise-disc{width:50px;height:50px}.noise-heading .select-control{min-width:110px;max-width:150px}}
+
+.connections-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.connections-heading h2{margin:0!important}.connections-heading button{width:32px;height:32px;min-height:32px;padding:6px;border-radius:50%;background:transparent;color:var(--muted)}
+
+.brand-icon{width:28px;height:28px;flex:none;object-fit:contain}
+
+/* Circular actions share the same hit feedback and theme foreground. */
+.noise-modes>button::after{inset:6px auto auto 50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%}
+.noise-modes>button{line-height:20px}
+.peer-tile.connected .peer-icon,.quick-tile[aria-pressed=true] .quick-disc,.compact .quick-sound .eq-options button[aria-pressed=true] .ui-icon{background:var(--blue);color:var(--on-blue)}
+@media(max-width:420px){.noise-modes>button::after{width:50px;height:50px}}

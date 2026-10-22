@@ -1,7 +1,25 @@
 import {test,expect} from '@playwright/test';
+test('styled native scrollbars retain horizontal wheel, vertical drag and keyboard scrolling',async({page})=>{
+ await page.addInitScript(()=>localStorage.setItem('demo-peer-records',JSON.stringify({'demo-freeclip':{sampled:Date.now(),peers:Array.from({length:7},(_,i)=>({address:String(i+1).padStart(12,'0'),name:'模拟手机 '+(i+1),state:0,preferred:0,auto_connect:0}))}})));
+ await page.setViewportSize({width:740,height:620});await page.goto('/?demo=1');
+ const list=page.locator('.peer-list');await expect(page.locator('[data-open-peer]')).toHaveCount(7);
+ await list.scrollIntoViewIfNeeded();await list.hover();await page.mouse.wheel(400,0);
+ await expect.poll(()=>list.evaluate(e=>e.scrollLeft)).toBeGreaterThan(0);
+ // Wait for native wheel inertia / scroll snapping before checking preservation.
+ const horizontal=await list.evaluate(e=>new Promise<number>(resolve=>{let previous=-1,stable=0;const frame=()=>{const value=e.scrollLeft;stable=value===previous?stable+1:0;previous=value;if(stable>=6)resolve(value);else requestAnimationFrame(frame)};frame()}));
+ await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));
+ expect(await list.evaluate(e=>e.scrollLeft)).toBe(horizontal);
+ await page.locator('#probe').click();const main=page.locator('main');await main.evaluate(e=>e.scrollTop=0);
+ const box=(await main.boundingBox())!;
+ await page.mouse.move(box.x+box.width-5,box.y+32);await page.mouse.down();await page.mouse.move(box.x+box.width-5,box.y+200,{steps:8});await page.mouse.up();
+ await expect.poll(()=>main.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ await main.evaluate(e=>e.scrollTop=0);await main.click({position:{x:8,y:90}});await page.keyboard.press('PageDown');
+ await expect.poll(()=>main.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(740);
+});
 test('background refresh preserves middle-list scroll, search selection and open menu',async({page})=>{
  await page.goto('/?demo=1');await page.evaluate(()=>document.documentElement.dataset.nativeFrame='true');
- await page.getByRole('button',{name:'探测 / 刷新能力'}).click();
+ await page.locator('#probe').click();
  await page.evaluate(()=>{document.querySelector('main')!.scrollTop=450;document.getElementById('feature-triple_left')!.focus({preventScroll:true})});
  const before=await page.locator('main').evaluate(e=>e.scrollTop);expect(before).toBeGreaterThan(200);
  await page.keyboard.press('Enter');await page.keyboard.press('End');const activeOption=await page.locator('.select-menu .is-active').textContent();
