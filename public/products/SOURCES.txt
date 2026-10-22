@@ -13,3 +13,6 @@ These are product illustrations, not proof of the connected device's color or cu
 FreeClip individual earbuds, from the same official page:
 https://consumer.huawei.com/dam/content/dam/huawei-cbg-site/common/mkt/pdp/headphones/freeclip/images/design/huawei-freeclip-design-1.png
 https://consumer.huawei.com/dam/content/dam/huawei-cbg-site/common/mkt/pdp/headphones/freeclip/images/design/huawei-freeclip-design-2.png
+
+Studio black: https://consumer.huawei.com/dam/content/dam/huawei-cbg-site/common/mkt/pdp/audio/freebuds-studio/imgs/black.png
+The UI selects black/gold only after an exact official color identity match; unknown colors use an independently authored neutral vector illustration.

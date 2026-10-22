@@ -64,7 +64,7 @@ pub fn send(app:&tauri::AppHandle,n:Notice)->std::result::Result<String,String>{
  if crate::UI_PREVIEW.load(Ordering::Relaxed){return Err("演示模式禁止发送系统通知".into())}
  if !registered(){return Err("系统通知尚未注册：请使用当前用户安装版；开发/便携版不冒用其他应用身份".into())}
  let dir=app.path().app_local_data_dir().map_err(|e|e.to_string())?.join("notification-images");std::fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
- let (name,bytes):(&str,&[u8])=if n.device_kind=="studio"{("studio.png",include_bytes!("../../public/products/studio.png"))}else{("freeclip.png",include_bytes!("../../public/products/freeclip-left.png"))};
+ let (name,bytes):(&str,&[u8])=if n.device_kind=="studio"{("studio-black.png",include_bytes!("../../public/products/studio-black.png"))}else{("freeclip.png",include_bytes!("../../public/products/freeclip-left.png"))};
  let path=dir.join(name);if !path.exists(){std::fs::write(&path,bytes).map_err(|e|e.to_string())?}
  let p=prepare(&n,url::Url::from_file_path(path).map_err(|_|"产品图路径无效")?.as_str())?;
  let mut sent=SENT.get_or_init(Default::default).lock().map_err(|_|"通知状态不可用")?;let key=(p.tag.clone(),p.group.clone());let signature=format!("{}{}",p.xml,p.battery);
