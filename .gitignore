@@ -21,3 +21,6 @@ docs/CONNECTION-LIFECYCLE.md
 docs/FEATURES.md
 docs/PROTOCOL-MATRIX.md
 docs/NOTIFICATIONS.md
+
+# Disposable runs with per-run retention manifests.
+work/runs/
