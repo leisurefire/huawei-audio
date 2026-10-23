@@ -270,7 +270,7 @@ button.peer-tile:focus-visible{outline-offset:-3px}.peer-tile strong{font-size:1
 button.round-close{width:40px;height:40px;color:var(--text);background:var(--control)}button.round-close .ui-icon{width:21px;height:21px}
 .sheet-options .feature-row{padding:12px 0}.sheet-options .feature-row>span{font-size:15px}.sheet-options button:not(.peer-switch){border-radius:20px;padding:9px 14px;font-size:13px}
 .sheet-actions button{font-size:15px;font-weight:600;min-height:46px;gap:8px}.sheet-actions .ui-icon{width:18px;height:18px}
-.shell:not(.compact) .nav{min-height:44px;font-size:14px;border-radius:10px;gap:12px;padding-inline:12px;flex-shrink:0}.shell:not(.compact) .nav .ui-icon{width:22px;height:22px;padding:0}.shell:not(.compact) .nav [data-glyph]{width:22px;height:22px;padding:0;display:grid;place-items:center}
+.shell:not(.compact) .nav{min-height:44px;font-size:15px;border-radius:10px;gap:12px;padding-inline:12px;flex-shrink:0}.shell:not(.compact) .nav .ui-icon{width:22px;height:22px;padding:0}.shell:not(.compact) .nav [data-glyph]{width:22px;height:22px;padding:0;display:grid;place-items:center}
 .shell:not(.compact) .nav.active{color:var(--selected-text);background:var(--selected)}
 .shell:not(.compact) .brand{padding-inline:8px;flex-shrink:0}
 .shell:not(.compact) #setting-search{flex-shrink:0;margin-bottom:20px}

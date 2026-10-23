@@ -61,6 +61,6 @@
   }
 }
 
-:root{--focus-ring:var(--blue);--disabled-opacity:.43;--menu-shadow:0 8px 28px #0000001c;--control-height:36px;--switch-width:40px;--switch-height:24px;--switch-knob:18px}
+:root{--focus-ring:var(--blue);--disabled-opacity:.43;--menu-shadow:0 8px 28px #0000001c;--control-height:36px;--switch-width:38px;--switch-height:22px;--switch-knob:16px}
 
-:root{--settings-title:15px;--settings-body:14px;--settings-caption:12px;--settings-line:22px;--settings-inset:20px;--settings-row:56px}
+:root{--settings-title:15px;--settings-body:15px;--settings-caption:12px;--settings-line:22px;--settings-inset:20px;--settings-row:52px}

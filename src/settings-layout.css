@@ -9,6 +9,8 @@
 .shell .device-content .feature-row:last-child{border-bottom:0}
 .shell .device-content .feature-row>.muted{font-size:var(--settings-body);line-height:var(--settings-line);margin:0;text-align:right;max-width:58%;overflow-wrap:anywhere}
 .shell .device-content .feature-label{gap:12px;line-height:var(--settings-line);min-width:0}
+.shell .device-content .feature-label>span{font-weight:500}
+.shell .device-content .feature-label small{font-weight:400;font-size:var(--settings-caption);line-height:20px}
 .shell .device-content .feature-label>.ui-icon{width:22px;height:22px;flex:none}
 .shell .device-content .feature-card>p.muted{font-size:var(--settings-caption);line-height:20px;margin:4px 0 12px}
 .shell .device-content .noise-heading h3{font-size:var(--settings-body);font-weight:400;line-height:var(--settings-line)}
@@ -16,7 +18,11 @@
 .shell .device-content #studio-connections>.feature-row{padding:10px 0!important;min-height:var(--settings-row)!important;margin:0;border-radius:0}
 .shell .device-content .feature-card .select-control,.shell .device-content .feature-card select{font-size:var(--settings-body);line-height:var(--settings-line)}
 .shell .device-content .peer-list{padding:8px 0 4px}
-.shell.compact{--settings-inset:16px;--settings-row:52px}
+.shell.compact{--settings-inset:16px;--settings-row:48px;--settings-body:14px}
+.compact .connected-product{min-height:88px;border-radius:20px}
+.compact .quick-battery{border-radius:20px;padding:16px;margin:12px 0 16px}
+.compact .quick-sound .section-heading{margin-bottom:12px}
+.compact .quick-sound h2{font-size:14px;font-weight:500}
 .shell .device-content [data-waiting=true] :is(button:disabled,input:disabled,.select-control.is-disabled){opacity:1;cursor:progress}
 .setting-pending{position:relative}
 .setting-pending::after{content:'';position:absolute;right:0;bottom:2px;width:12px;height:12px;border:1.5px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:setting-sync .8s linear infinite;pointer-events:none}
