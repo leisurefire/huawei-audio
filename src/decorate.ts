@@ -17,9 +17,7 @@ export function decorate(){
  document.querySelectorAll('.toast strong').forEach(el=>el.insertAdjacentHTML('afterbegin',glyph('bell')));
  document.querySelectorAll('button:disabled').forEach(el=>{if(el.textContent?.includes('降噪模式'))el.insertAdjacentHTML('afterbegin',glyph('anc'))});
  // Plain setting labels use the same icon family as Studio's existing labels.
- const settingIcons:Record<string,IconName>={auto_pause:'wear',dual_enabled:'multipoint',low_latency:'latency',quality:'quality',double_left:'tap',double_right:'tap',triple_left:'tap',triple_right:'tap',long_left:'hold',long_right:'hold',swipe:'swipe'};
  const labelIcon=(el:Element|null,name:IconName)=>{if(!el||el.querySelector('.ui-icon'))return;const copy=document.createElement('span');copy.innerHTML=el.innerHTML;el.replaceChildren();el.insertAdjacentHTML('afterbegin',glyph(name));el.append(copy);el.classList.add('feature-label')};
- document.querySelectorAll<HTMLSelectElement>('[data-feature]').forEach(select=>labelIcon(select.closest('.feature-row')?.firstElementChild??null,settingIcons[select.dataset.feature!]??'settings'));
  labelIcon(document.querySelector('#eq-select')?.closest('.setting-line')?.querySelector('.line-copy')??null,'sliders');
  labelIcon(document.querySelector('.battery-line>span:first-child'),'battery');
  document.querySelectorAll('.info-rows .setting-line>span:first-child').forEach(el=>labelIcon(el,({'配色':'color','型号':'chip','固件版本':'firmware'} as Record<string,IconName>)[el.textContent??'']??'info'));

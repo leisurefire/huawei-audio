@@ -1,0 +1,9 @@
+/* Both entry points load this exact order. Layout overrides follow base components. */
+@import '../tokens.css';
+@import '../style.css';
+@import './select.css';
+@import './switch.css';
+@import '../components.css';
+@import '../scrollbars.css';
+@import '../settings-layout.css';
+@import '../motion.css';

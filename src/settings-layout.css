@@ -1,6 +1,5 @@
 /* Shared desktop hierarchy, adapted from Huawei's PC settings reference.
    These dimensions are application tokens, not official HarmonyOS metrics. */
-:root{--settings-title:15px;--settings-body:14px;--settings-caption:12px;--settings-line:22px;--settings-inset:20px;--settings-row:56px}
 .shell{line-height:var(--settings-line);letter-spacing:normal}
 .shell .device-content .feature-card{padding:12px var(--settings-inset);margin-block:0 16px;background:var(--card);border:0;border-radius:16px;box-shadow:var(--shadow)}
 .shell .device-content .feature-card :is(.section-heading,.connections-heading){padding:0;margin:0;min-height:36px;border:0;color:var(--text)}

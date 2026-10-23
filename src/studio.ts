@@ -1,6 +1,9 @@
+import {settingRow} from './ui/setting-row.ts';
+import {settingIcon} from './ui/setting-icons.ts';
+import {escapeHtml as esc} from './ui/html.ts';
 import {peerCards} from './devices.ts';
 import {settingControl} from './setting-control.ts';
-import {glyph,type IconName} from './icons.ts';
+import {glyph} from './icons.ts';
 import type {Reading} from './model';
 import {peerActionAllowed,peerStateLabel,type Peer,type Setting} from './features.ts';
 export type StudioSnapshot={reading:Reading;anc:{mode:number;level:number}|null;anc_sampled?:number;auto_pause:number|null;dual_enabled?:number|null;peers?:Peer[];peers_error?:string|null;peers_complete?:boolean;peers_notice?:string|null;dual_error?:string|null;gestures?:Setting[];errors:string[]};
@@ -23,11 +26,10 @@ export const studioModes:Record<number,string>={0:'关闭降噪',1:'主动降噪
 export const studioEq:Record<number,string>={1:'默认',2:'低音增强',3:'高音增强'};
 export function studioLevels(mode:number):Record<number,string>{return mode===1?{0:'均衡降噪',1:'轻度降噪',2:'深度降噪',3:'智慧动态'}:mode===2?{1:'人声增强',2:'普通透传'}:{}}
 export function studioValid(s?:StudioSnapshot){const a=s?.anc;return !!a&&a.mode in studioModes&&(a.mode===0||a.level in studioLevels(a.mode))}
-const esc=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+
 export function studioCards(s:StudioSnapshot|undefined,busy:boolean,connected:boolean,observed='佩戴状态未知',peersHtml?:string){
- const rowIcons:Record<string,IconName>={eq:'sliders',auto_pause:'wear',dual_enabled:'multipoint'};
  const modes=[{value:0,label:'关闭',icon:'anc_off'},{value:2,label:'透传',icon:'transparency'},{value:1,label:'降噪',icon:'anc'}] as const;
- const row=(key:string,label:string,value:number|null|undefined,options:Record<number,string>,enabled:boolean)=>`<label class="feature-row" ${busy&&connected&&enabled?'data-waiting="true"':''}><span class="feature-label">${rowIcons[key]?glyph(rowIcons[key]):''}${label.replace(/^Studio /,'')}</span>${settingControl('studio',key,label,value,options,busy||!connected||!enabled)}</label>`;
+ const row=(key:string,label:string,value:number|null|undefined,options:Record<number,string>,enabled:boolean)=>settingRow({label:label.replace(/^Studio /,''),icon:key==='level'?undefined:settingIcon(key),controlId:`studio-${key}`,waiting:busy&&connected&&enabled,content:settingControl('studio',key,label,value,options,busy||!connected||!enabled)});
  return `<section class="card feature-card" id="studio-sound"><div class="section-heading"><h2>声音</h2></div>${s?.errors.length?`<details class="diagnostics"><summary>部分功能暂不可用</summary>${s.errors.map(e=>`<p>${esc(e)}</p>`).join('')}</details>`:''}
  <div class="noise-control"><div class="noise-heading"><h3>噪声控制</h3>${s?.anc?.mode===0?'':row('level','Studio 声音级别',s?.anc?.level,studioLevels(s?.anc?.mode??255),studioValid(s))}</div>
  <div id="studio-mode" class="noise-modes" role="group" aria-label="噪声控制" ${busy&&connected&&studioValid(s)?'data-waiting="true"':''}>${modes.map(m=>`<button id="studio-mode-${m.value}" data-studio-mode="${m.value}" aria-label="${studioModes[m.value]}" aria-pressed="${studioValid(s)&&s?.anc?.mode===m.value}" ${busy||!connected||!studioValid(s)?'disabled':''}><span class="noise-disc">${glyph(m.icon)}</span><span>${m.label}</span></button>`).join('')}</div></div>

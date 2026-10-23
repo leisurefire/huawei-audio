@@ -1,4 +1,4 @@
-import {escapeHtml} from './devices.ts';
+import {escapeHtml} from './ui/html.ts';
 import {formFor,profileFor,type DeviceForm} from './catalog.ts';
 import artwork from './product-artwork.json' with {type:'json'};
 export function colorFamily(name:string){if(/黑|black|obsidian/i.test(name))return 'black';if(/金|gold/i.test(name))return 'gold';if(/紫|purple|violet/i.test(name))return 'purple';if(/白|white|beige|米色/i.test(name))return 'white';if(/粉|pink|rose/i.test(name))return 'pink';if(/蓝|blue/i.test(name))return 'blue';if(/银|silver|灰|gray|grey/i.test(name))return 'silver';return ''}

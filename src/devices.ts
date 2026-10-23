@@ -1,6 +1,8 @@
+export {escapeHtml} from './ui/html.ts';
+import {escapeHtml} from './ui/html.ts';
 import {glyph,type IconName} from './icons.ts';
 import {peerActionAllowed,peerStateLabel,type Peer} from './features.ts';
-export const escapeHtml=(v:unknown)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+
 export type PeerRecord={sampled:number;peers:Peer[]};
 export function loadRecords(raw:string|null):Record<string,PeerRecord>{
  try{const data=JSON.parse(raw??'{}');if(!data||typeof data!=='object'||Array.isArray(data))return {};const result:Record<string,PeerRecord>=Object.create(null);

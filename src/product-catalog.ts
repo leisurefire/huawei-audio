@@ -1,6 +1,6 @@
 import {productArtwork,productImage,productColor} from './appearance.ts';
 import {deviceProfiles,profileFor} from './catalog.ts';
-import {escapeHtml as esc} from './devices.ts';
+import {escapeHtml as esc} from './ui/html.ts';
 import type {Device} from './model.ts';
 
 export function renderProductCatalog(open:boolean,devices:readonly Device[]){

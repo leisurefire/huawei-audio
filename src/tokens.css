@@ -1,0 +1,66 @@
+:root {
+  --font-ui: "HarmonyOS Sans SC", "HarmonyOS Sans", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color-scheme: light;
+  --canvas: #f3f3f5;
+  --card: #ffffff;
+  --control: #e9e9ed;
+  --hover: #dedee5;
+  --text: #17181c;
+  --muted: #6c6e76;
+  --line: #e9e9ee;
+  --blue: #0957f6;
+  --on-blue: #ffffff;
+  --selected: #dbe9fc;
+  --selected-text: #084cc9;
+  --success: #267a5b;
+  --success-bg: #e7f5ee;
+  --warning: #7b5617;
+  --warning-bg: #fff2d8;
+  --error: #a02e2e;
+  --error-bg: #ffe8e6;
+  --radius-card: 16px;
+  --radius-control: 8px;
+  --gap: 16px;
+  --shadow: 0 2px 8px #1b254605;
+  --sidebar: rgba(190,216,232,.38);
+  --raised: var(--card); --sheet: var(--canvas);
+  --mica-card: rgba(255,255,255,.85); --product-outline: none;
+  --state-hover: color-mix(in srgb,var(--text) 7%,transparent);
+  --state-pressed: color-mix(in srgb,var(--text) 12%,transparent);
+  background: var(--canvas);
+  color: var(--text);
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  /* Huawei desktop window example + semantic color table; see docs/DARK-THEME.md. */
+  --canvas: #000000; --card: #202224; --control: #ffffff19; --hover: #ffffff26;
+  --text: #ffffffe5; --muted: #ffffff99; --line: #ffffff1a;
+  --blue: #317af7; --on-blue: #ffffff;
+  --selected: #317af733; --selected-text: #ffffffe5;
+  --sidebar: #292b2e; --raised: #2e3033; --sheet: #191a1c;
+  --mica-card: #202224e0; --product-outline: drop-shadow(0 0 1px #ffffff);
+  --state-hover: #ffffff0c; --state-pressed: #ffffff19;
+  --success: #70bd69; --success-bg: #5ba85426;
+  --warning: #e7a16d; --warning-bg: #db6b4226; --error: #ffaaa1; --error-bg: #d9483826;
+}
+@media(prefers-color-scheme:dark) {
+  :root[data-theme=system] {
+  color-scheme: dark;
+  /* Huawei desktop window example + semantic color table; see docs/DARK-THEME.md. */
+  --canvas: #000000; --card: #202224; --control: #ffffff19; --hover: #ffffff26;
+  --text: #ffffffe5; --muted: #ffffff99; --line: #ffffff1a;
+  --blue: #317af7; --on-blue: #ffffff;
+  --selected: #317af733; --selected-text: #ffffffe5;
+  --sidebar: #292b2e; --raised: #2e3033; --sheet: #191a1c;
+  --mica-card: #202224e0; --product-outline: drop-shadow(0 0 1px #ffffff);
+  --state-hover: #ffffff0c; --state-pressed: #ffffff19;
+  --success: #70bd69; --success-bg: #5ba85426;
+  --warning: #e7a16d; --warning-bg: #db6b4226; --error: #ffaaa1; --error-bg: #d9483826;
+  }
+}
+
+:root{--focus-ring:var(--blue);--disabled-opacity:.43;--menu-shadow:0 8px 28px #0000001c;--control-height:36px;--switch-width:40px;--switch-height:24px;--switch-knob:18px}
+
+:root{--settings-title:15px;--settings-body:14px;--settings-caption:12px;--settings-line:22px;--settings-inset:20px;--settings-row:56px}

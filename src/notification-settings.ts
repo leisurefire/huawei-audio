@@ -1,3 +1,6 @@
+import {switchControl} from './ui/controls.ts';
+import {settingRow} from './ui/setting-row.ts';
+import {escapeHtml as esc} from './ui/html.ts';
 import type {Preferences} from './model.ts';
 
 export type NotificationEnvironment = 'native'|'browser'|'preview';
@@ -23,7 +26,7 @@ export type NotificationSettingsState = {
  feedback:string;
 };
 export type NotificationStatusCopy = {title:string;detail:string;tone:'neutral'|'success'|'warning'|'error'};
-const esc=(value:string)=>value.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+
 
 /** Reject incomplete transport replies instead of displaying a fabricated permission. */
 export function parseNotificationStatus(raw:unknown):NotificationStatus {
@@ -85,5 +88,5 @@ export function renderNotificationSettings(prefs:Pick<Preferences,NotificationPr
  const statusCopy=state.busy==='refresh'?{...copy,title:'正在查询通知状态…'}:copy;
  const disabled=(action:NotificationAction)=>notificationActionAllowed(action,environment,state)?'':' disabled';
  const choices:[NotificationPreference,string,string][]=[['connected','设备连接','连接耳机时显示通知'],['disconnected','设备断开','耳机断开连接时显示通知'],['low','低电量提醒','耳机或充电盒电量不高于 20% 时提醒']];
- return `<section class="card feature-card notification-settings" aria-labelledby="notification-settings-title"><div class="section-heading"><h2 id="notification-settings-title">设备通知</h2><button id="notification-refresh"${disabled('refresh')}>${state.busy==='refresh'?'查询中…':'刷新状态'}</button></div><div class="notification-permission" data-tone="${statusCopy.tone}" role="status" aria-live="polite"><strong>${esc(statusCopy.title)}</strong><p class="muted">${esc(statusCopy.detail)}</p></div><div class="notification-preferences">${choices.map(([key,label,description])=>`<label class="feature-row" for="notification-pref-${key}"><span>${label}<small>${description}</small></span><input id="notification-pref-${key}" type="checkbox" role="switch" aria-label="${label}" data-notification-preference="${key}" ${prefs[key]?'checked':''}></label>`).join('')}</div><div class="notification-actions"><button id="notification-open-settings"${disabled('open-settings')}>Windows 通知设置</button><button id="notification-test"${disabled('test')}>${state.busy==='test'?'正在提交…':'发送静音测试'}</button></div>${state.error?`<p class="notification-result is-error" role="alert">${esc(state.error)}</p>`:''}${state.feedback?`<p class="notification-result" role="status">${esc(state.feedback)}</p>`:''}</section>`;
+ return `<section class="card feature-card notification-settings" aria-labelledby="notification-settings-title"><div class="section-heading"><h2 id="notification-settings-title">设备通知</h2><button id="notification-refresh"${disabled('refresh')}>${state.busy==='refresh'?'查询中…':'刷新状态'}</button></div><div class="notification-permission" data-tone="${statusCopy.tone}" role="status" aria-live="polite"><strong>${esc(statusCopy.title)}</strong><p class="muted">${esc(statusCopy.detail)}</p></div><div class="notification-preferences">${choices.map(([key,label,description])=>settingRow({label,description,controlId:`notification-pref-${key}`,content:switchControl({id:`notification-pref-${key}`,label,data:{'notification-preference':key},checked:prefs[key]})})).join('')}</div><div class="notification-actions"><button id="notification-open-settings"${disabled('open-settings')}>Windows 通知设置</button><button id="notification-test"${disabled('test')}>${state.busy==='test'?'正在提交…':'发送静音测试'}</button></div>${state.error?`<p class="notification-result is-error" role="alert">${esc(state.error)}</p>`:''}${state.feedback?`<p class="notification-result" role="status">${esc(state.feedback)}</p>`:''}</section>`;
 }

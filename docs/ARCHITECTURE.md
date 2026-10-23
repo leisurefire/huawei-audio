@@ -3,6 +3,7 @@
 ## 分层
 
 - `src/main.ts`：设备页、控制中心、主题与交互，刷新保存焦点和滚动状态。
+- `src/ui/` / `src/components.ts` / `src/tokens.css`：共享设置行、控件、设备摘要、交互增强与视觉变量；产品和验收页使用同一入口，详见 [UI 组件复用约定](UI-COMPONENTS.md)。
 - `src/features.ts`：能力模型、动作标签与演示数据。
 - `src/device-profiles.json` / `src/catalog.ts` / `catalog.rs`：共享设备目录、连接路由、外形与逐型号枚举。Rust 将目录编入程序，前端不加载额外服务或上游运行库。
 - `supported.rs` / `src/supported.ts`：扩展型号的身份、电量、按需读取与带原值校验的单次控制；与已有 FreeClip / Studio 适配器分离。
