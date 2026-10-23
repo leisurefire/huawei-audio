@@ -32,9 +32,13 @@ test('FreeClip events merge charging and wear, coalesce peer reads, reject stale
  await page.evaluate(()=>{(window as any).failSwipe=true});await page.locator('#feature-swipe').click();await expect(page.locator('#feature-swipe')).toBeDisabled();await expect(page.getByRole('alert')).toContainText('结果未知');
  expect(await page.evaluate(()=>(window as any).writes.length)).toBe(2);
  await page.evaluate(()=>{(window as any).unknownSwipe=true});await page.clock.fastForward(60001);await expect(page.locator('#feature-swipe')).toBeDisabled();
+ // The connected device also has a 30-second read-only peer refresh. Establish
+ // the post-refresh count before testing that disconnected events add no reads.
+ await expect.poll(()=>page.evaluate(()=>(window as any).peerReads)).toBe(2);
+ const readsBeforeDisconnect=await page.evaluate(()=>(window as any).peerReads);
  await page.evaluate(()=>{const w=window as any;w.connected=false;w.emitDevices();w.publish({battery:[12,12,12,12],charging:false,in_ear:0,peers_changed:true})});
  await expect(page.locator('.charging-status')).toHaveText('充电状态未知');await expect(page.locator('.wear-status')).toContainText('未知');
- await page.waitForTimeout(1200);expect(await page.evaluate(()=>(window as any).peerReads)).toBe(1);await expect(page.locator('.batteries')).not.toContainText('12%');
+ await page.clock.runFor(31000);expect(await page.evaluate(()=>(window as any).peerReads)).toBe(readsBeforeDisconnect);await expect(page.locator('.batteries')).not.toContainText('12%');
  await page.evaluate(()=>{const w=window as any;w.connected=true;w.emitDevices();w.publish({sampled:Date.now()-10000,battery:[12,12,12,12],charging:true,in_ear:1})});
  await expect(page.locator('.batteries')).toContainText('80');await page.waitForTimeout(1200);await expect(page.locator('.charging-status')).toHaveText('充电状态未知');
 });
