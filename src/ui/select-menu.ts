@@ -12,6 +12,17 @@ function optionSignature(select:HTMLSelectElement):string {
  return JSON.stringify(Array.from(select.options,o=>[o.value,o.text,o.selected,isDisabled(o)]));
 }
 
+function anchorVisible(element:HTMLElement):boolean {
+ const rect=element.getBoundingClientRect();
+ let top=Math.max(0,rect.top),bottom=Math.min(innerHeight,rect.bottom),left=Math.max(0,rect.left),right=Math.min(innerWidth,rect.right);
+ for(let parent=element.parentElement;parent;parent=parent.parentElement){
+  const style=getComputedStyle(parent),bounds=parent.getBoundingClientRect();
+  if(/auto|scroll|hidden|clip/.test(style.overflowY)){const edge=bounds.top+parent.clientTop;top=Math.max(top,edge);bottom=Math.min(bottom,edge+parent.clientHeight)}
+  if(/auto|scroll|hidden|clip/.test(style.overflowX)){const edge=bounds.left+parent.clientLeft;left=Math.max(left,edge);right=Math.min(right,edge+parent.clientWidth)}
+ }
+ return bottom>top&&right>left;
+}
+
 /** Idempotent enhancement; call after reconciliation to sync retained controls. */
 export function enhanceSelects(root:ParentNode=document):void {
  if(activeSelect&&(!activeSelect.isConnected||activeSelect.disabled))closeMenu();
@@ -98,7 +109,10 @@ export function enhanceSelects(root:ParentNode=document):void {
    };
    document.addEventListener('pointerdown',event=>{if(!wrap.contains(event.target as Node)&&!menu?.contains(event.target as Node))closeMenu()},{signal:controller.signal});
    window.addEventListener('resize',closeMenu,{signal:controller.signal});
-   document.addEventListener('scroll',event=>{if(!menu?.contains(event.target as Node))place()},{capture:true,signal:controller.signal});
+   document.addEventListener('scroll',event=>{
+    if(menu?.contains(event.target as Node))return;
+    if(anchorVisible(wrap))place();else closeMenu();
+   },{capture:true,signal:controller.signal});
    select.addEventListener('blur',closeMenu,{signal:controller.signal});
   };
   bindings.set(select,{sync});sync();select.addEventListener('change',sync);

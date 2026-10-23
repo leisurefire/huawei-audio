@@ -1,5 +1,16 @@
 import {test,expect} from '@playwright/test';
 
+test('a menu closes without committing when its trigger scrolls out of its container',async({page})=>{
+ await page.clock.install();await page.emulateMedia({reducedMotion:'reduce'});
+ await page.setViewportSize({width:740,height:620});await page.goto('/?demo=1&device=freeclip');await page.clock.fastForward(60001);
+ const select=page.locator('#eq-select');await select.click();await page.keyboard.press('End');
+ await page.locator('main').evaluate(e=>e.scrollTop=e.scrollHeight);
+ await expect(page.locator('.select-menu')).toHaveCount(0);await expect(select).toHaveAttribute('aria-expanded','false');
+ await expect(select).toHaveValue('1');
+ await select.click();await expect(page.locator('.select-menu')).toBeVisible();await page.keyboard.press('Escape');
+ await expect(select).toBeFocused();
+});
+
 for(const theme of ['light','dark'] as const){
  test(`${theme}: long menus fit above and below their trigger in a narrow window`,async({page})=>{
   await page.setViewportSize({width:360,height:420});
