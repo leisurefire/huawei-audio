@@ -15,7 +15,7 @@ async function setup(page:Page,rows=[clip,studio],panel=true){
    if(cmd==='list_devices')return structuredClone(w.rows);
    if(cmd==='device_events')return {events:[],cursor:0};
    if(cmd==='center_ready')return w.state;
-   if(cmd==='probe_studio')return structuredClone({...w.snapshot,reading:{...w.snapshot.reading,sampled:Date.now()}});
+   if(cmd==='probe_studio'){const result=structuredClone({...w.snapshot,reading:{...w.snapshot.reading,sampled:Date.now()}});if(w.holdProbe)await new Promise(resolve=>w.releaseProbe=resolve);if(w.probeFailure)throw Error(w.probeFailure);return result}
    if(cmd==='set_studio'){if(w.holdWrite)await new Promise(resolve=>w.releaseWrite=resolve);if(w.writeFailure){if(w.targetApplied)w.snapshot.anc={mode:args.value,level:args.value===2?2:0};throw Error('声音模式已变化，请重新读取')}w.snapshot.anc={mode:args.value,level:args.value===2?2:0};return {key:args.key,value:args.value,anc:w.snapshot.anc,sampled:Date.now()}}
    if(cmd==='read_studio_setting'){if(w.readFailure){w.readFailure--;throw Error('读取暂时超时')}return {key:args.key,value:args.key==='level'?w.snapshot.anc.level:w.snapshot.anc.mode,anc:w.snapshot.anc,sampled:Date.now()}}
    if(cmd==='update_notification')return [];
@@ -177,4 +177,24 @@ test('first ANC conflict syncs in place without repeating writes or graying unre
  await page.evaluate(()=>{const w=window as any;w.holdWrite=false;w.targetApplied=true});await page.locator('#studio-mode-2').click();await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('.setting-feedback')).toHaveCount(0);
  await page.evaluate(()=>{const w=window as any;w.readFailure=1});await page.locator('#studio-mode-1').click();await expect(page.locator('.setting-feedback')).toContainText('稍后自动更新');await page.clock.fastForward(2501);await expect(page.locator('#studio-mode-1')).toBeEnabled();await expect(page.locator('#studio-mode-1')).toHaveAttribute('aria-pressed','true');await expect(page.locator('.setting-feedback')).toHaveCount(0);
  expect(await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='set_studio').length)).toBe(3);
+});
+
+test('background refresh keeps controls available, accepts a user change and cannot overwrite its result',async({page})=>{
+ await setup(page,undefined,false);await expect(page.locator('#studio-mode-2')).toBeEnabled();
+ await page.evaluate(()=>(window as any).holdProbe=true);await page.clock.fastForward(60001);
+ await expect.poll(()=>page.evaluate(()=>typeof (window as any).releaseProbe)).toBe('function');
+ await expect(page.locator('#studio-mode-2')).toBeEnabled();await expect(page.locator('#studio-eq')).toBeEnabled();await expect(page.locator('.shell')).toHaveAttribute('data-busy','false');
+ await page.locator('#studio-mode-2').click();await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');
+ await page.evaluate(()=>(window as any).releaseProbe());await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');
+ expect(await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='set_studio').length)).toBe(1);
+});
+
+test('busy/deferred reads retain known settings and first-load contention recovers automatically',async({page})=>{
+ await setup(page,undefined,false);await expect(page.locator('#studio-mode-2')).toBeEnabled();
+ await page.evaluate(()=>(window as any).probeFailure='设备操作正在进行');await page.clock.fastForward(60001);
+ await expect(page.locator('#studio-mode-2')).toBeEnabled();await expect(page.locator('#device-error')).toHaveCount(0);await expect(page.locator('.battery-ring strong')).toHaveText('72%');
+ await page.evaluate(()=>{const w=window as any;w.rows[1].connected=false;w.emit('devices',{Ok:w.rows});w.rows[1].connected=true;w.emit('devices',{Ok:w.rows})});
+ await expect(page.locator('#studio-mode-2')).toBeDisabled();await expect(page.locator('#device-error')).toHaveCount(0);
+ await page.evaluate(()=>(window as any).probeFailure='');await page.clock.fastForward(2501);await expect(page.locator('#studio-mode-2')).toBeEnabled();
+ expect(await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='set_studio').length)).toBe(0);
 });

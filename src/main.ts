@@ -37,6 +37,10 @@ let generation=0,activeNav='device-page';
 let pendingControl:{id:string;value:number}|null=null;
 async function changeSetting(control:HTMLSelectElement|HTMLInputElement,action:(value:number)=>Promise<void>){if(busy)return;const value=settingValue(control);pendingControl={id:control.id,value};try{await action(value)}finally{pendingControl=null}}
 let prefs=preferences(localStorage.getItem('preferences')),devices:Device[]=[],selected='',readings=new Map<string,Reading>(),error='',scanError='',scanning=false,notificationError='',busy=false,settings=false,about=false,closeDialog=false,notice:Notice|null=null;
+let refreshBusy=false;
+const isIoDeferred=(e:unknown)=>/EARPAN_IO_DEFERRED|设备操作正在进行|另一个耳畔读取、观察或控制操作正在进行/.test(String(e));
+const deferredReads=new Map<string,ReturnType<typeof setTimeout>>();
+function deferInitial(id:string){if(deferredReads.has(id))return;const g=generation;deferredReads.set(id,setTimeout(()=>{deferredReads.delete(id);if(g===generation&&devices.some(d=>d.id===id&&d.connected)){initializedDevices.delete(id);void ensureInitial();}},2500));}
 const selectedProductKey='selected-audio-product';
 if(native&&!demo)selected=localStorage.getItem(selectedProductKey)??'';
 function selectProduct(id:string){selected=id;if(native&&!demo)try{localStorage.setItem(selectedProductKey,id)}catch{}activePeer='';deletePeer=false;render();}
@@ -100,12 +104,12 @@ async function syncDeviceEvents(){
   if(batch.events.length)render();
  }catch{/* Local mailbox failure does not change device state or send Bluetooth commands. */}
  finally{eventPolling=false}
- if(!panel&&!noticeWindow&&!busy)await refreshEventPeers();
+ if(!noticeWindow&&!busy&&(!native||document.hasFocus()))await refreshEventPeers();
 }
 async function refreshEventPeers(){
- const id=[...pendingPeers].find(id=>devices.some(d=>d.id===id&&d.connected)&&Date.now()-(peersRefreshed.get(id)??0)>=3000);if(!id||busy)return;
+ const id=[...pendingPeers].find(id=>devices.some(d=>d.id===id&&d.connected)&&Date.now()-(peersRefreshed.get(id)??0)>=3000);if(!id||busy||refreshBusy)return;
  const d=devices.find(d=>d.id===id)!,epoch=connectedSince.get(id);
- pendingPeers.delete(id);busy=true;const started=Date.now();render();
+ pendingPeers.delete(id);refreshBusy=true;const started=Date.now();
  try{
   if(d.kind==='studio'){
    const result=await invoke<Pick<StudioSnapshot,'dual_enabled'|'dual_error'|'peers'|'peers_error'|'peers_complete'|'peers_notice'>>('refresh_studio_connections',{id});
@@ -114,8 +118,8 @@ async function refreshEventPeers(){
    const peers=await invoke<Peer[]>('refresh_freeclip_connections',{id});const f=features.get(id);
    if(f&&connectedSince.get(id)===epoch&&devices.find(d=>d.id===id)?.connected){f.peers=peers;f.peers_error=null;rememberPeers(id,peers)}
   }
- }catch(e){const s=d.kind==='studio'?studios.get(id):features.get(id);if(s&&connectedSince.get(id)===epoch)s.peers_error=`事件刷新失败，稍后自动重试；${String(e)}`}
- finally{if(connectedSince.get(id)===epoch)peersRefreshed.set(id,Math.max(peersRefreshed.get(id)??0,started));busy=false;render()}
+ }catch(e){if(isIoDeferred(e)){pendingPeers.add(id);return}const s=d.kind==='studio'?studios.get(id):features.get(id);if(s&&connectedSince.get(id)===epoch)s.peers_error=`事件刷新失败，稍后自动重试；${String(e)}`}
+ finally{if(connectedSince.get(id)===epoch)peersRefreshed.set(id,Math.max(peersRefreshed.get(id)??0,started));refreshBusy=false;render()}
 }
 const peerStorageKey=demo?'demo-peer-records':'peer-records';
 let peerRecords=loadRecords(localStorage.getItem(peerStorageKey));
@@ -125,7 +129,7 @@ function peerView(){const d=current();const snapshot=d?.kind==='studio'?studios.
 function deviceCards(){const v=peerView();return peerCards(v.peers,v.stale,v.sampled)}
 const initializedDevices=new Set<string>();
 async function ensureInitial(){
- const d=current();if((!native&&!demo)||noticeWindow||settings||about||(panel&&!document.hasFocus())||busy||scanning||!!scanError||!d?.connected||initializedDevices.has(d.id))return;
+ const d=current();if((!native&&!demo)||noticeWindow||settings||about||(native&&!demo&&!document.hasFocus())||busy||refreshBusy||scanning||!!scanError||!d?.connected||initializedDevices.has(d.id))return;
  initializedDevices.add(d.id);
  if(d.kind==='studio'){await studioAction();return}
  if(isExtended(d.kind)){await supportedAction();return}
@@ -135,16 +139,28 @@ function refreshCurrent(){const d=current();if(d?.kind==='studio')void studioAct
 let observed='尚未取得佩戴事件，状态未知';
 async function observeEvents(){const d=current();if(!d||busy)return;busy=true;error='';render();try{const events=demo?(d.kind==='studio'?[{command:'2B2A',in_ear:null}]:[{command:'2B03',in_ear:1}]):await invoke<{command:string;in_ear:number|null}[]>('observe_events',{id:d.id});const last=events.filter(e=>e.in_ear!==null).at(-1);observed=last?`最近事件：${last.in_ear===1?'已佩戴':last.in_ear===0?'未佩戴':`设备值 ${last.in_ear}`} · ${new Date().toLocaleTimeString()}`:events.length?`收到 ${events.length} 条状态事件；未确认佩戴状态`:'本次 8 秒未观察到新事件，佩戴状态未知';wearStates.set(d.id,observed);if(!demo)await scan()}catch(e){observed=String(e)}finally{busy=false;render()}}
 function featureCards(d:Device){const f=features.get(d.id);return `<section class="card feature-card"><div class="section-heading"><h2>耳机设置</h2></div>${f?f.settings.map(s=>`<label class="feature-row"><span>${esc(labels[s.key]??s.key)}${!s.options.length?'<small>暂不可调整</small>':''}</span>${settingControl('feature',s.key,labels[s.key]??s.key,s.value,Object.fromEntries(s.options.map(v=>[v,optionLabel(s.key,v)])),busy||!d.connected||s.value===null||!s.options.includes(s.value))}</label>`).join(''):'<p class="muted">等待读取</p>'}<p class="muted wear-status">${esc(wearStates.get(d.id)??'尚未取得佩戴事件，状态未知')}</p></section><section class="card feature-card" id="device-connections"><h2>设备管理</h2>${f?.peers_error?'<p class="muted">设备状态未更新，等待自动更新</p>':''}${deviceCards()}</section>`}
-async function featureAction(key?:string,value?:number,address?:string,action?:string){const focusKey=document.activeElement?.id;const d=current();if(!d||d.kind!=='freeclip'||busy)return;busy=true;error='';const g=generation;render();try{let f=features.get(d.id);if(demo){if(!f)f=demoFeatures();if(key){const s=f.settings.find(s=>s.key===key);if(s&&s.options.includes(value!))s.value=value!}else if(address){const p=f.peers.find(p=>p.address===address);if(p&&peerActionAllowed(p,action!)){if(action==='connect')p.state=1;if(action==='disconnect')p.state=0;if(action==='preferred'){for(const row of f.peers)row.preferred=0;p.preferred=1}if(action==='clear_preferred'){for(const row of f.peers)if(row.preferred!==null)row.preferred=0}if(action==='auto_on')p.auto_connect=1;if(action==='auto_off')p.auto_connect=0;if(action==='unpair')f.peers=f.peers.filter(x=>x.address!==address)}}}else if(address){const peers=await invoke<Peer[]>('manage_peer',{id:d.id,address,action});if(f){f.peers=peers;f.peers_error=null}}else if(key){const s=await invoke<Setting>('set_feature',{id:d.id,key,value});if(f)f.settings=f.settings.map(x=>x.key===key?s:x)}else{f=await invoke<Features>('probe_features',{id:d.id})}if(g===generation&&f){features.set(d.id,f);if(!f.peers_error)rememberPeers(d.id,f.peers)}}catch(e){error=String(e);if(key){const f=features.get(d.id);if(f)f.settings=f.settings.map(s=>s.key===key?{...s,value:null,options:[],error:String(e)}:s)}else if(address){const f=features.get(d.id);if(f){f.peers=[];f.peers_error='操作结果未知，等待自动更新；'+String(e)}}else{features.delete(d.id)}}finally{busy=false;render();if(focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}}
+async function featureAction(key?:string,value?:number,address?:string,action?:string){const focusKey=document.activeElement?.id;const d=current();if(!d||d.kind!=='freeclip'||busy||(!key&&!address&&refreshBusy))return;const foreground=!!key||!!address;if(foreground)busy=true;else refreshBusy=true;error='';const g=generation;render();try{let f=features.get(d.id);if(demo){if(!f)f=demoFeatures();if(key){const s=f.settings.find(s=>s.key===key);if(s&&s.options.includes(value!))s.value=value!}else if(address){const p=f.peers.find(p=>p.address===address);if(p&&peerActionAllowed(p,action!)){if(action==='connect')p.state=1;if(action==='disconnect')p.state=0;if(action==='preferred'){for(const row of f.peers)row.preferred=0;p.preferred=1}if(action==='clear_preferred'){for(const row of f.peers)if(row.preferred!==null)row.preferred=0}if(action==='auto_on')p.auto_connect=1;if(action==='auto_off')p.auto_connect=0;if(action==='unpair')f.peers=f.peers.filter(x=>x.address!==address)}}}else if(address){const peers=await invoke<Peer[]>('manage_peer',{id:d.id,address,action});if(f){f.peers=peers;f.peers_error=null}}else if(key){const s=await invoke<Setting>('set_feature',{id:d.id,key,value});if(f)f.settings=f.settings.map(x=>x.key===key?s:x)}else{f=await invoke<Features>('probe_features',{id:d.id})}if(g===generation&&f){features.set(d.id,f);if(!f.peers_error)rememberPeers(d.id,f.peers)}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}error=String(e);if(key){const f=features.get(d.id);if(f)f.settings=f.settings.map(s=>s.key===key?{...s,value:null,options:[],error:String(e)}:s)}else if(address){const f=features.get(d.id);if(f){f.peers=[];f.peers_error='操作结果未知，等待自动更新；'+String(e)}}else if(!features.has(d.id)){features.delete(d.id)}}finally{if(foreground)busy=false;else refreshBusy=false;render();if(foreground&&focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}}
 const esc=(x:unknown)=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
 const icon=(studio=false,r?:Reading,d=current())=>productImage(d?.kind??studio,(r??readings.get(d?.id??''))?.appearance,d?.name);
 
 function applyTheme(){document.documentElement.dataset.theme='system';if(native)void invoke<boolean>('set_native_theme',{theme:prefs.theme}).then(ok=>{document.documentElement.dataset.mica=String(ok)}).catch(()=>{document.documentElement.dataset.mica='false'})}
 function save(){localStorage.setItem('preferences',JSON.stringify(prefs));applyTheme();}
 function current(){const rows=visibleDevices();return rows.find(d=>d.id===selected)??rows.find(d=>d.connected)??rows[0];}
-function announce(n:Notice){if(native&&!demo&&!panel&&!noticeWindow){const r=n.device_id?readings.get(n.device_id):undefined;const d=devices.find(d=>d.id===n.device_id);void invoke('notify',{notice:{...n,device_name:d?.name??n.detail,appearance:r?.appearance??null,battery:r&&Date.now()-r.sampled<=60000?r.battery:[]}}).catch(e=>{notificationError=String(e);render()});}else if(demo){notice=n;render();}}
+const pendingConnectionNotices=new Map<string,string>();
+async function announce(n:Notice){
+ if(demo){notice=n;render();return}if(!native||panel||noticeWindow)return;
+ const id=n.device_id??'',d=devices.find(d=>d.id===id),token=n.event_id??'';
+ let r=readings.get(id),timer:ReturnType<typeof setTimeout>|undefined;
+ if(n.kind==='connected'){
+  pendingConnectionNotices.set(id,token);
+  try{const result=await Promise.race([invoke<Reading>('connection_battery',{id}),new Promise<null>(resolve=>{timer=setTimeout(()=>resolve(null),12000)})]);if(result&&Array.isArray(result.battery)&&Number.isFinite(result.sampled))r=result;}catch{r=undefined}finally{clearTimeout(timer)}
+  if(pendingConnectionNotices.get(id)!==token||!devices.some(d=>d.id===id&&d.connected)||!prefs.connected)return;
+  pendingConnectionNotices.delete(id);
+ }
+ try{await invoke('notify',{notice:{...n,device_name:d?.name??n.detail,appearance:r?.appearance??null,battery:n.kind!=='disconnected'&&r&&Date.now()-r.sampled<=15000?r.battery:[]}})}catch(e){notificationError=String(e);render()}
+}
 function updateNotice(id:string,r:Reading){if(native&&!demo&&!panel&&!noticeWindow&&Date.now()-r.sampled<=60000)void invoke<{group:string;status:string}[]>('update_notification',{id,kind:devices.find(d=>d.id===id)?.kind,battery:r.battery}).then(results=>{if(results.some(r=>r.status==='failed'))throw new Error('Windows 未能更新已有通知；没有重新弹出通知')}).catch(e=>{notificationError=String(e);render()});}
-function ingest(next:Device[]){if(!demo){history=rememberConnected(loadHistory(localStorage.getItem(historyKey)),next);try{localStorage.setItem(historyKey,JSON.stringify(history))}catch{}}if(connecting&&next.some(d=>d.id===connecting&&d.connected)){connecting='';clearTimeout(connectionTimer)}if(JSON.stringify(next)===JSON.stringify(devices))return;const notices=tracker.connections(next,prefs);for(const d of devices){if(d.connected&&!next.find(n=>n.id===d.id)?.connected){connectedSince.delete(d.id);ancUpdated.delete(d.id);batteryEventUpdated.delete(d.id);wearStates.delete(d.id);pendingPeers.delete(d.id);peersRefreshed.delete(d.id);initializedDevices.delete(d.id);readings.delete(d.id);features.delete(d.id);studios.delete(d.id);supported.delete(d.id);observed='尚未取得佩戴事件，状态未知';generation++}}for(const d of next){if(d.connected&&!devices.find(old=>old.id===d.id)?.connected)connectedSince.set(d.id,Date.now())}devices=next;if(!devices.some(d=>d.id===selected))selected=(devices.find(d=>d.connected)??devices[0])?.id??'';render();if(!panel&&!noticeWindow)notices.forEach(announce);}
+function ingest(next:Device[]){if(!demo){history=rememberConnected(loadHistory(localStorage.getItem(historyKey)),next);try{localStorage.setItem(historyKey,JSON.stringify(history))}catch{}}if(connecting&&next.some(d=>d.id===connecting&&d.connected)){connecting='';clearTimeout(connectionTimer)}if(JSON.stringify(next)===JSON.stringify(devices))return;const notices=tracker.connections(next,prefs);for(const d of devices){if(d.connected&&!next.find(n=>n.id===d.id)?.connected){pendingConnectionNotices.delete(d.id);connectedSince.delete(d.id);ancUpdated.delete(d.id);batteryEventUpdated.delete(d.id);wearStates.delete(d.id);pendingPeers.delete(d.id);peersRefreshed.delete(d.id);initializedDevices.delete(d.id);readings.delete(d.id);features.delete(d.id);studios.delete(d.id);supported.delete(d.id);observed='尚未取得佩戴事件，状态未知';generation++}}for(const d of next){if(d.connected&&!devices.find(old=>old.id===d.id)?.connected)connectedSince.set(d.id,Date.now())}devices=next;if(!devices.some(d=>d.id===selected))selected=(devices.find(d=>d.connected)??devices[0])?.id??'';render();if(!panel&&!noticeWindow)notices.forEach(announce);}
 function battery(r?:Reading,kind=current()?.kind as string|undefined){return batteryMarkup(r,kind)}
 function desktopLayout(d:Device|undefined,r:Reading|undefined){
  if(panel)return;
@@ -171,10 +187,10 @@ function extendedLayout(d:Device|undefined,r:Reading|undefined){
  host.innerHTML=`<section class="card summary-card"><div class="setting-line device-summary">${icon(false,r,d)}<div class="line-copy"><h2>${esc(d.name)}</h2><span class="muted">${demo?'模拟设备 · ':''}${d.connected?'已连接':'未连接'}</span></div></div><div class="setting-line battery-line"><span>电量</span>${battery(r)}</div><p class="sample">${r?`更新于 ${new Date(r.sampled).toLocaleTimeString()}`:'等待读取电量'}</p></section>${cards}<h3 class="group-label">设备信息</h3><section class="card info-rows"><div class="setting-line"><span>配色</span><span class="muted">${productColor(d.kind,r?.appearance,d.name)}</span></div><div class="setting-line"><span>型号</span><span class="muted">${esc(r?.model||'未读取')}</span></div><div class="setting-line"><span>固件版本</span><span class="muted">${esc(r?.firmware||'未读取')}</span></div></section>`;
 }
 async function supportedAction(key?:string,value?:number){
- const d=current();if(!d?.connected||!isExtended(d.kind)||busy)return;
+ const d=current();if(!d?.connected||!isExtended(d.kind)||busy||(!key&&refreshBusy))return;
  const before=supported.get(d.id),control=key?before?.controls.find(c=>c.key===key):undefined;
  if(key&&(!before?.identity_verified||control?.value==null||value===undefined||!control.options.includes(value)||control.value===value))return;
- const focusKey=document.activeElement?.id,g=generation;busy=true;error='';render();
+ const focusKey=document.activeElement?.id,g=generation;if(key)busy=true;else refreshBusy=true;error='';render();
  try{
   let result:SupportedSnapshot;
   if(key){
@@ -194,8 +210,8 @@ async function supportedAction(key?:string,value?:number){
    result=mergeSupportedUpdate(latestSupportedReading(supported.get(d.id)??before!,readings.get(d.id)),update);
   }else result=demo?demoSupported(d.kind):await invoke<SupportedSnapshot>('probe_supported',{id:d.id});
   if(g===generation&&devices.find(x=>x.id===d.id)?.connected){supported.set(d.id,result);readings.set(d.id,result.reading);if(!key&&!result.peers_error)rememberPeers(d.id,result.peers)}
- }catch(e){if(g===generation){if(key&&before){const result=invalidateSupportedControl(latestSupportedReading(supported.get(d.id)??before,readings.get(d.id)),key,String(e));supported.set(d.id,result);readings.set(d.id,result.reading)}else supported.delete(d.id);error=String(e)}}
- finally{busy=false;render();if(focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}
+ }catch(e){if(g===generation){if(isIoDeferred(e)){if(key)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(key&&before){const result=invalidateSupportedControl(latestSupportedReading(supported.get(d.id)??before,readings.get(d.id)),key,String(e));supported.set(d.id,result);readings.set(d.id,result.reading)}else if(!before)supported.delete(d.id);error=String(e)}}
+ finally{if(key)busy=false;else refreshBusy=false;render();if(key&&focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}
 }
 
 function latestStudio(id:string){const s=studios.get(id),r=readings.get(id);return s&&r?{...s,reading:{...r,eq:s.reading.eq,presets:s.reading.presets}}:s}
@@ -210,9 +226,9 @@ async function retryStudioSync(id:string,key:string,g:number,revision:number){
  }catch{/* One bounded read-only retry; normal automatic refresh remains available. */}
  finally{busy=false;render()}
 }
-async function studioAction(key?:string,value?:number){const d=current();if(!d||d.kind!=='studio'||busy)return;const focusKey=document.activeElement?.id;const before=latestStudio(d.id);const expected=key==='auto_pause'?before?.auto_pause:key==='eq'?before?.reading.eq:key==='dual_enabled'?before?.dual_enabled:key==='mode'?before?.anc?.mode:before?.anc?.level;const expectedMode=before?.anc?.mode??255;
+async function studioAction(key?:string,value?:number){const d=current();if(!d||d.kind!=='studio'||busy||(!key&&refreshBusy))return;const focusKey=document.activeElement?.id;const before=latestStudio(d.id);const expected=key==='auto_pause'?before?.auto_pause:key==='eq'?before?.reading.eq:key==='dual_enabled'?before?.dual_enabled:key==='mode'?before?.anc?.mode:before?.anc?.level;const expectedMode=before?.anc?.mode??255;
  if(key&&value===expected)return;
- const g=generation,revision=++studioRevision;busy=true;error='';studioFeedback=null;studioPending=key?{id:d.id,key,value:value!}:null;render();
+ const g=generation,revision=++studioRevision;if(key)busy=true;else refreshBusy=true;error='';studioFeedback=null;if(key)studioPending={id:d.id,key,value:value!};render();
  try{
   let result:StudioSnapshot;
   if(key){
@@ -221,8 +237,13 @@ async function studioAction(key?:string,value?:number){const d=current();if(!d||
    if(update.key!==key)throw Error('设置回读不匹配');
    result=mergeStudioSetting(latestStudio(d.id)??before,update);
   }else result=demo?structuredClone(before??demoStudio()):await invoke<StudioSnapshot>('probe_studio',{id:d.id});
-  if(g===generation){if(!key||key==='mode'||key==='level')ancUpdated.set(d.id,result.anc_sampled??Date.now());studios.set(d.id,result);readings.set(d.id,result.reading);if(!key&&!result.peers_error&&result.peers)rememberPeers(d.id,result.peers)}
+  if(g===generation&&(key||revision===studioRevision)){
+   const latest=latestStudio(d.id);
+   if(!key&&latest){if(result.anc_sampled!==undefined&&result.anc_sampled<(ancUpdated.get(d.id)??0)){result.anc=latest.anc;result.anc_sampled=ancUpdated.get(d.id);}if(result.reading.sampled<latest.reading.sampled)result.reading={...result.reading,battery:latest.reading.battery,charging:latest.reading.charging,sampled:latest.reading.sampled};}
+   if(!key||key==='mode'||key==='level')ancUpdated.set(d.id,result.anc_sampled??Date.now());studios.set(d.id,result);readings.set(d.id,result.reading);if(!key&&!result.peers_error&&result.peers)rememberPeers(d.id,result.peers)
+  }
  }catch(e){if(g===generation){
+  if(isIoDeferred(e)){if(key)studioFeedback={id:d.id,key,text:'设备暂忙，本次未修改，请稍后再试'};else if(!before)deferInitial(d.id);return}
   if(key&&before){
    // Stale state and uncertain readback are recovered by reading only. Never
    // retry the write: a command may already have reached the headphones.
@@ -233,9 +254,9 @@ async function studioAction(key?:string,value?:number){const d=current();if(!d||
      if(update.value!==value||(key==='level'&&update.anc?.mode!==expectedMode))studioFeedback={id:d.id,key,text:'已同步设备状态，请重新选择'};
     }
    }catch{if(g===generation){const result=invalidateStudioSetting(latestStudio(d.id)??before,key);studios.set(d.id,result);readings.set(d.id,result.reading);studioFeedback={id:d.id,key,text:'暂时无法确认设置，稍后自动更新'};setTimeout(()=>void retryStudioSync(d.id,key,g,revision),2500);}}
-  }else{studios.delete(d.id);error=String(e)}
+  }else{const s=studios.get(d.id);if(s)s.peers_error='设备列表未更新，等待自动更新';error=String(e)}
  }}
- finally{busy=false;studioPending=null;render();if(focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}}
+ finally{if(key){busy=false;studioPending=null;}else refreshBusy=false;render();if(key&&focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}}
 
 async function studioPeerAction(address:string,action:string){
  const d=current();if(!d||d.kind!=='studio'||busy)return;const s=studios.get(d.id);if(!s)return;
@@ -245,12 +266,12 @@ async function studioPeerAction(address:string,action:string){
  catch(e){if(g===generation){s.peers_error='操作结果未知，等待自动更新；'+String(e);error=String(e);setTimeout(()=>{if(g===generation&&current()?.id===d.id&&!busy)void refreshConnections(true)},1200)}}finally{busy=false;render()}
 }
 async function refreshConnections(quiet=false){
- const d=current();if(!d?.connected||d.kind!=='studio'||busy)return;
+ const d=current();if(!d?.connected||d.kind!=='studio'||busy||refreshBusy)return;
  const s=studios.get(d.id);if(!s){await studioAction();return}
  if(demo){render();return}
- const g=generation;busy=true;if(!quiet)error='';render();
+ const g=generation;refreshBusy=true;if(!quiet)error='';
  try{const result=await invoke<Pick<StudioSnapshot,'dual_enabled'|'dual_error'|'peers'|'peers_error'|'peers_complete'|'peers_notice'>>('refresh_studio_connections',{id:d.id});if(g===generation){Object.assign(s,result);if(!result.peers_error&&result.peers)rememberPeers(d.id,result.peers)}}
- catch(e){if(g===generation){s.peers_error=String(e);if(!quiet)error=String(e)}}finally{busy=false;render()}
+ catch(e){if(g===generation&&!isIoDeferred(e)){s.peers_error=String(e);if(!quiet)error=String(e)}}finally{refreshBusy=false;render()}
 }
 function captureView(){
  const active=document.activeElement as HTMLElement|null;
@@ -308,7 +329,7 @@ async function scan():Promise<boolean>{
  catch(e){scanError=String(e);return false}
  finally{scanning=false;render()}
 }
-async function read(preset?:number){const d=current();if(!d||busy||(preset!==undefined&&d.kind!=='freeclip'))return;const started=generation;busy=true;error='';render();try{const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:preset??1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>(preset===undefined?'read_device':'set_eq',{id:d.id,preset});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){readings.set(d.id,r);updateNotice(d.id,r);if(!panel&&!noticeWindow)tracker.battery(d,r,prefs).forEach(announce);}}catch(e){readings.delete(d.id);studios.delete(d.id);supported.delete(d.id);error=String(e);}finally{busy=false;render()}}
+async function read(preset?:number){const d=current();if(!d||busy||(preset===undefined&&refreshBusy)||(preset!==undefined&&d.kind!=='freeclip'))return;const started=generation,foreground=preset!==undefined;if(foreground)busy=true;else refreshBusy=true;error='';render();try{const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:preset??1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>(preset===undefined?'read_device':'set_eq',{id:d.id,preset});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){readings.set(d.id,r);updateNotice(d.id,r);if(!panel&&!noticeWindow)tracker.battery(d,r,prefs).forEach(announce);}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(foreground){const previous=readings.get(d.id);if(previous)readings.set(d.id,{...previous,eq:null,presets:[]});}error=String(e);}finally{if(foreground)busy=false;else refreshBusy=false;render()}}
 function bind(){
  document.querySelectorAll<HTMLButtonElement>('[data-reconnect]').forEach(b=>b.onclick=()=>void reconnectDevice(b.dataset.reconnect!));
  const closePeer=()=>{const id=activePeer;const finish=()=>{activePeer='';deletePeer=false;render();document.getElementById('peer-card-'+id)?.focus({preventScroll:true})};const dialog=document.querySelector<HTMLDialogElement>('#peer-dialog');if(dialog)exitSurface(dialog,finish);else finish()};
@@ -353,9 +374,9 @@ if(native&&!demo){
 }
 if(native){void listen<{Ok?:Device[];Err?:string}>('devices',e=>{if(e.payload.Ok&&!demo)acceptDevices(e.payload.Ok);else if(e.payload.Err&&!demo){scanError=e.payload.Err;render()}});if(noticeWindow)void listen<Notice>('notice',e=>{notice=e.payload;render()});else void scan().then(()=>void ensureInitial());}
 
-if(native){void listen<{id:string;result:{Ok?:Reading;Err?:string}}>('reading',e=>{const d=devices.find(d=>d.id===e.payload.id);if((!d||d.connected)&&e.payload.result.Ok){readings.set(e.payload.id,e.payload.result.Ok);updateNotice(e.payload.id,e.payload.result.Ok);if(d&&!panel&&!noticeWindow)tracker.battery(d,e.payload.result.Ok,prefs).forEach(announce)}else if(e.payload.result.Err){readings.delete(e.payload.id);studios.delete(e.payload.id);supported.delete(e.payload.id)}render()});}
-if(native&&!demo&&!panel&&!noticeWindow)setInterval(()=>{if(document.visibilityState==='visible'&&current()?.kind==='studio'&&studios.has(current()!.id)&&!settings&&!document.querySelector('.select-menu,dialog[open]'))void refreshConnections(true)},30000);
-if(native&&!demo&&!noticeWindow)setInterval(()=>{if(settings){void notificationAction('refresh');return}if(current()?.connected&&!busy&&!closeDialog&&!scanError&&(!panel||document.hasFocus())&&!document.querySelector('.select-menu,dialog[open]')){initializedDevices.delete(current()!.id);void ensureInitial()}},60000);
+if(native){void listen<{id:string;result:{Ok?:Reading;Err?:string}}>('reading',e=>{const d=devices.find(d=>d.id===e.payload.id);if((!d||d.connected)&&e.payload.result.Ok){readings.set(e.payload.id,e.payload.result.Ok);updateNotice(e.payload.id,e.payload.result.Ok);if(d&&!panel&&!noticeWindow)tracker.battery(d,e.payload.result.Ok,prefs).forEach(announce)}else if(e.payload.result.Err&&!isIoDeferred(e.payload.result.Err)){/* A read failure does not invalidate unrelated confirmed settings. */}render()});}
+if(native&&!demo&&!noticeWindow)setInterval(()=>{if(document.hasFocus()&&document.visibilityState==='visible'&&current()?.kind==='studio'&&studios.has(current()!.id)&&!settings&&!document.querySelector('.select-menu,dialog[open]'))void refreshConnections(true)},30000);
+if(native&&!demo&&!noticeWindow)setInterval(()=>{if(settings){void notificationAction('refresh');return}if(current()?.connected&&!busy&&!closeDialog&&!scanError&&document.hasFocus()&&!document.querySelector('.select-menu,dialog[open]')){initializedDevices.delete(current()!.id);void ensureInitial()}},60000);
 
 
 

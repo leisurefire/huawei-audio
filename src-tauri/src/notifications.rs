@@ -10,14 +10,12 @@ const CLSID:GUID=GUID::from_u128(0x781eb134_313e_4a2d_a7f4_6dbcd467d00c);
 pub struct Notice{pub kind:String,pub title:String,pub detail:String,#[serde(default)]pub device_id:String,#[serde(default)]pub device_kind:String,#[serde(default)]pub device_name:String,#[serde(default)]pub event_id:String,#[serde(default)]pub appearance:Option<crate::appearance::Identity>,#[serde(default)]pub battery:Vec<Option<u8>>}
 #[derive(Serialize)]pub struct Prepared{pub xml:String,pub tag:String,pub group:String,pub silent:bool,pub battery:String}
 fn esc(s:&str)->String{s.replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;").replace('"',"&quot;").replace('\'',"&apos;")}
-fn percent(v:Option<u8>)->String{v.filter(|v|*v<=100).map(|v|format!("{v}%")).unwrap_or("—".into())}
-pub fn battery_text(v:&[Option<u8>])->String{format!("左耳 {} · 右耳 {} · 充电盒 {}",percent(v.get(1).copied().flatten()),percent(v.get(2).copied().flatten()),percent(v.get(3).copied().flatten()))}
-fn battery_for(kind:&str,v:&[Option<u8>])->String{
- match crate::catalog::by_kind(kind).map(|p|p.form.as_str()){
-  Some("headband"|"neckband")=>format!("耳机 {}",percent(v.first().copied().flatten())),
-  Some("glasses")=>format!("左镜腿 {} · 右镜腿 {}",percent(v.get(1).copied().flatten()),percent(v.get(2).copied().flatten())),
-  _=>battery_text(v),
- }
+fn battery_notice(kind:&str,v:&[Option<u8>])->String{
+ let slots:&[(usize,&str)]=match crate::catalog::by_kind(kind).map(|p|p.form.as_str()){
+  Some("headband"|"neckband")=>&[(0,"耳机")],Some("glasses")=>&[(1,"左镜腿"),(2,"右镜腿")],_=>&[(1,"左耳"),(2,"右耳"),(3,"充电盒")],
+ };
+ let parts:Vec<String>=slots.iter().filter_map(|(i,label)|v.get(*i).copied().flatten().filter(|n|*n<=100).map(|n|format!("{label} {n}%"))).collect();
+ if parts.is_empty(){String::new()}else{format!("🔋 {}",parts.join(" · "))}
 }
 fn content_key(bytes:&[u8])->String{let mut h=0xcbf29ce484222325u64;for b in bytes{h=(h^*b as u64).wrapping_mul(0x100000001b3)}format!("{h:016x}")}
 fn tag(id:&str)->String{content_key(id.as_bytes())}
@@ -25,7 +23,7 @@ pub fn prepare(n:&Notice,image:&str)->std::result::Result<Prepared,String>{
  if !["connected","disconnected","low"].contains(&n.kind.as_str())||n.device_id.is_empty(){return Err("无效通知事件".into())}
  let group=if n.kind=="low"{"battery"}else{"connection"}.to_string();
  let xml=format!("<toast launch=\"open-center\" activationType=\"foreground\" duration=\"short\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text><text>{{battery}}</text><image placement=\"appLogoOverride\" src=\"{}\"/></binding></visual><actions><action content=\"打开控制中心\" arguments=\"open-center\" activationType=\"foreground\"/></actions><audio silent=\"true\"/></toast>",esc(&n.title),esc(&n.detail),esc(image));
- Ok(Prepared{xml,tag:tag(&n.device_id),group,silent:true,battery:battery_for(&n.device_kind,&n.battery)})
+ Ok(Prepared{xml,tag:tag(&n.device_id),group,silent:true,battery:if n.kind=="disconnected"{String::new()}else{battery_notice(&n.device_kind,&n.battery)}})
 }
 fn resolved_exe()->std::io::Result<std::path::PathBuf>{std::fs::canonicalize(std::env::current_exe()?)}
 // Canonical paths are useful for identity comparison, but IShellLink rejects
@@ -159,7 +157,7 @@ pub fn update(id:&str,battery:&[Option<u8>],kind:&str)->std::result::Result<Vec<
  if crate::UI_PREVIEW.load(Ordering::Relaxed){return Ok(vec![UpdateOutcome{group:String::new(),status:"preview-skipped".into()}])}
  if !registered(){return Ok(vec![UpdateOutcome{group:String::new(),status:"registration-incomplete".into()}])}
  let mut sent=SENT.get_or_init(Default::default).lock().map_err(|_|"通知状态不可用")?;
- (||->Result<Vec<UpdateOutcome>>{let _com=ComGuard::init()?;let notifier=ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))?;let mut out=vec![];for group in ["connection","battery"]{let t=tag(id);let key=(t.clone(),group.into());let state=if sent.contains_key(&key){let result=notifier.UpdateWithTagAndGroup(&data(&battery_for(kind,battery))?,&HSTRING::from(t),&HSTRING::from(group))?;let state=update_status(result);if state=="not-found"{sent.remove(&key);}state}else{"not-tracked"};out.push(UpdateOutcome{group:group.into(),status:state.into()});}Ok(out)})().map_err(|e|e.to_string())
+ (||->Result<Vec<UpdateOutcome>>{let _com=ComGuard::init()?;let notifier=ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(APP_ID))?;let mut out=vec![];for group in ["connection","battery"]{let t=tag(id);let key=(t.clone(),group.into());let state=if sent.contains_key(&key){let result=notifier.UpdateWithTagAndGroup(&data(&battery_notice(kind,battery))?,&HSTRING::from(t),&HSTRING::from(group))?;let state=update_status(result);if state=="not-found"{sent.remove(&key);}state}else{"not-tracked"};out.push(UpdateOutcome{group:group.into(),status:state.into()});}Ok(out)})().map_err(|e|e.to_string())
 }
 
 #[implement(INotificationActivationCallback)]struct Activation{app:tauri::AppHandle}
@@ -236,11 +234,17 @@ pub fn unregister()->std::result::Result<(),String>{if !com_path_matches(){retur
  }
  #[test]fn battery_labels_follow_physical_device_form(){
  let b=[Some(80),Some(60),Some(50),Some(40)];
- assert_eq!(battery_for("studio",&b),"耳机 80%");
- assert_eq!(battery_for("lacepro",&b),"耳机 80%");
- assert_eq!(battery_for("eyewear2",&b),"左镜腿 60% · 右镜腿 50%");
- assert_eq!(battery_for("buds7",&b),"左耳 60% · 右耳 50% · 充电盒 40%");
- assert_eq!(battery_for("lacepro2",&[Some(255)]),"耳机 —");
+ assert_eq!(battery_notice("studio",&b),"🔋 耳机 80%");
+ assert_eq!(battery_notice("lacepro",&b),"🔋 耳机 80%");
+ assert_eq!(battery_notice("eyewear2",&b),"🔋 左镜腿 60% · 右镜腿 50%");
+ assert_eq!(battery_notice("buds7",&b),"🔋 左耳 60% · 右耳 50% · 充电盒 40%");
+ assert_eq!(battery_notice("lacepro2",&[Some(255)]),"");
+ }
+ #[test]fn notification_battery_omits_unknown_values_and_keeps_real_zero(){
+  assert_eq!(battery_notice("studio",&[Some(88)]),"🔋 耳机 88%");
+  assert_eq!(battery_notice("freeclip",&[None,Some(0),None,Some(255)]),"🔋 左耳 0%");
+  assert_eq!(battery_notice("freeclip",&[]),"");
+  assert_eq!(battery_notice("eyewear2",&[None,Some(80),Some(70),Some(50)]),"🔋 左镜腿 80% · 右镜腿 70%");
  }
  #[test]fn first_notification_does_not_require_a_settings_record(){
  let missing=HRESULT(0x80070490u32 as i32);
@@ -253,5 +257,5 @@ pub fn unregister()->std::result::Result<(),String>{if !com_path_matches(){retur
  #[test]fn incomplete_identity_is_never_available(){let mut r=Registration::default();assert!(!r.complete());r.com_path_matches=true;assert!(!r.complete());r.app_id_matches=true;r.shortcut_exists=true;r.shortcut_target_matches=true;r.shortcut_app_id_matches=true;assert!(!r.complete());r.shortcut_clsid_matches=true;assert!(r.complete());r.shortcut_target_matches=false;assert!(!r.complete());}
  #[test]fn update_results_are_not_conflated(){assert_eq!(update_status(NotificationUpdateResult::Succeeded),"updated");assert_eq!(update_status(NotificationUpdateResult::NotificationNotFound),"not-found");assert_eq!(update_status(NotificationUpdateResult::Failed),"failed");assert_eq!(update_status(NotificationUpdateResult(99)),"failed");}
  #[test]fn duplicate_events_are_coalesced_but_reconnect_can_popup(){let recent=(Instant::now(),"same".to_string());assert_eq!(duplicate_policy(Some(&recent),"same"),(true,true));assert_eq!(duplicate_policy(Some(&recent),"reconnect"),(false,false));let old=(Instant::now()-Duration::from_secs(31),"same".to_string());assert_eq!(duplicate_policy(Some(&old),"same"),(false,false));assert_eq!(duplicate_policy(None,"same"),(false,false));}
- #[test]fn xml_is_silent_escaped_and_action_scoped(){let n=Notice{kind:"connected".into(),title:"A<&".into(),detail:"FreeClip".into(),device_id:"local".into(),device_kind:"freeclip".into(),device_name:"HUAWEI FreeClip".into(),event_id:"fixture-1".into(),appearance:None,battery:vec![None,Some(40),Some(255),Some(5)]};let p=prepare(&n,"file:///product.png").unwrap();let _com=ComGuard::init().unwrap();let doc=XmlDocument::new().unwrap();doc.LoadXml(&HSTRING::from(&p.xml)).unwrap();let toast=ToastNotification::CreateToastNotification(&doc).unwrap();toast.SetData(&data(&p.battery).unwrap()).unwrap();assert!(p.xml.contains("<audio silent=\"true\"/>"));assert!(p.xml.contains("A&lt;&amp;"));assert!(!p.xml.contains("protocol"));assert_eq!(p.battery,"左耳 40% · 右耳 — · 充电盒 5%");assert_eq!(p.tag.len(),16);assert_eq!(p.tag,tag("local"));assert_ne!(p.tag,tag("another"));}
+ #[test]fn xml_is_silent_escaped_and_action_scoped(){let n=Notice{kind:"connected".into(),title:"A<&".into(),detail:"FreeClip".into(),device_id:"local".into(),device_kind:"freeclip".into(),device_name:"HUAWEI FreeClip".into(),event_id:"fixture-1".into(),appearance:None,battery:vec![None,Some(40),Some(255),Some(5)]};let p=prepare(&n,"file:///product.png").unwrap();let _com=ComGuard::init().unwrap();let doc=XmlDocument::new().unwrap();doc.LoadXml(&HSTRING::from(&p.xml)).unwrap();let toast=ToastNotification::CreateToastNotification(&doc).unwrap();toast.SetData(&data(&p.battery).unwrap()).unwrap();assert!(p.xml.contains("<audio silent=\"true\"/>"));assert!(p.xml.contains("A&lt;&amp;"));assert!(!p.xml.contains("protocol"));assert_eq!(p.battery,"🔋 左耳 40% · 充电盒 5%");assert_eq!(p.tag.len(),16);assert_eq!(p.tag,tag("local"));assert_ne!(p.tag,tag("another"));}
 }
