@@ -1,0 +1,1247 @@
+[
+  {
+    "kind": "freeclip",
+    "names": [
+      "HUAWEI FreeClip"
+    ],
+    "port": 1,
+    "form": "clip",
+    "model": "BTFT0017",
+    "settle_ms": 0,
+    "features": [
+      "eq",
+      "auto_pause",
+      "dual",
+      "latency",
+      "quality",
+      "double",
+      "triple",
+      "long",
+      "swipe"
+    ],
+    "resource_ids": [
+      "00014B"
+    ],
+    "source": "openfreebuds",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "studio",
+    "names": [
+      "HUAWEI FreeBuds Studio"
+    ],
+    "port": 1,
+    "form": "headband",
+    "model": "BTFM0001",
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "dual"
+    ],
+    "resource_ids": [
+      "00003B"
+    ],
+    "source": "openfreebuds",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": 255,
+    "awareness_default": 255,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "3": "高音增强"
+    },
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "buds3",
+    "names": [
+      "HUAWEI FreeBuds 3",
+      "FreeBuds 3"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "double",
+      "language"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {},
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "255": "无操作",
+      "4": "下一首",
+      "3": "切换降噪"
+    },
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "buds4i",
+    "names": [
+      "HUAWEI FreeBuds 4i",
+      "HONOR Earbuds 2",
+      "HONOR Earbuds 2 SE",
+      "HONOR Earbuds 2 Lite"
+    ],
+    "port": 16,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "auto_pause",
+      "double",
+      "long",
+      "language"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": 255,
+    "awareness_default": 255,
+    "eq_presets": {},
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "buds5i",
+    "names": [
+      "HUAWEI FreeBuds 5i"
+    ],
+    "port": 16,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "dual",
+      "latency",
+      "quality",
+      "double",
+      "triple",
+      "long",
+      "swipe",
+      "language"
+    ],
+    "resource_ids": [
+      "000145"
+    ],
+    "source": "openfreebuds+huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "2": "深度",
+      "3": "动态"
+    },
+    "awareness_levels": {},
+    "anc_default": 3,
+    "awareness_default": 255,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "buds6i",
+    "names": [
+      "HUAWEI FreeBuds 6i"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "dual",
+      "latency",
+      "quality",
+      "double",
+      "triple",
+      "long",
+      "swipe",
+      "language"
+    ],
+    "resource_ids": [
+      "000153"
+    ],
+    "source": "openfreebuds+huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "2": "深度",
+      "3": "动态"
+    },
+    "awareness_levels": {
+      "1": "人声增强",
+      "2": "标准"
+    },
+    "anc_default": 3,
+    "awareness_default": 2,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "1": "播放 / 暂停",
+      "2": "下一首"
+    },
+    "triple_actions": {
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "0": "调节音量",
+      "1": "切换曲目",
+      "255": "关闭"
+    }
+  },
+  {
+    "kind": "budspro",
+    "names": [
+      "HUAWEI FreeBuds Pro"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "dual",
+      "long",
+      "swipe",
+      "language"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "2": "深度",
+      "3": "动态"
+    },
+    "awareness_levels": {
+      "1": "人声增强",
+      "2": "标准"
+    },
+    "anc_default": 3,
+    "awareness_default": 2,
+    "eq_presets": {},
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "budspro2",
+    "names": [
+      "HUAWEI FreeBuds Pro 2"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "dual",
+      "quality",
+      "long",
+      "swipe",
+      "language"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "2": "深度"
+    },
+    "awareness_levels": {},
+    "anc_default": 255,
+    "awareness_default": 255,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "3": "高音增强"
+    },
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "budspro3",
+    "names": [
+      "HUAWEI FreeBuds Pro 3"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "dual",
+      "latency",
+      "quality",
+      "double",
+      "long",
+      "swipe",
+      "language"
+    ],
+    "resource_ids": [
+      "000149"
+    ],
+    "source": "openfreebuds+huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "轻度",
+      "1": "动态",
+      "2": "均衡",
+      "3": "深度"
+    },
+    "awareness_levels": {
+      "1": "人声增强",
+      "255": "标准"
+    },
+    "anc_default": 1,
+    "awareness_default": 255,
+    "eq_presets": {
+      "1": "预设 1",
+      "2": "预设 2",
+      "5": "默认",
+      "9": "人声"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {},
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "budspro5",
+    "names": [
+      "HUAWEI FreeBuds Pro 5"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "dual",
+      "latency",
+      "quality",
+      "double",
+      "long",
+      "swipe",
+      "language",
+      "triple"
+    ],
+    "resource_ids": [
+      "00016D"
+    ],
+    "source": "openfreebuds+huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "2": "深度",
+      "3": "动态"
+    },
+    "awareness_levels": {
+      "1": "人声增强",
+      "2": "标准",
+      "4": "智慧动态通透"
+    },
+    "anc_default": 3,
+    "awareness_default": 2,
+    "eq_presets": {
+      "17": "AI 音效",
+      "14": "游戏",
+      "15": "播客",
+      "16": "运动",
+      "2": "低音",
+      "5": "均衡",
+      "9": "人声",
+      "13": "电影"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "budsse",
+    "names": [
+      "HUAWEI FreeBuds SE"
+    ],
+    "port": 16,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "double"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {},
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "budsse2",
+    "names": [
+      "HUAWEI FreeBuds SE 2"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "eq",
+      "latency",
+      "double",
+      "triple",
+      "long"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {}
+  },
+  {
+    "kind": "budsse4",
+    "names": [
+      "HUAWEI FreeBuds SE 4 ANC"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "latency",
+      "double",
+      "triple",
+      "long"
+    ],
+    "resource_ids": [
+      "000169"
+    ],
+    "source": "openfreebuds+huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "2": "深度"
+    },
+    "awareness_levels": {},
+    "anc_default": 1,
+    "awareness_default": 255,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {}
+  },
+  {
+    "kind": "freeclip2",
+    "names": [
+      "HUAWEI FreeClip 2"
+    ],
+    "port": 1,
+    "form": "clip",
+    "model": "BTFT0027",
+    "settle_ms": 0,
+    "features": [
+      "eq",
+      "auto_pause",
+      "dual",
+      "latency",
+      "quality",
+      "double",
+      "triple",
+      "long",
+      "swipe",
+      "language"
+    ],
+    "resource_ids": [
+      "000167"
+    ],
+    "source": "openfreebuds+huaweipods",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {
+      "10": "运动增强",
+      "1": "默认",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "255": "无操作",
+      "7": "空间音频",
+      "2": "下一首"
+    },
+    "triple_actions": {
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "lacepro",
+    "names": [
+      "HUAWEI FreeLace Pro"
+    ],
+    "port": 16,
+    "form": "neckband",
+    "model": null,
+    "settle_ms": 2000,
+    "features": [
+      "anc",
+      "power",
+      "long",
+      "language"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": 255,
+    "awareness_default": 255,
+    "eq_presets": {},
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "lacepro2",
+    "names": [
+      "HUAWEI FreeLace Pro 2"
+    ],
+    "port": 1,
+    "form": "neckband",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "dual",
+      "latency",
+      "quality",
+      "long",
+      "language"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "2": "深度",
+      "3": "动态"
+    },
+    "awareness_levels": {
+      "1": "人声增强",
+      "2": "标准"
+    },
+    "anc_default": 3,
+    "awareness_default": 2,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "budspro4",
+    "names": [
+      "HUAWEI FreeBuds Pro 4"
+    ],
+    "port": 1,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "dual",
+      "quality",
+      "latency",
+      "long",
+      "swipe"
+    ],
+    "resource_ids": [],
+    "source": "openfreebuds",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": 255,
+    "awareness_default": 255,
+    "eq_presets": {
+      "1": "预设 1",
+      "2": "预设 2",
+      "5": "默认",
+      "9": "人声"
+    },
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "buds4e",
+    "names": [
+      "HUAWEI FreeBuds 4E"
+    ],
+    "port": 0,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "double",
+      "long"
+    ],
+    "resource_ids": [
+      "000135"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪"
+    },
+    "anc_levels": {
+      "1": "轻度",
+      "0": "均衡"
+    },
+    "awareness_levels": {},
+    "anc_default": 1,
+    "awareness_default": null,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "buds5",
+    "names": [
+      "HUAWEI FreeBuds 5"
+    ],
+    "port": 0,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "latency",
+      "quality"
+    ],
+    "resource_ids": [
+      "000141"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "3": "动态"
+    },
+    "awareness_levels": {},
+    "anc_default": 3,
+    "awareness_default": null,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "buds6",
+    "names": [
+      "HUAWEI FreeBuds 6"
+    ],
+    "port": 0,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "latency"
+    ],
+    "resource_ids": [
+      "000155"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "3": "动态"
+    },
+    "awareness_levels": {},
+    "anc_default": 3,
+    "awareness_default": null,
+    "eq_presets": {
+      "0": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "buds7",
+    "names": [
+      "HUAWEI FreeBuds 7"
+    ],
+    "port": 0,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "latency",
+      "quality",
+      "double",
+      "triple",
+      "swipe"
+    ],
+    "resource_ids": [
+      "000174"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "均衡",
+      "1": "轻度",
+      "3": "动态"
+    },
+    "awareness_levels": {},
+    "anc_default": 3,
+    "awareness_default": 2,
+    "eq_presets": {
+      "15": "播客",
+      "13": "电影",
+      "2": "低音",
+      "5": "均衡",
+      "14": "游戏",
+      "16": "运动",
+      "9": "人声"
+    },
+    "double_actions": {
+      "1": "播放 / 暂停",
+      "255": "无操作"
+    },
+    "triple_actions": {
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "buds7i",
+    "names": [
+      "HUAWEI FreeBuds 7i"
+    ],
+    "port": 0,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc",
+      "eq",
+      "auto_pause",
+      "dual",
+      "latency",
+      "quality",
+      "double",
+      "triple",
+      "long",
+      "swipe"
+    ],
+    "resource_ids": [
+      "000163"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "通透"
+    },
+    "anc_levels": {
+      "0": "轻度",
+      "1": "动态",
+      "2": "均衡",
+      "3": "深度"
+    },
+    "awareness_levels": {},
+    "anc_default": 1,
+    "awareness_default": 255,
+    "eq_presets": {
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "freearc",
+    "names": [
+      "HUAWEI FreeArc"
+    ],
+    "port": 0,
+    "form": "hook",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "eq",
+      "double",
+      "triple",
+      "long",
+      "swipe"
+    ],
+    "resource_ids": [
+      "00015D"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {
+      "10": "运动增强",
+      "1": "默认",
+      "2": "低音增强",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "triple_actions": {
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "1": "切换曲目",
+      "0": "调节音量"
+    }
+  },
+  {
+    "kind": "eyewear",
+    "names": [
+      "HUAWEI Eyewear"
+    ],
+    "port": 0,
+    "form": "glasses",
+    "model": null,
+    "settle_ms": 0,
+    "features": [],
+    "resource_ids": [],
+    "source": "huaweipods",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {},
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "eyewear2",
+    "names": [
+      "HUAWEI Eyewear 2"
+    ],
+    "port": 0,
+    "form": "glasses",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "double",
+      "swipe",
+      "latency"
+    ],
+    "resource_ids": [
+      "00014F"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {},
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "255": "无操作"
+    },
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "eyewear3",
+    "display_name": "HUAWEI Eyewear（EVI-CG010）",
+    "names": [
+      "HUAWEI Eyewear 3"
+    ],
+    "port": 0,
+    "form": "glasses",
+    "model": null,
+    "settle_ms": 0,
+    "features": [],
+    "resource_ids": [
+      "000139"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {},
+    "double_actions": {},
+    "triple_actions": {},
+    "swipe_actions": {}
+  },
+  {
+    "kind": "freeclip2collector",
+    "names": [
+      "HUAWEI FreeClip 2 典藏版"
+    ],
+    "port": 0,
+    "form": "clip",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "eq",
+      "auto_pause",
+      "latency",
+      "double",
+      "triple",
+      "swipe"
+    ],
+    "resource_ids": [
+      "000173"
+    ],
+    "source": "huaweipods",
+    "anc_modes": {},
+    "anc_levels": {},
+    "awareness_levels": {},
+    "anc_default": null,
+    "awareness_default": null,
+    "eq_presets": {
+      "10": "运动增强",
+      "1": "默认",
+      "9": "人声",
+      "3": "高音增强"
+    },
+    "double_actions": {
+      "0": "语音助手",
+      "1": "播放 / 暂停",
+      "255": "无操作",
+      "7": "空间音频",
+      "2": "下一首"
+    },
+    "triple_actions": {
+      "2": "下一首",
+      "255": "无操作",
+      "7": "上一首"
+    },
+    "swipe_actions": {
+      "255": "关闭",
+      "0": "调节音量"
+    }
+  }
+]

@@ -15,4 +15,102 @@ https://consumer.huawei.com/dam/content/dam/huawei-cbg-site/common/mkt/pdp/headp
 https://consumer.huawei.com/dam/content/dam/huawei-cbg-site/common/mkt/pdp/headphones/freeclip/images/design/huawei-freeclip-design-2.png
 
 Studio black: https://consumer.huawei.com/dam/content/dam/huawei-cbg-site/common/mkt/pdp/audio/freebuds-studio/imgs/black.png
-The UI selects black/gold only after an exact official color identity match; unknown colors use an independently authored neutral vector illustration.
+The original files above remain for existing notification/application compatibility.
+
+2026-10-22 product artwork expansion
+===================================
+Source of truth: src/product-artwork.json. Each entry records the exact model,
+names, source configuration URL, product archive URL and internal PNG path,
+SHA-256 of both the archive and extracted PNG, and the selected default color.
+
+The new PNG files are unmodified original product illustrations from public
+Huawei/HONOR official resources. No screenshot, marketing banner, animation,
+audio file or full resource ZIP is included in the application. Identical PNGs
+are shared by content hash. No dependencies were added.
+
+Official configuration pattern:
+https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/{modelId}/{modelId}.json
+Official color archive pattern:
+https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/{modelId}/{modelId}_{colorId}.zip
+Selected product image: iv_device_logo.png (the specific path is in the JSON).
+
+Only valid two-digit hexadecimal color keys with matching model/color archive
+filenames participate. The default is the numerically smallest valid color ID,
+not defaultSubModelId. This is a display fallback, not a detected device color.
+The appearance catalog does not authorize any Bluetooth setting writes.
+
+Verified product resource IDs and default color IDs:
+FreeClip                 00014B  07 (purple)
+FreeBuds Studio          00003B  02 (black)
+FreeBuds 3               000027  00 (white)
+FreeBuds 4i              000124  01 (officially called default color)
+FreeBuds 5i              000145  01
+FreeBuds 6i              000153  01
+FreeBuds Pro             00003C  00
+FreeBuds Pro 2           000131  01
+FreeBuds Pro 3           000149  00
+FreeBuds Pro 4           000157  01
+FreeBuds Pro 5           00016D  01
+FreeBuds SE              00012B  01
+FreeBuds SE 2            000147  00
+FreeBuds SE 4 ANC        000169  01
+FreeClip 2               000167  01
+FreeClip 2 Collector     000173  00
+FreeLace Pro 2           00014D  02
+FreeBuds 4E              000135  00
+FreeBuds 5               000141  00
+FreeBuds 6               000155  01
+FreeBuds 7               000174  00
+FreeBuds 7i              000163  00
+FreeArc                  00015D  02
+HUAWEI Eyewear (Evian)   000139  00
+HUAWEI Eyewear 2         00014F  00
+
+Important source exceptions:
+1. FreeClip's official resource marketingName is the internal name "Dove".
+   Huawei's own support table maps Dove-T00 / T0017C to HUAWEI FreeClip:
+   https://consumer.huawei.com/jp/support/content/ja-jp15938700/
+   https://consumer.huawei.com/hk/support/content/zh-hk15859480/
+   000151 is FreeBuds Lipstick 2 and is explicitly rejected for FreeClip artwork.
+2. Evian-CG010 is HUAWEI Eyewear in that official table. The upstream internal
+   route "eyewear3" also references 000139; this does not identify a new 2025
+   third-generation product. Both supported route aliases share the real image.
+3. FreeBuds 3 color archives include the SAME WHITE card image for 00/01/02.
+   The 01/02 entries explicitly set imageColorId=00 so the UI labels it as a
+   default white illustration, not a black/red product photo. Huawei documents
+   this behavior and FreeLace Pro's illustrative image here:
+   https://consumer.huawei.com/nz/support/content/en-us15868506/
+4. FreeBuds 4i 02 and 03 resourceDesc texts do not match the visible official
+   product PNGs. The original text is retained in sourceName, while the UI uses
+   the neutral labels "配色 02" and "配色 03" instead of asserting a wrong color.
+5. Some same-color special editions share byte-identical official product
+   images; those files are deduplicated while retaining every source identity.
+
+Exact-model official page images without verified numeric color identity:
+FreeLace Pro (black, product illustration only):
+Page: https://consumer.huawei.com/cn/support/headphones/freelace-pro/
+Image: https://consumer.huawei.com/content/dam/huawei-cbg-site/greate-china/cn/mkt/pdp/audio/freelace-pro/freelace-pro-black-v1.png
+HONOR Earbuds 2 SE (white, product illustration only):
+Page: https://www.honor.com/cn/support/products/audio/honor-earbuds-2-se/
+Image: https://www-file.honor.com/content/dam/honor/cn/product-list/audio/honor-earbuds-2-se/honor-earbuds-2-se-listimage-white.png
+HONOR Earbuds 2 Lite (white, product illustration only):
+Page: https://www.honor.com/global/accessories/honor-earbuds2-lite/
+Image: https://www.honor.com/content/dam/honor/global/product-list/accessories/honor-earbuds-2-lite/HONOR-Earbuds-2-Lite.png
+
+The ambiguous Bluetooth name "HONOR Earbuds 2" has no confirmed SE/Lite suffix;
+it keeps the independently authored silhouette instead of borrowing another
+model's photo. 000125 is officially "荣耀 Earbuds 2 SE" but currently provides
+only watch resources, not a full color product image archive.
+
+Coverage: 27 route kinds, 100 color entries, 3 exact-model fallback entries,
+94 distinct selected PNG files totaling 10,893,858 bytes. Only the ambiguous
+HONOR Earbuds 2 alias retains a silhouette. Every PNG was decoded and its
+SHA-256 checked; all defaults were checked numerically and product/color contact
+sheets were visually inspected. No connected hardware was needed or modified.
+
+Research copies and verification evidence (disposable after review under the
+run manifest's lifecycle):
+work/runs/20261022T140646Z-usable-release/assets-research/
+The application's selected PNG files and src/product-artwork.json are retained
+source assets. Copyright remains with Huawei and HONOR respectively; public
+access is not a declaration of an open-source license or redistribution rights.

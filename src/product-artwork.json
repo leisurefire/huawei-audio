@@ -1,0 +1,1328 @@
+[
+  {
+    "kind": "freeclip",
+    "names": [
+      "HUAWEI FreeClip"
+    ],
+    "modelId": "00014B",
+    "marketingName": "Dove",
+    "defaultColorId": "07",
+    "colors": {
+      "07": {
+        "name": "紫色",
+        "image": "/products/00014B-07.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014B/00014B_07.zip",
+        "archivePath": "00014B_07/iv_device_logo.png",
+        "sha256": "b825ad7d691305b9c96474266e6998eef99b7f107166b88019d8c5193ef566cc",
+        "archiveSha256": "f3cb68422e1fd42b61224a31a23424546551d9929387ecfca836d183f559dbe7",
+        "bytes": 122303
+      },
+      "0E": {
+        "name": "锖色",
+        "image": "/products/00014B-0E.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014B/00014B_0E.zip",
+        "archivePath": "00014B_0E/iv_device_logo.png",
+        "sha256": "99f1ad2a50acd336be65a70c4b9238ae7514f100b262b02164f94fa33984976b",
+        "archiveSha256": "9a25b9a24a2f64b847595536b81e601277c86730b723abcc1919a059598ffd8b",
+        "bytes": 131412
+      },
+      "13": {
+        "name": "米色",
+        "image": "/products/00014B-13.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014B/00014B_13.zip",
+        "archivePath": "00014B_13/iv_device_logo.png",
+        "sha256": "205948231130cfc6d73c2cbfa5257a0090df1af4ec2e0e0cb09b9f2ec223aa0c",
+        "archiveSha256": "a19682b8eacf126ca40f8cf7746a284bafb7b339a39706ac3e82627e02b89225",
+        "bytes": 88988
+      },
+      "17": {
+        "name": "粉金色",
+        "image": "/products/00014B-17.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014B/00014B_17.zip",
+        "archivePath": "00014B_17/iv_device_logo.png",
+        "sha256": "aaf0174434dbfd241077136cb197242e148c58b6524a5126cf422ee1efc60966",
+        "archiveSha256": "df1b57d427facdc6a3cd3ed45572847c5a46e2946e07d39c37b37c39faf92dd5",
+        "bytes": 136865
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014B/00014B.json",
+    "configUpdateTime": "2026052501",
+    "mappingEvidence": "https://consumer.huawei.com/jp/support/content/ja-jp15938700/"
+  },
+  {
+    "kind": "studio",
+    "names": [
+      "HUAWEI FreeBuds Studio"
+    ],
+    "modelId": "00003B",
+    "marketingName": "HUAWEI FreeBuds Studio",
+    "defaultColorId": "02",
+    "colors": {
+      "02": {
+        "name": "黑色",
+        "image": "/products/00003B-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003B/00003B_02.zip",
+        "archivePath": "00003B_02/iv_device_logo.png",
+        "sha256": "21f758aaf5aebe092de0d0faaa7cd46ddcb6d5e783749606d38399bc4aa32ad9",
+        "archiveSha256": "3be58264c6db4fd8367a8c43fe074f1e57edb8f3b39f0f69730eb9e1ebe8b9b2",
+        "bytes": 138346
+      },
+      "0D": {
+        "name": "金色",
+        "image": "/products/00003B-0D.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003B/00003B_0D.zip",
+        "archivePath": "00003B_0D/iv_device_logo.png",
+        "sha256": "3e3f68f570add02d1b3a6df21db6416ea6c7d54081343cf62d3a177613607893",
+        "archiveSha256": "01aea9e31b94a75a63968268516c13163ddfedc95490e35104ecfcd2e5753599",
+        "bytes": 272761
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003B/00003B.json",
+    "configUpdateTime": "2024101801"
+  },
+  {
+    "kind": "buds3",
+    "names": [
+      "HUAWEI FreeBuds 3",
+      "FreeBuds 3"
+    ],
+    "modelId": "000027",
+    "marketingName": "HUAWEI FreeBuds 3",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "白色",
+        "image": "/products/000027-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000027/000027_00.zip",
+        "archivePath": "000027_00/iv_device_logo.png",
+        "sha256": "9a06f618273d29697fd5f7ff84d2662c642768f73c9b26bb4a0fa48b19da4b9a",
+        "archiveSha256": "dd7a0114b989c45c3577e561a812d8fd89b66a9a9dce13eb5ff432a7ac1eb015",
+        "bytes": 57436
+      },
+      "01": {
+        "name": "黑色",
+        "image": "/products/000027-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000027/000027_01.zip",
+        "archivePath": "000027_01/iv_device_logo.png",
+        "sha256": "9a06f618273d29697fd5f7ff84d2662c642768f73c9b26bb4a0fa48b19da4b9a",
+        "archiveSha256": "7b0cc865e4d616f6107886f5b718bbc89e7999076a35c14965ea228c20ee7d8e",
+        "bytes": 57436,
+        "imageColorId": "00",
+        "note": "官方卡片图始终为白色；其他配色不将该图误称为实物色。",
+        "mappingEvidence": "https://consumer.huawei.com/nz/support/content/en-us15868506/"
+      },
+      "02": {
+        "name": "红色",
+        "image": "/products/000027-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000027/000027_02.zip",
+        "archivePath": "000027_02/iv_device_logo.png",
+        "sha256": "9a06f618273d29697fd5f7ff84d2662c642768f73c9b26bb4a0fa48b19da4b9a",
+        "archiveSha256": "c49ede9a20c550acd755cd21e3487f565905f5fd09fabce349f3a2e24824984e",
+        "bytes": 57436,
+        "imageColorId": "00",
+        "note": "官方卡片图始终为白色；其他配色不将该图误称为实物色。",
+        "mappingEvidence": "https://consumer.huawei.com/nz/support/content/en-us15868506/"
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000027/000027.json",
+    "configUpdateTime": "2024073001"
+  },
+  {
+    "kind": "buds4i",
+    "names": [
+      "HUAWEI FreeBuds 4i"
+    ],
+    "modelId": "000124",
+    "marketingName": "HUAWEI FreeBuds 4i",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "默认色",
+        "image": "/products/000124-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000124/000124_01.zip",
+        "archivePath": "000124_01/iv_device_logo.png",
+        "sha256": "9cfcda213cc6ee6952b5bc0548ec229fcff741dcf113483172ed5c69cc99fd59",
+        "archiveSha256": "741c96ca2600fdf0e13c2f4c2e7fee93050c58721ca6b5a3b49c710995b53cff",
+        "bytes": 98160
+      },
+      "02": {
+        "name": "配色 02",
+        "image": "/products/000124-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000124/000124_02.zip",
+        "archivePath": "000124_02/iv_device_logo.png",
+        "sha256": "7cf50170b1e72422507d7e93cce84220ab5f29f66e6fbee41900149ad73ae1f5",
+        "archiveSha256": "8653495c7091727897740abb0ac6b5784ba4b37dd4f003e769f072e20e8fc836",
+        "bytes": 146012,
+        "sourceName": "白色",
+        "note": "官方 resourceDesc 与所附产品图片明显不一致，保留编号而不猜测颜色名称。"
+      },
+      "03": {
+        "name": "配色 03",
+        "image": "/products/000124-03.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000124/000124_03.zip",
+        "archivePath": "000124_03/iv_device_logo.png",
+        "sha256": "cc258377fad64097fd61f54a2bdf3125cc0b3cfb6292d3ab74810ef32f76343f",
+        "archiveSha256": "58f4e37d44ad77d64197646b3e804dcd115a88e313bea2fea6dc2d4034a48aad",
+        "bytes": 321546,
+        "sourceName": "浅紫色",
+        "note": "官方 resourceDesc 与所附产品图片明显不一致，保留编号而不猜测颜色名称。"
+      },
+      "05": {
+        "name": "黑色",
+        "image": "/products/000124-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000124/000124_05.zip",
+        "archivePath": "000124_05/iv_device_logo.png",
+        "sha256": "0e19c3f77acbd976b8ab47d8e3e51aececf861bd8fe03d5ee66e845571a8220c",
+        "archiveSha256": "1d7c0d08904f263f05da48b1bc82a965125295b904acfb358076c2302c4c0695",
+        "bytes": 134846
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000124/000124.json",
+    "configUpdateTime": "2024060601"
+  },
+  {
+    "kind": "buds5i",
+    "names": [
+      "HUAWEI FreeBuds 5i"
+    ],
+    "modelId": "000145",
+    "marketingName": "HUAWEI FreeBuds 5i",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/000145-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000145/000145_01.zip",
+        "archivePath": "000145_01/iv_device_logo.png",
+        "sha256": "8c5e0e71157044c6113786c2030ea571bd73695d37e050529f266959c17901cb",
+        "archiveSha256": "a11402be20c83590008e093012481478118a34587e6fbee48772c3059513d9a4",
+        "bytes": 65838
+      },
+      "07": {
+        "name": "浅紫色",
+        "image": "/products/000145-07.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000145/000145_07.zip",
+        "archivePath": "000145_07/iv_device_logo.png",
+        "sha256": "fc1c5566d6bd067f14bc412435d9e29f13e908efeff9ab0ab52063fcc920b294",
+        "archiveSha256": "1c9175765dece8bc80a81f54256e3f2be230ad06199d382785f3f24a73ee41a0",
+        "bytes": 180169
+      },
+      "0C": {
+        "name": "灰色",
+        "image": "/products/000145-0C.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000145/000145_0C.zip",
+        "archivePath": "000145_0C/iv_device_logo.png",
+        "sha256": "80c5aa41ae4b48fbf59e0d288ef6e0c0a3812a1e8a05f3a356745e56bebe5d3c",
+        "archiveSha256": "74ad687dc415d456570067ddd188082647fad702b9b5d75fbf84f8606fffcf4d",
+        "bytes": 128679
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000145/000145.json",
+    "configUpdateTime": "2023062001"
+  },
+  {
+    "kind": "buds6i",
+    "names": [
+      "HUAWEI FreeBuds 6i"
+    ],
+    "modelId": "000153",
+    "marketingName": "HUAWEI FreeBuds 6i",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/000153-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000153/000153_01.zip",
+        "archivePath": "000153_01/iv_device_logo.png",
+        "sha256": "a9474d0966f665438aefb0a87bc16ec60c8df1bd148706ed4146528c5a0c0eda",
+        "archiveSha256": "b38cb640f5521ab9e1c1bd3eca3bd7a1e99413d88be422311b1cbd63d797b8f8",
+        "bytes": 79783
+      },
+      "02": {
+        "name": "黑色",
+        "image": "/products/000153-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000153/000153_02.zip",
+        "archivePath": "000153_02/iv_device_logo.png",
+        "sha256": "046c735fd3e1a9979857788fd59d952996e6bda93503cfbb368ecbeb7197d171",
+        "archiveSha256": "6e39309adbcb67c7dc216c5d1a27fd877bc770a68aa859affd2da8af90ce107a",
+        "bytes": 126840
+      },
+      "07": {
+        "name": "紫色",
+        "image": "/products/000153-07.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000153/000153_07.zip",
+        "archivePath": "000153_07/iv_device_logo.png",
+        "sha256": "f419660596fe1500fcd70dea72ffb17486c6dfe9ce73ef540da5a92f136df445",
+        "archiveSha256": "096abe2770c6c01053088582dd3666c2c689344bad17a8820b1becbbf3eb34d7",
+        "bytes": 113744
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000153/000153.json",
+    "configUpdateTime": "2026052101"
+  },
+  {
+    "kind": "budspro",
+    "names": [
+      "HUAWEI FreeBuds Pro"
+    ],
+    "modelId": "00003C",
+    "marketingName": "HUAWEI FreeBuds Pro",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "银色",
+        "image": "/products/00003C-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003C/00003C_00.zip",
+        "archivePath": "00003C_00/iv_device_logo.png",
+        "sha256": "583ed8aad9535ba39a3e30dacb491e9ce17edcc50379105af4088800f4dde60a",
+        "archiveSha256": "90bd6d4eb64b77d2a20dd81e3e7263c7c380b2f4ac0cab319b144b4bd1bcbd72",
+        "bytes": 169033
+      },
+      "01": {
+        "name": "白色",
+        "image": "/products/00003C-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003C/00003C_01.zip",
+        "archivePath": "00003C_01/iv_device_logo.png",
+        "sha256": "24ed0ddca154bce49c3f96e9cccc0b5876d618c45247d6e3fa6d70aea6640397",
+        "archiveSha256": "7e6509c0ca840fb3811f1fd0f44ffc792187510745775f0871797ac338df057a",
+        "bytes": 75432
+      },
+      "02": {
+        "name": "黑色",
+        "image": "/products/00003C-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003C/00003C_02.zip",
+        "archivePath": "00003C_02/iv_device_logo.png",
+        "sha256": "2f92bdef384323c42642c9b2144219b792d686ee4d97a4d533f234ec6fe227b6",
+        "archiveSha256": "d9d7aa8b2f762dfd2bd17afefdfe3c597cfa2c8d7dc3a2849ec1f61eadb80f70",
+        "bytes": 133001
+      },
+      "0F": {
+        "name": "熊猫色",
+        "image": "/products/00003C-0F.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003C/00003C_0F.zip",
+        "archivePath": "00003C_0F/iv_device_logo.png",
+        "sha256": "e3c203766b8ac7c7cfe320fbb2a9a70662e4961f53bf75dab1f0e563966bcab7",
+        "archiveSha256": "f5c2a7b3060f47e7b13e3b31702c0b843676619c7818efc697492e4d70394925",
+        "bytes": 111846
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00003C/00003C.json",
+    "configUpdateTime": "2024101801"
+  },
+  {
+    "kind": "budspro2",
+    "names": [
+      "HUAWEI FreeBuds Pro 2"
+    ],
+    "modelId": "000131",
+    "marketingName": "HUAWEI FreeBuds Pro 2",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/000131-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000131/000131_01.zip",
+        "archivePath": "000131_01/iv_device_logo.png",
+        "sha256": "69129b8bd4357f3be10dbfa91c9b3125b961d65de2934fbe93c74cf176b0c9f3",
+        "archiveSha256": "1c287957619adceb41eafc85eea4e6ef9c4d37cfeb15e6a8a53c5569c5b50c68",
+        "bytes": 88846
+      },
+      "0E": {
+        "name": "深腈色",
+        "image": "/products/000131-0E.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000131/000131_0E.zip",
+        "archivePath": "000131_0E/iv_device_logo.png",
+        "sha256": "9f70a2395525e89cf572acc81d34499fcf0d0bdeb48e718af470e2e265f3b434",
+        "archiveSha256": "8546376c9e1429234e7f2af75efc032f6c320404d65550cebe0ca2e468615b82",
+        "bytes": 118375
+      },
+      "10": {
+        "name": "蓝紫色",
+        "image": "/products/000131-10.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000131/000131_10.zip",
+        "archivePath": "000131_10/iv_device_logo.png",
+        "sha256": "9a7483ec936f2cec5fa9387d65e9b13e4ce1057a0647b5d7e4687ec5f0e31a80",
+        "archiveSha256": "68a5bfd95157e9d43359f9535583629ae1b26d0937a4726fb98cf41fe9eb2867",
+        "bytes": 176522
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000131/000131.json",
+    "configUpdateTime": "2024101801"
+  },
+  {
+    "kind": "budspro3",
+    "names": [
+      "HUAWEI FreeBuds Pro 3"
+    ],
+    "modelId": "000149",
+    "marketingName": "HUAWEI FreeBuds Pro 3",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "银色",
+        "image": "/products/000149-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000149/000149_00.zip",
+        "archivePath": "000149_00/iv_device_logo.png",
+        "sha256": "177287f167932a9948b46a21bf0ce02c15866ab5b5e96eaaeaea9582411209f8",
+        "archiveSha256": "58c5790b965e73cbb56c94f3e07e2a85aa2acffdd108555b67c118612a7a7a32",
+        "bytes": 109347
+      },
+      "01": {
+        "name": "白色",
+        "image": "/products/000149-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000149/000149_01.zip",
+        "archivePath": "000149_01/iv_device_logo.png",
+        "sha256": "1660e5f60d2117b860ac9a49779999b374badd3d21cb22fe3b2ed1b899b5b8a7",
+        "archiveSha256": "5c38a333f36bdd309f10f0140260b47c6385cfca654738ede25bce082d0e6441",
+        "bytes": 102457
+      },
+      "04": {
+        "name": "绿色",
+        "image": "/products/000149-04.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000149/000149_04.zip",
+        "archivePath": "000149_04/iv_device_logo.png",
+        "sha256": "4a8271d885a08d221779d6c0981339e40906e57322e15c3a5c8425ba17403ee6",
+        "archiveSha256": "45962c692dc135bbbf244ab71796f23776c3b8eae54f8a2b15a6cc6eb9ff98e4",
+        "bytes": 100454
+      },
+      "05": {
+        "name": "蓝色",
+        "image": "/products/000149-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000149/000149_05.zip",
+        "archivePath": "000149_05/iv_device_logo.png",
+        "sha256": "9cdc80b4fb2757cafd878822a82561547fd6ce8ec6c02cacc94a38cf0ec7072b",
+        "archiveSha256": "665d235de24c6136f639f8466c9d58c6a8b8297965a74098f4e9ff12d2f1c862",
+        "bytes": 98659
+      },
+      "14": {
+        "name": "龙年雅川青",
+        "image": "/products/000149-04.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000149/000149_14.zip",
+        "archivePath": "000149_14/iv_device_logo.png",
+        "sha256": "4a8271d885a08d221779d6c0981339e40906e57322e15c3a5c8425ba17403ee6",
+        "archiveSha256": "b9a521ca7b6e9da2dea2d39af521daa1eca88ca60e5b2caa89bda53a66be2c0d",
+        "bytes": 100454
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000149/000149.json",
+    "configUpdateTime": "2024110101"
+  },
+  {
+    "kind": "budspro5",
+    "names": [
+      "HUAWEI FreeBuds Pro 5"
+    ],
+    "modelId": "00016D",
+    "marketingName": "HUAWEI FreeBuds Pro 5",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/00016D-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00016D/00016D_01.zip",
+        "archivePath": "00016D_01/iv_device_logo.png",
+        "sha256": "fe90d8714dcb9d4abb3fe6a9e5e8a5a40d4d09169b8659a3f74b26abfa2d7f12",
+        "archiveSha256": "329f9d6c488b0bb0c5d833ac8f4bf5a95c2b42d25bf1b457e32e41df77c1fe8d",
+        "bytes": 92757
+      },
+      "07": {
+        "name": "紫色",
+        "image": "/products/00016D-07.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00016D/00016D_07.zip",
+        "archivePath": "00016D_07/iv_device_logo.png",
+        "sha256": "cbc648eb23dffc977a3ed5b7960e240bf5a2fe5d2e8d3c5022f671169f728996",
+        "archiveSha256": "ab67eadb3d0d8d56b151e0711dd4c2df565bf9aba01c082b83fff56346bfd871",
+        "bytes": 163303
+      },
+      "0E": {
+        "name": "锖色",
+        "image": "/products/00016D-0E.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00016D/00016D_0E.zip",
+        "archivePath": "00016D_0E/iv_device_logo.png",
+        "sha256": "49e0c1ad8e8bd590c7a48e85698a35340fde49dfa212f9f8c8f36ed5b4a62d80",
+        "archiveSha256": "6990edfabec472f3326fe1c23df55a854c602320513f83f339af79cca59f5658",
+        "bytes": 114590
+      },
+      "14": {
+        "name": "马年定制",
+        "image": "/products/00016D-14.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00016D/00016D_14.zip",
+        "archivePath": "00016D_14/iv_device_logo.png",
+        "sha256": "65b7815181a13022106a215def55829f06495ff9310938f96f49089bb5335ce7",
+        "archiveSha256": "745aacfeba5953a1a1aeee7b468a743e9ff64f2bbd89a93fd18f3de5b1eefa61",
+        "bytes": 100205
+      },
+      "17": {
+        "name": "粉金色",
+        "image": "/products/00016D-17.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00016D/00016D_17.zip",
+        "archivePath": "00016D_17/iv_device_logo.png",
+        "sha256": "1161b946cedfa4655b796b930ac0b491d5d9f8861006ec79133534ee4287dd1d",
+        "archiveSha256": "370e1b184802d927c00d7f3551f23c687cd4fbe16f3e4b989ddb5d409f088d02",
+        "bytes": 105893
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00016D/00016D.json",
+    "configUpdateTime": "2026070601"
+  },
+  {
+    "kind": "budsse",
+    "names": [
+      "HUAWEI FreeBuds SE"
+    ],
+    "modelId": "00012B",
+    "marketingName": "HUAWEI FreeBuds SE",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/00012B-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00012B/00012B_01.zip",
+        "archivePath": "00012B_01/iv_device_logo.png",
+        "sha256": "c055aa0d2ca5040ace9655eb969e1de261724417759a465d7ae89bd166e22060",
+        "archiveSha256": "300705484e13e383e05d7dedbdf8effe46b3dab625e81dacfb2c44dbb0763a1b",
+        "bytes": 118254
+      },
+      "05": {
+        "name": "蓝色",
+        "image": "/products/00012B-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00012B/00012B_05.zip",
+        "archivePath": "00012B_05/iv_device_logo.png",
+        "sha256": "027abd6a136bacf26ee8e6cef0bf5389381117b6ad549c8c5b078c5e1ac8b7f1",
+        "archiveSha256": "a3592eb583bc1f38f8ee5edd87df749ae5b68daacb120615fd3067fdf6d5dc37",
+        "bytes": 160758
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00012B/00012B.json",
+    "configUpdateTime": "2023112001"
+  },
+  {
+    "kind": "budsse2",
+    "names": [
+      "HUAWEI FreeBuds SE 2"
+    ],
+    "modelId": "000147",
+    "marketingName": "HUAWEI FreeBuds SE 2",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "白色",
+        "image": "/products/000147-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000147/000147_00.zip",
+        "archivePath": "000147_00/iv_device_logo.png",
+        "sha256": "5f56051e8ede60b93abc22b07e4f5e87d46f16d62df8fb0f6579c22a7d19f2dd",
+        "archiveSha256": "dc536c1eebfcd5a29888594e945c5e1628850a828a40fee7e90e0bfeb8f437e5",
+        "bytes": 54120
+      },
+      "01": {
+        "name": "紫色",
+        "image": "/products/000147-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000147/000147_01.zip",
+        "archivePath": "000147_01/iv_device_logo.png",
+        "sha256": "a290549ba0d3f02b62af13c012b58d92b48a8e75f4f849ab044cfe6e227b60e4",
+        "archiveSha256": "e853fccf27f2e0f61bf808aeb64c9fd7e232018beb9885f28d43f24a049858bc",
+        "bytes": 51472
+      },
+      "02": {
+        "name": "黑色",
+        "image": "/products/000147-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000147/000147_02.zip",
+        "archivePath": "000147_02/iv_device_logo.png",
+        "sha256": "3c296fb0c8efe76b2085fde0bb6c710ed387ca34ac1e84f2049b756776398f39",
+        "archiveSha256": "6684cfa0a55210229357761710d2c461b9b14cccd58d26f55f01e2f0c029a25a",
+        "bytes": 71705
+      },
+      "05": {
+        "name": "蓝色",
+        "image": "/products/000147-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000147/000147_05.zip",
+        "archivePath": "000147_05/iv_device_logo.png",
+        "sha256": "344e7bd9b263f53877053e0de7d0b57cedeb8e3699c33ef46298c33d30ae02d9",
+        "archiveSha256": "d6e9c77a891de67837bb02a67be75ec7bce64984f54ec83350dcdd7a798f1864",
+        "bytes": 81971
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000147/000147.json",
+    "configUpdateTime": "2024050801"
+  },
+  {
+    "kind": "budsse4",
+    "names": [
+      "HUAWEI FreeBuds SE 4 ANC"
+    ],
+    "modelId": "000169",
+    "marketingName": "HUAWEI FreeBuds SE 4 ANC",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/000169-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000169/000169_01.zip",
+        "archivePath": "000169_01/iv_device_logo.png",
+        "sha256": "a5a0e85f7887c167fa93ac675cce1b8d3ac1813eded281782b619efacd6024b5",
+        "archiveSha256": "4a64380273276ee9d9fed49d71906a94b332e9cf2d460589143be2c93da2a1a4",
+        "bytes": 49827
+      },
+      "02": {
+        "name": "黑色",
+        "image": "/products/000169-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000169/000169_02.zip",
+        "archivePath": "000169_02/iv_device_logo.png",
+        "sha256": "872e6ce00c07b97d8855aed2c656eab323f5ba00bfd37e375c1d18cd71e8af8d",
+        "archiveSha256": "d55a5ec0356d0ac784e6ae36bc7ed998ab9af3d4c760df1128e9f78b5cad0d5d",
+        "bytes": 64116
+      },
+      "05": {
+        "name": "蓝色",
+        "image": "/products/000169-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000169/000169_05.zip",
+        "archivePath": "000169_05/iv_device_logo.png",
+        "sha256": "09cca1f99308b0991808d6f1d816c0b345f2162eb33fabe0e0e1367bf4920d2a",
+        "archiveSha256": "16a461b9a52230579519929eef84faf09360218ade357c92388fd67950b595e3",
+        "bytes": 63123
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000169/000169.json",
+    "configUpdateTime": "2026052101"
+  },
+  {
+    "kind": "freeclip2",
+    "names": [
+      "HUAWEI FreeClip 2"
+    ],
+    "modelId": "000167",
+    "marketingName": "HUAWEI FreeClip 2",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/000167-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_01.zip",
+        "archivePath": "000167_01/iv_device_logo.png",
+        "sha256": "8a126632d0fa33abc90a9913feeb32204bafee46ee9cec8a13a8167f58bc0c0e",
+        "archiveSha256": "c215f34f74f1f286457b891e0b0674c064d91979be993e6b7b55a6d9a5dda578",
+        "bytes": 165477
+      },
+      "02": {
+        "name": "黑色",
+        "image": "/products/000167-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_02.zip",
+        "archivePath": "000167_02/iv_device_logo.png",
+        "sha256": "fc850491c65bdd882e20f686692da85fe80aaa12a0ce101b214e897ebfb07bf7",
+        "archiveSha256": "dbb3844a88e738e37bdb6e2102ad611ba20dfdd87fe13d435132808dc6a4edf5",
+        "bytes": 159764
+      },
+      "03": {
+        "name": "红色",
+        "image": "/products/000167-03.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_03.zip",
+        "archivePath": "000167_03/iv_device_logo.png",
+        "sha256": "c3c2adb7412252a1dc021580704557a2b0c06575f677f5d8dc3538cf285ff6a1",
+        "archiveSha256": "dda2e7e0e0fb3bc611a85db0ea1387f9389cb0690413f41f39bfef44ff5f7189",
+        "bytes": 77579
+      },
+      "05": {
+        "name": "蓝色",
+        "image": "/products/000167-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_05.zip",
+        "archivePath": "000167_05/iv_device_logo.png",
+        "sha256": "8afb05d141004fe920a9d7f7bea59cef347832478295f2c379e5357c86ed4fd9",
+        "archiveSha256": "17b17b95c847a0bb93140c67f820a2c188086634b8940d764a826a4105981bf7",
+        "bytes": 159561
+      },
+      "07": {
+        "name": "紫色",
+        "image": "/products/000167-07.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_07.zip",
+        "archivePath": "000167_07/iv_device_logo.png",
+        "sha256": "f08c0bb60d650415c9591af8ed9d5167a2a237260b1f1a3e0e2ea48713bf6f0a",
+        "archiveSha256": "2a2c6342173ad2222a4215ef39fe5e997045d91c51fcb0f49bf82b24a7d97ff4",
+        "bytes": 157823
+      },
+      "08": {
+        "name": "黄色",
+        "image": "/products/000167-08.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_08.zip",
+        "archivePath": "000167_08/iv_device_logo.png",
+        "sha256": "2d9141978d7c234d47a0ad44901e05e0d31c32786ce3cb08d3f24a5eb6acffe7",
+        "archiveSha256": "2938796220c5af91cdb9bd030b39bb63e6e8cce8415a27f6cbfd495820c6ec90",
+        "bytes": 86591
+      },
+      "10": {
+        "name": "星河蓝",
+        "image": "/products/000167-10.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_10.zip",
+        "archivePath": "000167_10/iv_device_logo.png",
+        "sha256": "2550e805be1e449e98125d2d0893cb9ee8d809948d46bb0a667bdf0c0d504daf",
+        "archiveSha256": "f341c4a19733c12ac46e2c691bce76b115470f3a6f1eac2d198d1b519783debd",
+        "bytes": 76516
+      },
+      "17": {
+        "name": "玫瑰金",
+        "image": "/products/000167-17.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_17.zip",
+        "archivePath": "000167_17/iv_device_logo.png",
+        "sha256": "6b355bb3340a7b8cc0b115192d1810becf097747713f025ecbd555234a17e587",
+        "archiveSha256": "786110b422f1d90d8c36fa60ea39468cfc76fbcc231ba3444a34a1c4c5248e68",
+        "bytes": 132741
+      },
+      "1A": {
+        "name": "红黄混色",
+        "image": "/products/000167-1A.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_1A.zip",
+        "archivePath": "000167_1A/iv_device_logo.png",
+        "sha256": "8600d28efb132555462eff2bdfb8f8fe1185b1a97da9a000ce0abf4661d2ea50",
+        "archiveSha256": "0894300732bfe1419bc63c047619058388913c3be6db3a8ecc3f14ed71d6ba95",
+        "bytes": 77019
+      },
+      "1B": {
+        "name": "红蓝混色",
+        "image": "/products/000167-1B.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_1B.zip",
+        "archivePath": "000167_1B/iv_device_logo.png",
+        "sha256": "8bda867ae5397d8b5906cd80ee7c2a8cd8ff2c42d75a7201cb698a1a8a392674",
+        "archiveSha256": "ef97e98abd39792a0ebdc4d0736b177c854fe0c438a681b47296b5631360afec",
+        "bytes": 76497
+      },
+      "1C": {
+        "name": "蓝黄混色",
+        "image": "/products/000167-1C.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_1C.zip",
+        "archivePath": "000167_1C/iv_device_logo.png",
+        "sha256": "448d621804fe24ca9e2a7cd7cc99faf5afefb65ad8754eac3a05ca3d0dce219c",
+        "archiveSha256": "503c52c9f461c95cd5054c2baeb50ef52b9d3d582fd4eca9aa5f91246f937084",
+        "bytes": 78120
+      },
+      "1D": {
+        "name": "黄红混色",
+        "image": "/products/000167-1D.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_1D.zip",
+        "archivePath": "000167_1D/iv_device_logo.png",
+        "sha256": "d9acf527f84ed8668d49ff3ec4da04443a651629db932c540016401c7996653d",
+        "archiveSha256": "06034f2b17c79718fdea2e90ae1c4a3dbc1e1f8847cafcd89d9473aa123a444a",
+        "bytes": 76899
+      },
+      "1E": {
+        "name": "蓝红混色",
+        "image": "/products/000167-1E.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_1E.zip",
+        "archivePath": "000167_1E/iv_device_logo.png",
+        "sha256": "6039be04a569ae7dfa81858a28bd92f82afc0da2e26e995dbb1ffde33525793b",
+        "archiveSha256": "8628ab6847b8b0beb348bb414a05ec8acd396bd3f7248c0775f738e99165e832",
+        "bytes": 72335
+      },
+      "1F": {
+        "name": "黄蓝混色",
+        "image": "/products/000167-1F.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167_1F.zip",
+        "archivePath": "000167_1F/iv_device_logo.png",
+        "sha256": "fe186018e5495e799c0008703a002c24b336f114d9edb1f308f9dff1438ad2d2",
+        "archiveSha256": "db9e435315a2841b7983583c8a5ae29e0ff58bdef7bd8c2e9ca118125460e3a0",
+        "bytes": 76766
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000167/000167.json",
+    "configUpdateTime": "2026100801"
+  },
+  {
+    "kind": "lacepro",
+    "names": [
+      "HUAWEI FreeLace Pro"
+    ],
+    "modelId": null,
+    "marketingName": null,
+    "defaultColorId": null,
+    "colors": {},
+    "source": null,
+    "missingReason": "已找到精确型号官方产品图，尚无可核实的配色编号；仅作产品示意。",
+    "fallback": {
+      "name": "黑色",
+      "image": "/products/freelace-pro.png",
+      "source": "https://consumer.huawei.com/content/dam/huawei-cbg-site/greate-china/cn/mkt/pdp/audio/freelace-pro/freelace-pro-black-v1.png",
+      "sourcePage": "https://consumer.huawei.com/cn/support/headphones/freelace-pro/",
+      "sha256": "1abbc17db79d24c754004972fea0e84aafa2098a12ea0ea32b25e2c79ad3b414",
+      "bytes": 45596
+    }
+  },
+  {
+    "kind": "lacepro2",
+    "names": [
+      "HUAWEI FreeLace Pro 2"
+    ],
+    "modelId": "00014D",
+    "marketingName": "HUAWEI FreeLace Pro 2",
+    "defaultColorId": "02",
+    "colors": {
+      "02": {
+        "name": "黑色",
+        "image": "/products/00014D-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014D/00014D_02.zip",
+        "archivePath": "00014D_02/iv_device_logo.png",
+        "sha256": "2055d6d9c684286aa86f4e65796b4d9fa36c9c77ccbda4ed3ec58ed32887e673",
+        "archiveSha256": "455bc2868a391cc0b8f0a0129280a52e703db44520be81a1cac34857df94b458",
+        "bytes": 160790
+      },
+      "04": {
+        "name": "绿色",
+        "image": "/products/00014D-04.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014D/00014D_04.zip",
+        "archivePath": "00014D_04/iv_device_logo.png",
+        "sha256": "dd7d6a582584461ec3894f3d47b5fcf15582c8f74cc64ee4829359b07b1e8df0",
+        "archiveSha256": "5e579ef6a70ed0ec99117f7eb7aa83e2371c7e00e1519db189f913060355a6b0",
+        "bytes": 188209
+      },
+      "05": {
+        "name": "蓝色",
+        "image": "/products/00014D-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014D/00014D_05.zip",
+        "archivePath": "00014D_05/iv_device_logo.png",
+        "sha256": "cac05d23768c518f04ef8a25df81cb0408528371b0df6edadd5a9e9bcc6d9a83",
+        "archiveSha256": "75d4de05d0e2d99ead52acf289de631c03ed293f83c0a70acb3fd43703f6d005",
+        "bytes": 200562
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014D/00014D.json",
+    "configUpdateTime": "2024101801"
+  },
+  {
+    "kind": "budspro4",
+    "names": [
+      "HUAWEI FreeBuds Pro 4"
+    ],
+    "modelId": "000157",
+    "marketingName": "HUAWEI FreeBuds Pro 4",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/000157-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000157/000157_01.zip",
+        "archivePath": "000157_01/iv_device_logo.png",
+        "sha256": "fa847d59c2f2f2188bf8e45b33b098c8e01bcee630367ebec30b3f187537bdd1",
+        "archiveSha256": "64a5ca8fb19107688ba32bd0f6f71aa545b34eec415f6510ab0177d85cd7192e",
+        "bytes": 93526
+      },
+      "04": {
+        "name": "绿色",
+        "image": "/products/000157-04.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000157/000157_04.zip",
+        "archivePath": "000157_04/iv_device_logo.png",
+        "sha256": "7f653253f9e3edd3857687325cafcac9ad3308adec736e2222482520237446eb",
+        "archiveSha256": "26db9f72ec771fc37e39c299ba1cc89f76ecd4eb8790fd9730bcde0a24a7e8dd",
+        "bytes": 125988
+      },
+      "14": {
+        "name": "蛇年限定黑色",
+        "image": "/products/000157-14.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000157/000157_14.zip",
+        "archivePath": "000157_14/iv_device_logo.png",
+        "sha256": "7b743493ce6b46a87435628add62ad020bb03287c00448474576d6e6ee28037e",
+        "archiveSha256": "4f14a347ed41b72d87c834dd2775aeff43d48fe615b52d165b314e66f8cf7c17",
+        "bytes": 87890
+      },
+      "16": {
+        "name": "黑金色",
+        "image": "/products/000157-14.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000157/000157_16.zip",
+        "archivePath": "000157_16/iv_device_logo.png",
+        "sha256": "7b743493ce6b46a87435628add62ad020bb03287c00448474576d6e6ee28037e",
+        "archiveSha256": "96319a8021e2ab356566c8f6df2b83ec104da9781af9eab45cca316a60da13b5",
+        "bytes": 87890
+      },
+      "18": {
+        "name": "蛇年限定绿色",
+        "image": "/products/000157-04.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000157/000157_18.zip",
+        "archivePath": "000157_18/iv_device_logo.png",
+        "sha256": "7f653253f9e3edd3857687325cafcac9ad3308adec736e2222482520237446eb",
+        "archiveSha256": "bc44dedb4eaae6243324c65dc212051b60286187829538a9063ddf2efe2db567",
+        "bytes": 125988
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000157/000157.json",
+    "configUpdateTime": "2025071501"
+  },
+  {
+    "kind": "buds4e",
+    "names": [
+      "HUAWEI FreeBuds 4E"
+    ],
+    "modelId": "000135",
+    "marketingName": "HUAWEI FreeBuds 4E",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "白色",
+        "image": "/products/000135-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000135/000135_00.zip",
+        "archivePath": "000135_00/iv_device_logo.png",
+        "sha256": "8e6dff9c358f1b7da2765a613529b119357764b93776f7d1f2098c9094b04fd5",
+        "archiveSha256": "bc1cf421691a8b2dcdad2f9c1c9ed30621cf4605052a24c8717fb613a63b9a7f",
+        "bytes": 64590
+      },
+      "01": {
+        "name": "银色",
+        "image": "/products/000135-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000135/000135_01.zip",
+        "archivePath": "000135_01/iv_device_logo.png",
+        "sha256": "bf05a9418a56c202d684d562d88e860162f8ebd0b78e7a25931ec1e80d27a0d0",
+        "archiveSha256": "73180c74005afdbb6933c472405e5e78a3d2bc5e4f39b0739d0303935d5d8d4f",
+        "bytes": 114164
+      },
+      "02": {
+        "name": "红色",
+        "image": "/products/000135-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000135/000135_02.zip",
+        "archivePath": "000135_02/iv_device_logo.png",
+        "sha256": "40a31ec5f1fb2b1ac4751eb41ca892c02e94e7632acd2a9abfb4b30fa949af26",
+        "archiveSha256": "ccf2fdfd26a3be29ecc4deae6ea7dd4292ae4467ef69cff989cbbe5ecc847361",
+        "bytes": 198845
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000135/000135.json",
+    "configUpdateTime": "2024060601"
+  },
+  {
+    "kind": "buds5",
+    "names": [
+      "HUAWEI FreeBuds 5"
+    ],
+    "modelId": "000141",
+    "marketingName": "HUAWEI FreeBuds 5",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "银色",
+        "image": "/products/000141-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000141/000141_00.zip",
+        "archivePath": "000141_00/iv_device_logo.png",
+        "sha256": "df508e2d4601cf8e9c14200d72716a2e6e1cc01d5b38dabb37cde5e7db54b8ca",
+        "archiveSha256": "491f0c584ca3f52378d2e7947c211408195f8c7fe17c94c35f74e6e2717c50d7",
+        "bytes": 82793
+      },
+      "01": {
+        "name": "白色",
+        "image": "/products/000141-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000141/000141_01.zip",
+        "archivePath": "000141_01/iv_device_logo.png",
+        "sha256": "29fb9124c2b74d7a318ae1e762da92749e61bf099993d91f5a2b6a1055429674",
+        "archiveSha256": "c59eb092d50ed9b3cc25734f4fd07d9abfdafe984e195f81ad4ebabd3ae87921",
+        "bytes": 81768
+      },
+      "02": {
+        "name": "白色",
+        "image": "/products/000141-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000141/000141_02.zip",
+        "archivePath": "000141_02/iv_device_logo.png",
+        "sha256": "29fb9124c2b74d7a318ae1e762da92749e61bf099993d91f5a2b6a1055429674",
+        "archiveSha256": "c490f758b52f18f0a2a7b80aa8e2c2b1cd5c3d1faf3a7a68018bde703ddeef66",
+        "bytes": 81768
+      },
+      "06": {
+        "name": "白色",
+        "image": "/products/000141-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000141/000141_06.zip",
+        "archivePath": "000141_06/iv_device_logo.png",
+        "sha256": "29fb9124c2b74d7a318ae1e762da92749e61bf099993d91f5a2b6a1055429674",
+        "archiveSha256": "2605847a499888ae671667ea0bf5b4fc10a3967809c32bcb83b0cff0b224aec7",
+        "bytes": 81768
+      },
+      "09": {
+        "name": "橙色",
+        "image": "/products/000141-09.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000141/000141_09.zip",
+        "archivePath": "000141_09/iv_device_logo.png",
+        "sha256": "8efc71d98d2e7cdf62f1302beb6ffccf580d6a8b7588b366f64b271f16fa3f97",
+        "archiveSha256": "060152692c93b0ae476b86d0f03cb5c195598df4da68840f50e3be6125c5008f",
+        "bytes": 82599
+      },
+      "10": {
+        "name": "蓝色",
+        "image": "/products/000141-10.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000141/000141_10.zip",
+        "archivePath": "000141_10/iv_device_logo.png",
+        "sha256": "30b17b3b3087517abad7021eda44d3b6321cf918d45f213526921c02b3b89fcf",
+        "archiveSha256": "08450ab1b5a2b3185081fc661c193b1c02b41177b128149699337b6d9409aeab",
+        "bytes": 154428
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000141/000141.json",
+    "configUpdateTime": "20240060601"
+  },
+  {
+    "kind": "buds6",
+    "names": [
+      "HUAWEI FreeBuds 6"
+    ],
+    "modelId": "000155",
+    "marketingName": "HUAWEI FreeBuds 6",
+    "defaultColorId": "01",
+    "colors": {
+      "01": {
+        "name": "白色",
+        "image": "/products/000155-01.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000155/000155_01.zip",
+        "archivePath": "000155_01/iv_device_logo.png",
+        "sha256": "9d151ddb313db41c2ae90ff5635a462fa4790cd317dde99263806459109c58e0",
+        "archiveSha256": "b925c3d1737c2e6bb427d7b3a2a8ffedadc8aa9f75915b08f97df9700d40fea8",
+        "bytes": 54524
+      },
+      "02": {
+        "name": "黑色",
+        "image": "/products/000155-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000155/000155_02.zip",
+        "archivePath": "000155_02/iv_device_logo.png",
+        "sha256": "cc3baddbdda6e63c860081d3c6e05867d8470d0c3e585bf16c40a0819b54c0fd",
+        "archiveSha256": "e5378a191d4a0be4ece56305d831b5d4d02515fb4b27fa9bbc87be9cacdba184",
+        "bytes": 79044
+      },
+      "07": {
+        "name": "紫色",
+        "image": "/products/000155-07.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000155/000155_07.zip",
+        "archivePath": "000155_07/iv_device_logo.png",
+        "sha256": "6eaa2958e46995c06f7639513e7e27f848fb1ecfd2b6686fba4c64ce975d1ad6",
+        "archiveSha256": "e881aa5c4a7a694a159428dc2aad5ef5e281d5e42e73a16343ae25b45030822d",
+        "bytes": 78563
+      },
+      "17": {
+        "name": "金色",
+        "image": "/products/000155-17.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000155/000155_17.zip",
+        "archivePath": "000155_17/iv_device_logo.png",
+        "sha256": "472231f17db8539c99f1b9434a95e5aa41cbcf92b8e311713563f0de650cd2b2",
+        "archiveSha256": "01c34ed7ea2694b8abb75221e2e058561ff49d0fa57d4b96ce6b8c26fc9e4d09",
+        "bytes": 75974
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000155/000155.json",
+    "configUpdateTime": "2026052101"
+  },
+  {
+    "kind": "buds7",
+    "names": [
+      "HUAWEI FreeBuds 7"
+    ],
+    "modelId": "000174",
+    "marketingName": "HUAWEI FreeBuds 7",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "银色",
+        "image": "/products/000174-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000174/000174_00.zip",
+        "archivePath": "000174_00/iv_device_logo.png",
+        "sha256": "8f62cade75d2764960f244c9e7b87e37a4e238931ac95d4c5e07f78c8beeb252",
+        "archiveSha256": "7466b57a4bf1e8062d4358d2c42285a30e466b01c91a07c6755384efcb841020",
+        "bytes": 127075
+      },
+      "07": {
+        "name": "紫色",
+        "image": "/products/000174-07.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000174/000174_07.zip",
+        "archivePath": "000174_07/iv_device_logo.png",
+        "sha256": "8fdb83645dfa6a71cb138ecbbba60c9a55be945e95a17aad03986c1eb9419f2a",
+        "archiveSha256": "c3a457871d9a84bae094ed9417cf097bbd7c51e3aa7df897f3364a1effe05bab",
+        "bytes": 273224
+      },
+      "09": {
+        "name": "橙色",
+        "image": "/products/000174-09.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000174/000174_09.zip",
+        "archivePath": "000174_09/iv_device_logo.png",
+        "sha256": "6b82d122a991cd91ac0e0806bf2c23c66603a6652e67bde2097a28247fb3f96f",
+        "archiveSha256": "fd549ebe9d5ba3c180181bb186609adf13eb401c42ae534ab1214d94c993849c",
+        "bytes": 242164
+      },
+      "0E": {
+        "name": "深锖色",
+        "image": "/products/000174-0E.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000174/000174_0E.zip",
+        "archivePath": "000174_0E/iv_device_logo.png",
+        "sha256": "63a0ac61baa684e6f5721e209ce1d54e0aa3c12d9ecae3938662e58df35788a5",
+        "archiveSha256": "d8bf4a103b179f4bdf80e37f5beba22a9a4719864d009399dd62215a16682841",
+        "bytes": 266810
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000174/000174.json",
+    "configUpdateTime": "2026083101"
+  },
+  {
+    "kind": "buds7i",
+    "names": [
+      "HUAWEI FreeBuds 7i"
+    ],
+    "modelId": "000163",
+    "marketingName": "HUAWEI FreeBuds 7i",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "银白色",
+        "image": "/products/000163-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000163/000163_00.zip",
+        "archivePath": "000163_00/iv_device_logo.png",
+        "sha256": "7f819b555ed3346939dba7336d26934b8e1dffcc7d392e37cd58f78d17960de9",
+        "archiveSha256": "349979147452ea984fae96bc36c90dc8e351bf42fe6be028e651e070a6eff461",
+        "bytes": 97170
+      },
+      "01": {
+        "name": "白色",
+        "image": "/products/000163-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000163/000163_01.zip",
+        "archivePath": "000163_01/iv_device_logo.png",
+        "sha256": "7f819b555ed3346939dba7336d26934b8e1dffcc7d392e37cd58f78d17960de9",
+        "archiveSha256": "1c8059176923c53fbf95fb9d8b738a4c735ca02156f330386d61095ed9d49903",
+        "bytes": 97170
+      },
+      "02": {
+        "name": "黑色",
+        "image": "/products/000163-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000163/000163_02.zip",
+        "archivePath": "000163_02/iv_device_logo.png",
+        "sha256": "bfdc4c35b4d825120f95e309039bc36a7be89e4f477982a92a08590200f3ed38",
+        "archiveSha256": "7f4ac21b90b5582adf4de08ef2d4755ab3d9efb7d8252207fc975384afe29021",
+        "bytes": 143197
+      },
+      "06": {
+        "name": "暖桃色",
+        "image": "/products/000163-06.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000163/000163_06.zip",
+        "archivePath": "000163_06/iv_device_logo.png",
+        "sha256": "3430e6cead04b76bd72f76f289cad2abcc5c703ea1f58b7ec37ce036a8918327",
+        "archiveSha256": "7806e58fb75df3bc56a868bd5de806294342227a157c6a94eeab942ee923ca40",
+        "bytes": 78772
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000163/000163.json",
+    "configUpdateTime": "2026052101"
+  },
+  {
+    "kind": "freearc",
+    "names": [
+      "HUAWEI FreeArc"
+    ],
+    "modelId": "00015D",
+    "marketingName": "HUAWEI FreeArc",
+    "defaultColorId": "02",
+    "colors": {
+      "02": {
+        "name": "黑色",
+        "image": "/products/00015D-02.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00015D/00015D_02.zip",
+        "archivePath": "00015D_02/iv_device_logo.png",
+        "sha256": "76d78667d72a43c1b70fd2fb40ae63958733b650af6ef3d85dc0363d48a75673",
+        "archiveSha256": "70bc73426062fa3967bca6e0ecfe04ad7f4c0ceb6bf0289ef4377fce1ae3a663",
+        "bytes": 136985
+      },
+      "04": {
+        "name": "绿色",
+        "image": "/products/00015D-04.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00015D/00015D_04.zip",
+        "archivePath": "00015D_04/iv_device_logo.png",
+        "sha256": "7015a7a7c7be8117d04184962983d10bb2c9d2f754c3e7557cd76b3d46837a80",
+        "archiveSha256": "de01dffd7180398afffe2bfa660204457b10e3d1db4376a8e4ee3c197a6514a1",
+        "bytes": 127366
+      },
+      "0C": {
+        "name": "灰色",
+        "image": "/products/00015D-0C.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00015D/00015D_0C.zip",
+        "archivePath": "00015D_0C/iv_device_logo.png",
+        "sha256": "802e231476d40e9668949d31780e1a607b9e32e6a51be08726d43a4900a81bac",
+        "archiveSha256": "4783a7cfc95bfce42791d9efc76fb71898899ccec57d187a7c738b915404d5bd",
+        "bytes": 124777
+      },
+      "13": {
+        "name": "米白色",
+        "image": "/products/00015D-13.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00015D/00015D_13.zip",
+        "archivePath": "00015D_13/iv_device_logo.png",
+        "sha256": "04413c7ed9a1bca696588b836e3d35ec22ffca6ba73891687a5feec714539980",
+        "archiveSha256": "9185a7fd48f69ef0edefa76783e9b729bfbbfa2ebc54fe484030ab4a4cdbdad3",
+        "bytes": 129752
+      },
+      "14": {
+        "name": "足球款",
+        "image": "/products/00015D-14.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00015D/00015D_14.zip",
+        "archivePath": "00015D_14/iv_device_logo.png",
+        "sha256": "5baae1bd5a2051222298550a3a91e72c769c43aa685e4bede765e23c8d673ac8",
+        "archiveSha256": "7672671868c9bca0c3781a59306809cdcdfb9b9eac825837c52259c3fdbbf4bd",
+        "bytes": 141534
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00015D/00015D.json",
+    "configUpdateTime": "2026053001"
+  },
+  {
+    "kind": "eyewear",
+    "names": [
+      "HUAWEI Eyewear"
+    ],
+    "modelId": "000139",
+    "marketingName": "HUAWEI Eyewear",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "白色",
+        "image": "/products/000139-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000139/000139_00.zip",
+        "archivePath": "000139_00/iv_device_logo.png",
+        "sha256": "e2efb4c19d8d7735d06dbb143ecc8178aea00058d22a9f792634103dbb420421",
+        "archiveSha256": "58bf286db80235645c50096129b07fda557502c015c4120b44dfa2b26926d452",
+        "bytes": 43472
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000139/000139.json",
+    "configUpdateTime": "2024101801",
+    "mappingEvidence": "https://consumer.huawei.com/jp/support/content/ja-jp15938700/",
+    "note": "官方 Evian-CG010 / HUAWEI Eyewear 资源；eyewear3 是上游内部路由名称，不代表新版第三代产品。"
+  },
+  {
+    "kind": "eyewear2",
+    "names": [
+      "HUAWEI Eyewear 2"
+    ],
+    "modelId": "00014F",
+    "marketingName": "HUAWEI Eyewear 2",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "黑色",
+        "image": "/products/00014F-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014F/00014F_00.zip",
+        "archivePath": "00014F_00/iv_device_logo.png",
+        "sha256": "e4ec569b030bd93c85b9f130b6c63ef295956caea45fb775d3f900fa972979e8",
+        "archiveSha256": "ef35142e22141fcb1cce019c3775a6b61eb8bad37349c559618a84c884048b99",
+        "bytes": 212601
+      },
+      "0A": {
+        "name": "太阳款",
+        "image": "/products/00014F-0A.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014F/00014F_0A.zip",
+        "archivePath": "00014F_0A/iv_device_logo.png",
+        "sha256": "a7fb13b4eb37abde95c5a5f37c1477279cd9f892a23647f6234bdae5df69f3ad",
+        "archiveSha256": "88eae95e6c6e978bd54ec762f8384073413a1207c6d7cfdb8691395184ef451a",
+        "bytes": 70367
+      },
+      "0B": {
+        "name": "圆框款",
+        "image": "/products/00014F-0B.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014F/00014F_0B.zip",
+        "archivePath": "00014F_0B/iv_device_logo.png",
+        "sha256": "d0ff4e4d1dd2d6df33756f04d388eaecd3a71f36a5c6bd015a0c02fc0516f261",
+        "archiveSha256": "44b8ef920687809536fb6d7ac57d4c41f3c3d64d3ca66e9c8b3cdab9d41dbb07",
+        "bytes": 65464
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/00014F/00014F.json",
+    "configUpdateTime": "2024101801"
+  },
+  {
+    "kind": "eyewear3",
+    "names": [
+      "HUAWEI Eyewear 3"
+    ],
+    "modelId": "000139",
+    "marketingName": "HUAWEI Eyewear",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "白色",
+        "image": "/products/000139-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000139/000139_00.zip",
+        "archivePath": "000139_00/iv_device_logo.png",
+        "sha256": "e2efb4c19d8d7735d06dbb143ecc8178aea00058d22a9f792634103dbb420421",
+        "archiveSha256": "58bf286db80235645c50096129b07fda557502c015c4120b44dfa2b26926d452",
+        "bytes": 43472
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000139/000139.json",
+    "configUpdateTime": "2024101801",
+    "mappingEvidence": "https://consumer.huawei.com/jp/support/content/ja-jp15938700/",
+    "note": "官方 Evian-CG010 / HUAWEI Eyewear 资源；eyewear3 是上游内部路由名称，不代表新版第三代产品。"
+  },
+  {
+    "kind": "freeclip2collector",
+    "names": [
+      "HUAWEI FreeClip 2 典藏版"
+    ],
+    "modelId": "000173",
+    "marketingName": "HUAWEI FreeClip 2 典藏版",
+    "defaultColorId": "00",
+    "colors": {
+      "00": {
+        "name": "银色",
+        "image": "/products/000173-00.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000173/000173_00.zip",
+        "archivePath": "000173_00/iv_device_logo.png",
+        "sha256": "1933a72f649c0f7b588284910b7161f76fba28c9051d87010d6648111b05f98f",
+        "archiveSha256": "55383249e137ea27f0c4e5e05786bd3cae885276e931bbe4ca52d53d95faab1c",
+        "bytes": 25588
+      },
+      "05": {
+        "name": "蓝色",
+        "image": "/products/000173-05.png",
+        "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000173/000173_05.zip",
+        "archivePath": "000173_05/iv_device_logo.png",
+        "sha256": "7fd86d69ee616465c61a419c71806821f810e526f58876edfaaaa94644de96f3",
+        "archiveSha256": "4d189c6d5ac6db50ce85dcd6432f4d54239de1835ca7c675692e671b13588e6c",
+        "bytes": 24195
+      }
+    },
+    "source": "https://smarthome-drcn.dbankcdn.cn/device/guide/AAM001/000173/000173.json",
+    "configUpdateTime": "2026090301"
+  },
+  {
+    "kind": "buds4i",
+    "names": [
+      "HONOR Earbuds 2 SE"
+    ],
+    "modelId": null,
+    "marketingName": null,
+    "defaultColorId": null,
+    "colors": {},
+    "source": "https://www.honor.com/cn/support/products/audio/honor-earbuds-2-se/",
+    "fallback": {
+      "name": "白色",
+      "image": "/products/honor-earbuds-2-se.png",
+      "source": "https://www-file.honor.com/content/dam/honor/cn/product-list/audio/honor-earbuds-2-se/honor-earbuds-2-se-listimage-white.png",
+      "sourcePage": "https://www.honor.com/cn/support/products/audio/honor-earbuds-2-se/",
+      "sha256": "91773443966183eeb842d96cc737671b33a9cc02b69250369ec92a3e4b40665f",
+      "bytes": 96244
+    },
+    "missingReason": "已找到精确型号官方产品图，尚无可核实的配色编号；仅作产品示意。"
+  },
+  {
+    "kind": "buds4i",
+    "names": [
+      "HONOR Earbuds 2 Lite"
+    ],
+    "modelId": null,
+    "marketingName": null,
+    "defaultColorId": null,
+    "colors": {},
+    "source": "https://www.honor.com/global/accessories/honor-earbuds2-lite/",
+    "fallback": {
+      "name": "白色",
+      "image": "/products/honor-earbuds-2-lite.png",
+      "source": "https://www.honor.com/content/dam/honor/global/product-list/accessories/honor-earbuds-2-lite/HONOR-Earbuds-2-Lite.png",
+      "sourcePage": "https://www.honor.com/global/accessories/honor-earbuds2-lite/",
+      "sha256": "cf74fdf1c96d4e0625aacd34440c659f5ffe72cc30c364aff7fee9431bac327d",
+      "bytes": 103766
+    },
+    "missingReason": "已找到精确型号官方产品图，尚无可核实的配色编号；仅作产品示意。"
+  },
+  {
+    "kind": "buds4i",
+    "names": [
+      "HONOR Earbuds 2"
+    ],
+    "modelId": null,
+    "marketingName": null,
+    "defaultColorId": null,
+    "colors": {},
+    "source": null,
+    "missingReason": "蓝牙别名缺少 SE/Lite 后缀，未证实精确产品外观；不借用其他型号图片。"
+  }
+]
