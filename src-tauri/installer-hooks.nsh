@@ -2,13 +2,20 @@
   ${If} $NoShortcutMode = 1
     DetailPrint "Notifications unavailable without Start menu identity."
   ${Else}
-  ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --register-notifications "$SMPROGRAMS\${PRODUCTNAME}.lnk"' $0
+  !if "${STARTMENUFOLDER}" != ""
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --register-notifications "$SMPROGRAMS\$AppStartMenuFolder\${PRODUCTNAME}.lnk"' $0
+  !else
+    ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --register-notifications "$SMPROGRAMS\${PRODUCTNAME}.lnk"' $0
+  !endif
   ${If} $0 != 0
     DetailPrint "Notification registration failed; application remains usable."
   ${EndIf}
   ${EndIf}
 !macroend
 !macro NSIS_HOOK_PREUNINSTALL
+  ; The template checks this after the hook. Check first so Cancel does not
+  ; remove notification registration while leaving the application installed.
+  !insertmacro CheckIfAppIsRunning "$INSTDIR\${MAINBINARYNAME}.exe" "${PRODUCTNAME}"
   ExecWait '"$INSTDIR\${MAINBINARYNAME}.exe" --unregister-notifications' $0
   ${If} $0 != 0
     DetailPrint "Notification cleanup failed; registration may remain."

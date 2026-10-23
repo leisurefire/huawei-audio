@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "耳畔 · 华为耳机助手",
+        "title": "耳畔 · 蓝牙音频助手",
         "width": 1080,
         "height": 780,
         "minWidth": 740,
@@ -33,6 +33,7 @@
         "alwaysOnTop": true,
         "skipTaskbar": true,
         "decorations": false,
+        "shadow": false,
         "transparent": true,
         "backgroundColor": "#00000000"
       },

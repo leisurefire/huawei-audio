@@ -6,7 +6,8 @@ use std::{ffi::c_void,ptr::{null,null_mut}};
 pub struct Identity{pub model_id:String,pub color_id:String}
 // Explicit CLI only. A single identity query; no serial/name/MAC in the report.
 pub fn diagnose(id:&str,kind:&str)->Result<serde_json::Value,String>{
- let s=crate::bluetooth::Session::open(id)?;
+ let p=crate::catalog::by_kind(kind).ok_or("未知机型")?;
+ let s=crate::bluetooth::Session::open_profile(id,p.port,p.settle_ms)?;
  let tags=[2,7,10,15,25];
  let fields=s.read([1,7],&tags)?;
  drop(s);
@@ -32,8 +33,9 @@ pub fn decode(f:&Fields)->Option<Identity>{
 }
 pub fn color_name(json:&str,kind:&str,id:&Identity)->Result<String,String>{
  let root:serde_json::Value=serde_json::from_str(json).map_err(|_|"配色资源无效")?;
- let expected=match kind{"studio"=>"HUAWEI FreeBuds Studio","freeclip"=>"HUAWEI FreeClip",_=>return Err("未知机型".into())};
- if root["modelId"].as_str()!=Some(&id.model_id)||root["marketingName"].as_str()!=Some(expected){return Err("配色资源与机型不符".into())}
+ let p=crate::catalog::by_kind(kind).ok_or("未知机型")?;
+ let official_alias=kind=="freeclip"&&id.model_id=="00014B"&&root["marketingName"]=="Dove"&&root["internalName"]=="Dove"&&root["productId"]=="ZAAI";
+ if !p.resource_ids.contains(&id.model_id)||root["modelId"].as_str()!=Some(&id.model_id)||!(official_alias||root["marketingName"].as_str().is_some_and(|name|p.names.iter().any(|n|n==name))){return Err("配色资源与机型不符".into())}
  let name=root["resourceMap"][&id.color_id]["resourceDesc"].as_str().filter(|s|!s.is_empty()&&s.chars().count()<=80&&!s.chars().any(char::is_control)).ok_or("未收录此配色")?;
  Ok(name.strip_suffix("产品资源").filter(|s|!s.is_empty()).unwrap_or(name).into())
 }
@@ -49,6 +51,7 @@ pub fn lookup(kind:&str,id:&Identity)->Result<String,String>{
  lookup_remote(kind,id)
 }
 fn lookup_remote(kind:&str,id:&Identity)->Result<String,String>{
+ if !crate::catalog::by_kind(kind).is_some_and(|p|p.resource_ids.contains(&id.model_id)){return Err("机型与配色身份尚未核实".into())}
  if id.model_id.len()!=6||id.color_id.len()!=2||!id.model_id.bytes().chain(id.color_id.bytes()).all(|b|b.is_ascii_hexdigit()){return Err("配色代号无效".into())}
  unsafe{
   let session=handle(WinHttpOpen(wide("Earpan/0.1").as_ptr(),WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,null(),null(),0))?;
@@ -68,6 +71,14 @@ fn lookup_remote(kind:&str,id:&Identity)->Result<String,String>{
  }
 }
 #[cfg(test)]mod tests{use super::*;
+ #[test]fn expanded_color_requires_exact_catalog_product_and_name(){
+  let json=r#"{"modelId":"000174","marketingName":"HUAWEI FreeBuds 7","resourceMap":{"02":{"resourceDesc":"测试色产品资源"}}}"#;
+  let id=Identity{model_id:"000174".into(),color_id:"02".into()};
+  assert_eq!(color_name(json,"buds7",&id).unwrap(),"测试色");
+  assert!(color_name(json,"buds7i",&id).is_err());
+  assert!(color_name(&json.replace("FreeBuds 7","FreeBuds 7i"),"buds7",&id).is_err());
+  assert!(lookup_remote("buds7i",&id).is_err());
+ }
  #[test]fn studio_live_identity_accepts_only_the_observed_short_model_code(){
   let mut f:Fields=[(2,vec![0x3b]),(10,b"BTFM0001-00003B".to_vec()),(15,b"BTFM0001".to_vec()),(25,vec![2])].into();
   assert_eq!(decode(&f),Some(Identity{model_id:"00003B".into(),color_id:"02".into()}));
@@ -80,6 +91,7 @@ fn lookup_remote(kind:&str,id:&Identity)->Result<String,String>{
   for(code,name)in [("02","黑色"),("0D","金色")]{let identity=Identity{model_id:"00003B".into(),color_id:code.into()};assert_eq!(color_name(json,"studio",&identity).unwrap(),name);assert_eq!(lookup("studio",&identity).unwrap(),name)}
   assert!(color_name(json,"studio",&Identity{model_id:"00003B".into(),color_id:"03".into()}).is_err());
  }
- #[test]fn identity_needs_consistent_model_and_color(){let mut f:Fields=[(2,vec![1,0x51]),(10,b"BTFT0017-000151".to_vec()),(15,b"BTFT0017".to_vec()),(25,vec![2])].into();assert_eq!(decode(&f),Some(Identity{model_id:"000151".into(),color_id:"02".into()}));f.insert(2,vec![1,0x52]);assert!(decode(&f).is_none());f.remove(&25);assert!(decode(&f).is_none())}
- #[test]fn never_uses_default_color_or_another_model(){let id=Identity{model_id:"000151".into(),color_id:"02".into()};let json=r#"{"modelId":"000151","marketingName":"HUAWEI FreeClip","defaultSubModelId":"01","resourceMap":{"01":{"resourceDesc":"黑色"},"02":{"resourceDesc":"紫色"}}}"#;assert_eq!(color_name(json,"freeclip",&id).unwrap(),"紫色");assert!(color_name(json,"studio",&id).is_err());assert!(color_name(json,"freeclip",&Identity{color_id:"03".into(),..id}).is_err())}
+ // Synthetic parser input; not a hardware capture or an authorization mapping.
+ #[test]fn identity_needs_consistent_model_and_color(){let mut f:Fields=[(2,vec![0x34,0x56]),(10,b"TEST0001-123456".to_vec()),(15,b"TEST0001".to_vec()),(25,vec![2])].into();assert_eq!(decode(&f),Some(Identity{model_id:"123456".into(),color_id:"02".into()}));f.insert(2,vec![1,0x52]);assert!(decode(&f).is_none());f.remove(&25);assert!(decode(&f).is_none())}
+ #[test]fn never_uses_default_color_or_another_model(){let id=Identity{model_id:"00014B".into(),color_id:"13".into()};let json=r#"{"modelId":"00014B","marketingName":"Dove","internalName":"Dove","productId":"ZAAI","defaultSubModelId":"0E","resourceMap":{"07":{"resourceDesc":"紫色"},"13":{"resourceDesc":"米色"}}}"#;assert_eq!(color_name(json,"freeclip",&id).unwrap(),"米色");assert!(color_name(json,"studio",&id).is_err());assert!(color_name(json,"freeclip",&Identity{color_id:"03".into(),..id.clone()}).is_err());assert!(color_name(&json.replace("ZAAI","unknown"),"freeclip",&id).is_err());assert!(color_name(&json.replace("00014B","000151"),"freeclip",&Identity{model_id:"000151".into(),..id}).is_err())}
 }

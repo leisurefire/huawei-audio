@@ -3,20 +3,21 @@ use crate::{bluetooth::{self,Reading,Session},protocol::{self,Fields}};
 use serde::Serialize;
 use std::time::{Duration,Instant,SystemTime,UNIX_EPOCH};
 #[derive(Clone,Debug,Serialize,PartialEq)]pub struct Anc{pub mode:u8,pub level:u8}
-#[derive(Serialize)]pub struct Snapshot{pub reading:Reading,pub anc:Option<Anc>,pub auto_pause:Option<u8>,pub dual_enabled:Option<u8>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>,pub gestures:Vec<crate::freeclip::Setting>,pub errors:Vec<String>}
+#[derive(Serialize)]pub struct Snapshot{pub reading:Reading,pub anc:Option<Anc>,pub anc_sampled:u64,pub auto_pause:Option<u8>,pub dual_enabled:Option<u8>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>,pub gestures:Vec<crate::freeclip::Setting>,pub errors:Vec<String>}
 fn byte(f:&Fields,t:u8)->Option<u8>{f.get(&t).filter(|v|v.len()==1).map(|v|v[0])}
 fn text(f:&Fields,t:u8)->String{f.get(&t).map(|v|String::from_utf8_lossy(v).trim_end_matches('\0').to_string()).unwrap_or_default()}
 fn session(id:&str)->Result<(Session,String,String,Option<crate::appearance::Identity>),String>{
  if !bluetooth::devices()?.iter().any(|d|d.id==id&&d.kind=="studio"&&d.connected){return Err("需要 Windows 已连接的 FreeBuds Studio".into())}
  let s=Session::open(id)?;let f=s.read([1,7],&[2,3,7,10,15,25])?;let model=text(&f,15);let firmware=text(&f,7);
- if model!="BTFM0001"||firmware.is_empty(){return Err("型号未通过 BTFM0001 Studio 校验或固件缺失，停止探测".into())}Ok((s,model,firmware,crate::appearance::decode(&f)))
+ if model!="BTFM0001"||firmware.is_empty(){return Err("型号未通过 BTFM0001 Studio 校验或固件缺失，停止探测".into())}s.authorize_events(&model);Ok((s,model,firmware,crate::appearance::decode(&f)))
 }
 pub fn decode_anc(f:&Fields)->Option<Anc>{f.get(&1).filter(|v|v.len()==2).map(|v|Anc{level:v[0],mode:v[1]})}
 fn battery(f:&Fields)->[Option<u8>;4]{[byte(f,1).filter(|v|*v<=100),None,None,None]}
-pub fn read(id:&str)->Result<Reading,String>{let(s,model,firmware,appearance)=session(id)?;let raw=s.read([1,8],&[1,2,3])?;Ok(Reading{model,firmware,appearance,battery:battery(&raw),eq:None,presets:vec![],sampled:SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64})}
+pub fn read(id:&str)->Result<Reading,String>{let(s,model,firmware,appearance)=session(id)?;let raw=s.read([1,8],&[1,2,3])?;Ok(Reading{model,firmware,appearance,battery:battery(&raw),charging:crate::events::charging(&raw),eq:None,presets:vec![],sampled:SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64})}
 pub fn probe(id:&str)->Result<Snapshot,String>{
  let mut reading=read(id)?;let mut errors=vec![];
  let(s,_,_,_)=session(id)?;let anc=match s.read([0x2b,0x2a],&[1,2]){Ok(f)=>{let a=decode_anc(&f);if a.is_none(){errors.push("声音模式响应格式未知".into())}a},Err(e)=>{errors.push(format!("声音模式读取失败：{e}"));None}};drop(s);
+ let anc_sampled=crate::events::now();
  let(s,_,_,_)=session(id)?;let auto_pause=match s.read([0x2b,0x11],&[1]){Ok(f)=>{let v=byte(&f,1);if !v.is_some_and(|v|v<=1){errors.push("自动暂停值未知，不开放写入".into())}v},Err(e)=>{errors.push(format!("自动暂停读取失败：{e}"));None}};
  drop(s);
  let mut query=|cmd,tags:&[u8],label:&str|->Result<Option<Fields>,String>{let(s,_,_,_)=session(id)?;Ok(match s.read(cmd,tags){Ok(f)=>Some(f),Err(e)=>{errors.push(format!("{label}读取失败：{e}"));None}})};
@@ -32,7 +33,7 @@ pub fn probe(id:&str)->Result<Snapshot,String>{
   gestures.push(crate::freeclip::Setting{key:key.into(),value:byte(&raw,1),options:vec![],raw,error:Some("只读：Studio 触控字段与动作语义待人工验收".into())});
  }
  let(peers,peers_error,peers_complete,peers_notice)=match peer_listing(id){Ok(p)=>(p.peers,None,p.complete,p.notice),Err(e)=>(vec![],Some(e),false,None)};
- Ok(Snapshot{reading,anc,auto_pause,dual_enabled,peers,peers_error,peers_complete,peers_notice,gestures,errors})
+ Ok(Snapshot{reading,anc,anc_sampled,auto_pause,dual_enabled,peers,peers_error,peers_complete,peers_notice,gestures,errors})
 }
 pub fn peer_listing(id:&str)->Result<crate::freeclip::PeerListing,String>{let(s,_,_,_)=session(id)?;crate::freeclip::peer_listing_from_session(s)}
 #[derive(Serialize)]pub struct Connections{pub dual_enabled:Option<u8>,pub dual_error:Option<String>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>}
@@ -67,7 +68,7 @@ fn plan(anc:Option<&Anc>,auto:Option<u8>,key:&str,value:u8,expected:u8,expected_
  match key{"mode"=>{if value>2{return Err("未知声音模式".into())}([0x2b,4],vec![value,if value==0{0}else{255}],a.mode)},"level"=>{if !levels(a.mode).contains(&value){return Err("当前模式不支持该级别".into())}([0x2b,4],vec![a.mode,value],a.level)},_=>return Err("Studio 不提供此控制，EQ/双设备/手势不可借用 FreeClip 命令".into())}};
  if current!=expected{return Err("设备状态已变化，请重新读取后确认".into())}if current==value{return Ok(None)}Ok(Some(protocol::frame(cmd,&[(1,data)])))
 }
-#[derive(Debug,Serialize)]pub struct SettingUpdate{pub key:String,pub value:u8,pub anc:Option<Anc>}
+#[derive(Debug,Serialize)]pub struct SettingUpdate{pub key:String,pub value:u8,pub anc:Option<Anc>,pub sampled:u64}
 // Keep a fresh identity-validated connection for readback, but query only the
 // changed setting. A slow/unsupported unrelated feature must not delay a write.
 trait SettingSession{
@@ -84,7 +85,17 @@ fn setting_query(key:&str)->Result<([u8;2],&'static [u8]),String>{match key{
 fn setting_update(key:&str,f:&Fields)->Result<SettingUpdate,String>{
  let anc=if key=="mode"||key=="level"{Some(decode_anc(f).filter(|a|a.mode<=2&&(a.mode==0||levels(a.mode).contains(&a.level))).ok_or("声音模式响应无效")?)}else{None};
  let value=match key{"mode"=>anc.as_ref().map(|a|a.mode),"level"=>anc.as_ref().map(|a|a.level),"eq"=>byte(f,2).filter(|v|[1,2,3].contains(v)),"auto_pause"|"dual_enabled"=>byte(f,1).filter(|v|*v<=1),_=>None}.ok_or("设置响应无效")?;
- Ok(SettingUpdate{key:key.into(),value,anc})
+ Ok(SettingUpdate{key:key.into(),value,anc,sampled:crate::events::now()})
+}
+fn read_setting_with<S:SettingSession>(s:&S,key:&str)->Result<SettingUpdate,String>{
+ let(cmd,tags)=setting_query(key)?;
+ setting_update(key,&s.read_setting(cmd,tags)?)
+}
+// Recover a stale/uncertain setting without reissuing a write or a full probe.
+pub fn read_setting(id:&str,key:&str)->Result<SettingUpdate,String>{
+ setting_query(key)?;
+ let(s,_,_,_)=session(id)?;
+ read_setting_with(&s,key)
 }
 fn set_with<S:SettingSession>(mut open:impl FnMut()->Result<S,String>,key:&str,value:u8,expected:u8,expected_mode:u8)->Result<SettingUpdate,String>{
  let(cmd,tags)=setting_query(key)?;
@@ -138,6 +149,14 @@ pub fn explore(id:&str)->Result<serde_json::Value,String>{
   let script=Rc::new(RefCell::new(Script{responses:responses.into(),fail_send,..Default::default()}));
   let result=set_with(||{let mut s=script.borrow_mut();assert!(!s.active,"old session must close before readback");s.active=true;s.opens+=1;Ok(MockSession(script.clone()))},key,value,expected,mode);
   (result,script)
+ }
+ #[test]fn recovery_reads_only_the_requested_field_and_never_writes(){
+  let script=Rc::new(RefCell::new(Script{responses:vec![Ok([(1,vec![3,1])].into())].into(),..Default::default()}));
+  let session=MockSession(script.clone());
+  let update=read_setting_with(&session,"mode").unwrap();
+  assert_eq!(update.value,1);assert_eq!(update.anc,Some(Anc{mode:1,level:3}));
+  assert_eq!(script.borrow().reads,vec![([0x2b,0x2a],vec![1,2])]);assert!(script.borrow().writes.is_empty());
+  assert!(read_setting_with(&session,"unsupported").is_err());assert_eq!(script.borrow().reads.len(),1);
  }
  #[test]fn setting_changes_only_query_the_affected_field(){
   for(key,value,expected,mode,cmd,tags,write,before,after,data)in [

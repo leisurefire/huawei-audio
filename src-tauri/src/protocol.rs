@@ -30,12 +30,23 @@ pub fn frame(cmd: [u8; 2], fields: &[(u8, Vec<u8>)]) -> Vec<u8> {
 pub fn query(cmd: [u8; 2], tags: &[u8]) -> Vec<u8> {
     frame(cmd, &tags.iter().map(|t| (*t, vec![])).collect::<Vec<_>>())
 }
-pub fn parse(f: &[u8]) -> Result<([u8; 2], Fields), String> {
-    if f.len() < 8 || f[0] != 0x5a || f[3] != 0 {
+// OpenFreebuds uses 5A + BE length + 00; newer HuaweiPods captures use
+// 5A 00 + LE length. Below 256 bytes they are identical. Accept either
+// documented header without guessing when both reserved positions are set.
+pub fn payload_len(header: &[u8]) -> Result<usize, String> {
+    if header.len()<4 || header[0]!=0x5a || (header[1]!=0 && header[3]!=0) {
         return Err("协议帧头错误".into());
     }
-    let len = u16::from_be_bytes([f[1], f[2]]) as usize;
-    if !(3..=4096).contains(&len) || f.len() != len + 5 {
+    let len=if header[1]==0 {u16::from_le_bytes([header[2],header[3]])} else {u16::from_be_bytes([header[1],header[2]])} as usize;
+    if !(3..=4096).contains(&len){return Err("协议帧长度错误".into())}
+    Ok(len)
+}
+pub fn parse(f: &[u8]) -> Result<([u8; 2], Fields), String> {
+    if f.len() < 8 {
+        return Err("协议帧头错误".into());
+    }
+    let len = payload_len(f)?;
+    if f.len() != len + 5 {
         return Err("协议帧长度错误".into());
     }
     if crc(&f[..f.len() - 2]) != u16::from_be_bytes([f[f.len() - 2], f[f.len() - 1]]) {
@@ -91,5 +102,18 @@ mod tests {
     #[test]
     fn reject_duplicate() {
         assert!(parse(&frame([1, 8], &[(1, vec![]), (1, vec![])])).is_err())
+    }
+    #[test]
+    fn long_frames_accept_both_documented_headers_with_full_crc_validation() {
+        let fields=[(1,vec![42;200]),(2,vec![8;100])];
+        let legacy=frame([0x2b,0x4a],&fields);
+        assert_eq!(payload_len(&legacy).unwrap(),307);
+        assert_eq!(parse(&legacy).unwrap().1[&2],vec![8;100]);
+        let mut modern=legacy.clone();modern[1]=0;modern[2]=0x33;modern[3]=1;
+        let end=modern.len()-2;let sum=crc(&modern[..end]).to_be_bytes();modern[end..].copy_from_slice(&sum);
+        assert_eq!(parse(&modern).unwrap().1[&1],vec![42;200]);
+        modern[3]=2;assert!(parse(&modern).is_err());
+        assert!(payload_len(&[0x5a,1,0x33,1]).is_err());
+        assert!(payload_len(&[0x5a,0,0,32]).is_err());
     }
 }

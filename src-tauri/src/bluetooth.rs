@@ -2,9 +2,9 @@ use crate::protocol::{self, Fields};
 use serde::Serialize;
 use std::{
     mem::size_of,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{Duration, Instant},
 };
-use windows_sys::Win32::{Devices::Bluetooth::*, Foundation::{GetLastError,CloseHandle}, Networking::WinSock::*};
+use windows_sys::Win32::{Devices::Bluetooth::*, Foundation::{GetLastError,CloseHandle,ERROR_NO_MORE_ITEMS,ERROR_ACCESS_DENIED}, Networking::WinSock::*};
 #[derive(Clone, Serialize)]
 pub struct Device {
     pub id: String,
@@ -18,6 +18,7 @@ pub struct Reading {
     pub appearance:Option<crate::appearance::Identity>,
     pub firmware: String,
     pub battery: [Option<u8>; 4],
+    pub charging: Option<bool>,
     pub eq: Option<u8>,
     pub presets: Vec<u8>,
     pub sampled: u64,
@@ -27,7 +28,12 @@ pub fn devices() -> Result<Vec<Device>, String> {
     unsafe {
         let rp=BLUETOOTH_FIND_RADIO_PARAMS{dwSize:size_of::<BLUETOOTH_FIND_RADIO_PARAMS>() as u32};
         let mut radio=std::ptr::null_mut();let rh=BluetoothFindFirstRadio(&rp,&mut radio);
-        if rh.is_null(){return Err("Windows 未返回可用的蓝牙适配器，请检查蓝牙和访问权限".into())}
+        if rh.is_null(){
+            let code=GetLastError();
+            return Err(if code==ERROR_NO_MORE_ITEMS {
+                "Windows 暂未提供可用的蓝牙适配器。请确认系统蓝牙已开启，然后重新检测（259）".into()
+            }else{discovery_error("检测蓝牙适配器",code)});
+        }
         BluetoothFindRadioClose(rh);CloseHandle(radio);
         let p = BLUETOOTH_DEVICE_SEARCH_PARAMS {
             dwSize: size_of::<BLUETOOTH_DEVICE_SEARCH_PARAMS>() as u32,
@@ -43,10 +49,10 @@ pub fn devices() -> Result<Vec<Device>, String> {
         let h = BluetoothFindFirstDevice(&p, &mut d);
         if h.is_null() {
             let e = GetLastError();
-            return if e == 259 {
+            return if e == ERROR_NO_MORE_ITEMS {
                 Ok(vec![])
             } else {
-                Err(format!("Windows 蓝牙枚举失败 ({e})"))
+                Err(discovery_error("读取已配对设备",e))
             };
         }
         let mut out = vec![];
@@ -54,11 +60,7 @@ pub fn devices() -> Result<Vec<Device>, String> {
             let n = String::from_utf16_lossy(
                 &d.szName[..d.szName.iter().position(|x| *x == 0).unwrap_or(248)],
             );
-            let kind = match n.as_str() {
-                "HUAWEI FreeClip" => Some("freeclip"),
-                "HUAWEI FreeBuds Studio" => Some("studio"),
-                _ => None,
-            };
+            let kind = crate::catalog::by_name(&n).map(|p| p.kind.as_str());
             if let Some(k) = kind {
                 out.push(Device {
                     id: format!("{:012X}", d.Address.Anonymous.ullLong),
@@ -68,11 +70,24 @@ pub fn devices() -> Result<Vec<Device>, String> {
                 });
             }
             if BluetoothFindNextDevice(h, &mut d) == 0 {
+                // Capture before closing: a failed enumeration is not a complete snapshot.
+                let code=GetLastError();
+                if code!=ERROR_NO_MORE_ITEMS {
+                    BluetoothFindDeviceClose(h);
+                    return Err(discovery_error("继续读取已配对设备",code));
+                }
                 break;
             }
         }
         BluetoothFindDeviceClose(h);
         Ok(out)
+    }
+}
+fn discovery_error(stage:&str,code:u32)->String {
+    if code==ERROR_ACCESS_DENIED {
+        format!("Windows 拒绝访问蓝牙；请检查系统访问限制（{stage}，{code}）")
+    }else {
+        format!("Windows 蓝牙检测未完成，请重试（{stage}，{code}）")
     }
 }
 // An exclusive Windows file handle also covers CLI diagnostics and other builds.
@@ -82,7 +97,7 @@ fn control_lease(path:&std::path::Path)->Result<std::fs::File,String>{
  std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).share_mode(0).open(path)
  .map_err(|e|format!("耳机控制通道正在使用或不可访问；请等待当前读取/观察结束 ({e})"))
 }
-pub(crate) struct Session(SOCKET,Option<std::fs::File>,std::cell::Cell<bool>);
+pub(crate) struct Session(SOCKET,Option<std::fs::File>,std::cell::Cell<bool>,String,std::cell::RefCell<Option<String>>);
 impl Drop for Session {
     fn drop(&mut self) {
         unsafe {
@@ -97,10 +112,15 @@ fn err() -> String {
     format!("蓝牙通信失败 ({})", unsafe { WSAGetLastError() })
 }
 impl Session {
+    pub(crate) fn authorize_events(&self, model: &str) { *self.4.borrow_mut() = Some(model.into()); }
     pub(crate) fn open(id: &str) -> Result<Self, String> {
+        Self::open_profile(id,1,0)
+    }
+    pub(crate) fn open_profile(id: &str, port: u32, settle_ms: u64) -> Result<Self, String> {
         if crate::UI_PREVIEW.load(std::sync::atomic::Ordering::Relaxed){return Err("预览模式禁止真实耳机通信".into())}
+        if ![0,1,16].contains(&port)||settle_ms>2000{return Err("无效的设备通道配置".into())}
         let lease=control_lease(&std::env::temp_dir().join("earpan-control-channel.lock"))?;
-        crate::transport_trace::record("connecting","RFCOMM channel 1; nonblocking connect deadline 4s".into());
+        crate::transport_trace::record("connecting",format!("RFCOMM channel {port}; nonblocking connect deadline 4s"));
         unsafe {
             let addr = u64::from_str_radix(id, 16).map_err(|_| "无效设备标识")?;
             let mut data = std::mem::zeroed();
@@ -114,7 +134,7 @@ impl Session {
                 WSACleanup();
                 return Err(error);
             }
-            let this = Self(s,Some(lease),std::cell::Cell::new(true));
+            let this = Self(s,Some(lease),std::cell::Cell::new(true),id.into(),std::cell::RefCell::new(None));
             let mut nonblock = 1;
             if ioctlsocket(s, FIONBIO, &mut nonblock) != 0 {
                 return Err(err());
@@ -122,8 +142,8 @@ impl Session {
             let a = SOCKADDR_BTH {
                 addressFamily: 32,
                 btAddr: addr,
-                serviceClassId: windows_sys::core::GUID::from_u128(0),
-                port: 1,
+                serviceClassId: windows_sys::core::GUID::from_u128(if port==0{0x00001101_0000_1000_8000_00805f9b34fb}else{0}),
+                port,
             };
             if connect(
                 s,
@@ -163,7 +183,8 @@ impl Session {
             if ioctlsocket(s, FIONBIO, &mut nonblock) != 0 {
                 return Err(err());
             }
-            crate::transport_trace::record("connected","RFCOMM channel 1".into());Ok(this)
+            if settle_ms>0 { std::thread::sleep(Duration::from_millis(settle_ms)); }
+            crate::transport_trace::record("connected",format!("RFCOMM channel {port}"));Ok(this)
         }
     }
     pub(crate) fn send(&self, f: &[u8]) -> Result<(), String> {
@@ -246,11 +267,12 @@ impl Session {
     }
     pub(crate) fn next(&self,end:Instant)->Result<([u8;2],Fields),String>{
         if !self.2.get(){return Err("控制会话已失效，必须重新建立连接".into())}
-        let result=self.next_inner(end);if result.is_err(){self.2.set(false)}result
+        let result=self.next_inner(end);if result.is_err(){self.2.set(false)}
+        if let (Ok((cmd,fields)),Some(model))=(&result,self.4.borrow().as_ref()) { crate::events::capture(&self.3,model,*cmd,fields); }
+        result
     }
     fn next_inner(&self,end:Instant)->Result<([u8;2],Fields),String>{
-        let mut f=self.exact(4,end)?;let n=u16::from_be_bytes([f[1],f[2]]) as usize;
-        if f[0]!=0x5a||f[3]!=0||!(3..=4096).contains(&n){return Err("无效协议头".into())}
+        let mut f=self.exact(4,end)?;let n=protocol::payload_len(&f)?;
         f.extend(self.exact(n+1,end)?);protocol::parse(&f)
     }
     // A passive observation deadline is not a request/response failure. Only an
@@ -283,7 +305,7 @@ pub(crate) fn eligible(id: &str) -> Result<(), String> {
     {
         Ok(())
     } else {
-        Err("需要已连接的一代 FreeClip；Studio 协议尚未验证".into())
+        Err("此控制仅支持已连接且身份校验通过的一代 FreeClip".into())
     }
 }
 pub(crate) fn identity(s: &Session) -> Result<(String, String), String> {
@@ -295,23 +317,18 @@ fn identity_details(s:&Session)->Result<(String,String,Option<crate::appearance:
     if model != "BTFT0017" {
         return Err("型号未通过一代 FreeClip 校验".into());
     }
+    s.authorize_events(&model);
     Ok((model,text(&f,7),crate::appearance::decode(&f)))
 }
 pub fn read(id: &str) -> Result<Reading, String> {
+    if devices()?.iter().any(|d|d.id==id&&crate::catalog::by_kind(&d.kind).is_some_and(|p|p.extended())){return crate::supported::read(id)}
     if devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){return crate::studio::read(id)}
     eligible(id)?;
     let s = Session::open(id)?;
     let (model, firmware, appearance) = identity_details(&s)?;
     let b = s.read([1, 8], &[1, 2, 3])?;
-    let mut battery = [None; 4];
-    if let Some(v) = b.get(&1).filter(|v| v.len() == 1) {
-        battery[0] = (v[0] <= 100).then_some(v[0]);
-    }
-    if let Some(v) = b.get(&2).filter(|v| v.len() == 3) {
-        for i in 0..3 {
-            battery[i + 1] = (v[i] <= 100).then_some(v[i]);
-        }
-    }
+    let battery = crate::events::battery(&b, true);
+    let sampled = crate::events::now();
     let e = s
         .read([0x2b, 0x4a], &[1, 2, 3, 4, 5, 6, 7, 8])
         .unwrap_or_default();
@@ -319,12 +336,10 @@ pub fn read(id: &str) -> Result<Reading, String> {
         model, appearance,
         firmware,
         battery,
+        charging: crate::events::charging(&b),
         eq: e.get(&2).filter(|v| v.len() == 1).map(|v| v[0]),
         presets: e.get(&3).cloned().unwrap_or_default(),
-        sampled: SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_millis() as u64,
+        sampled,
     })
 }
 pub fn set_eq(id: &str, preset: u8) -> Result<Reading, String> {
@@ -361,9 +376,20 @@ mod event_tests {
   let client=TcpStream::connect(listener.local_addr().unwrap()).unwrap();
   let (peer,_)=listener.accept().unwrap();
   unsafe{let mut data=std::mem::zeroed();assert_eq!(WSAStartup(0x202,&mut data),0)}
-  (Session(client.into_raw_socket() as SOCKET,None,std::cell::Cell::new(true)),peer)
+  (Session(client.into_raw_socket() as SOCKET,None,std::cell::Cell::new(true),"transport-fixture".into(),std::cell::RefCell::new(None)),peer)
  }
  #[test]fn idle_observation_is_empty_not_failure(){let(s,_peer)=pair();assert!(s.next_event(Instant::now()+Duration::from_millis(60)).unwrap().is_none());}
+ #[test]fn interleaved_events_are_captured_only_after_identity_and_do_not_replace_reply(){
+  let(s,mut peer)=pair();let cursor=crate::events::since(None).cursor;
+  let event=protocol::frame([1,0x27],&[(1,vec![64]),(3,vec![1])]);
+  peer.write_all(&event).unwrap();s.next(Instant::now()+Duration::from_secs(1)).unwrap();
+  assert!(!crate::events::since(Some(cursor)).events.iter().any(|e|e.id=="transport-fixture"));
+  s.authorize_events("BTFT0017");peer.write_all(&event).unwrap();peer.write_all(&protocol::frame([0x2b,0x4a],&[(2,vec![9])])).unwrap();
+  assert_eq!(s.response([0x2b,0x4a]).unwrap()[&2],vec![9]);
+  let batch=crate::events::since(Some(cursor));let events:Vec<_>=batch.events.iter().filter(|e|e.id=="transport-fixture").collect();assert_eq!(events.len(),1);assert_eq!(events[0].charging,Some(true));assert_eq!(events[0].battery.unwrap()[0],Some(64));
+  let mut corrupt=event;let n=corrupt.len();corrupt[n-1]^=1;peer.write_all(&corrupt).unwrap();assert!(s.next(Instant::now()+Duration::from_secs(1)).is_err());
+  assert!(!crate::events::since(Some(batch.cursor)).events.iter().any(|e|e.id=="transport-fixture"));
+ }
  #[test]fn partial_frame_and_closed_channel_are_errors(){let(s,mut peer)=pair();peer.write_all(&[0x5a]).unwrap();assert!(s.next_event(Instant::now()+Duration::from_millis(60)).is_err());drop(peer);assert!(s.next_event(Instant::now()+Duration::from_millis(60)).is_err());}
  #[test]fn passive_event_keeps_crc_and_frame_validation(){let(s,mut peer)=pair();peer.write_all(&protocol::frame([0x2b,3],&[(8,vec![1])])).unwrap();let event=s.next_event(Instant::now()+Duration::from_secs(1)).unwrap().unwrap();assert_eq!(event.0,[0x2b,3]);assert_eq!(event.1[&8],vec![1]);}
  #[test]fn failed_session_cannot_send_or_receive_again(){let(s,mut peer)=pair();peer.write_all(&[0,0,0,0]).unwrap();assert!(s.next_event(Instant::now()+Duration::from_secs(1)).is_err());assert!(s.send(&[1,2]).unwrap_err().contains("失效"));assert!(s.response([1,7]).unwrap_err().contains("失效"));}

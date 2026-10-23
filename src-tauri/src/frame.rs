@@ -1,5 +1,17 @@
 //! Extended client frame; DWM still owns and draws the caption buttons.
-use windows_sys::Win32::{Foundation::*,Graphics::{Dwm::*,Gdi::*},UI::{Controls::MARGINS,HiDpi::*,Shell::*,WindowsAndMessaging::*}};
+use windows_sys::Win32::{Foundation::*,Graphics::{Dwm::*,Gdi::*},UI::{Controls::{MARGINS,STATE_SYSTEM_INVISIBLE,STATE_SYSTEM_OFFSCREEN,STATE_SYSTEM_UNAVAILABLE},HiDpi::*,Shell::*,WindowsAndMessaging::*}};
+// DWM can decline hit testing after maximizing an extended client frame even
+// though it still draws the system buttons. Their accessibility rectangles are
+// authoritative screen coordinates, including the maximized border/DPI offset.
+unsafe fn caption_button_at(hwnd:HWND,x:i32,y:i32)->Option<u32>{
+ let mut info:TITLEBARINFOEX=std::mem::zeroed();info.cbSize=std::mem::size_of::<TITLEBARINFOEX>()as u32;
+ SendMessageW(hwnd,WM_GETTITLEBARINFOEX,0,(&mut info as *mut TITLEBARINFOEX)as LPARAM);
+ for(index,hit)in [(2,HTMINBUTTON),(3,HTMAXBUTTON),(5,HTCLOSE)]{
+  let r=info.rgrect[index];
+  if info.rgstate[index]&(STATE_SYSTEM_INVISIBLE|STATE_SYSTEM_OFFSCREEN|STATE_SYSTEM_UNAVAILABLE)==0&&x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom{return Some(hit)}
+ }
+ None
+}
 unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:WPARAM,l:LPARAM,_id:usize,_data:usize)->LRESULT{
  if msg==WM_NCCALCSIZE&&w!=0{
   let p=&mut *(l as *mut NCCALCSIZE_PARAMS);
@@ -9,6 +21,8 @@ unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:WPARAM,l:LPARAM,_id:usize,_da
  let mut result=0;
  if DwmDefWindowProc(hwnd,msg,w,l,&mut result)!=0{return result}
  if msg==WM_NCHITTEST{
+  let screen_x=(l as u16 as i16)as i32;let screen_y=((l>>16)as u16 as i16)as i32;
+  if let Some(hit)=caption_button_at(hwnd,screen_x,screen_y){return hit as _}
   let mut r=RECT::default();GetWindowRect(hwnd,&mut r);let x=(l as u16 as i16)as i32-r.left;let y=((l>>16)as u16 as i16)as i32-r.top;
   let dpi=GetDpiForWindow(hwnd);let border=GetSystemMetricsForDpi(SM_CXSIZEFRAME,dpi)+GetSystemMetricsForDpi(SM_CXPADDEDBORDER,dpi);let width=r.right-r.left;let height=r.bottom-r.top;
   if IsZoomed(hwnd)==0{let left=x<border;let right=x>=width-border;let top=y<border;let bottom=y>=height-border;let hit=match(left,right,top,bottom){(true,_,true,_)=>HTTOPLEFT,(_,true,true,_)=>HTTOPRIGHT,(true,_,_,true)=>HTBOTTOMLEFT,(_,true,_,true)=>HTBOTTOMRIGHT,(true,_,_,_)=>HTLEFT,(_,true,_,_)=>HTRIGHT,(_,_,true,_)=>HTTOP,(_,_,_,true)=>HTBOTTOM,_=>HTCLIENT};if hit!=HTCLIENT{return hit as _}}

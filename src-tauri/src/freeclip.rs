@@ -25,16 +25,23 @@ fn specs()->Vec<Spec>{
  ("low_latency",[0x2b,0x6c],[0x2b,0x6c],2,1,&[2][..],true),
  ("quality",[0x2b,0xa3],[0x2b,0xa2],2,1,&[1][..],true),
  ] {out.push(Spec{key,read,write,tag,write_tag,tags,boolean})}
- for (prefix,read,write) in [("double",[1,0x20],[1,0x1f]),("triple",[1,0x26],[1,0x25]),("long",[0x2b,0x17],[0x2b,0x16]),("swipe",[0x2b,0x1f],[0x2b,0x1e])] {
-  for (side,tag) in [("left",1),("right",2)] {let key=match (prefix,side){("double","left")=>"double_left",("double",_)=>"double_right",("triple","left")=>"triple_left",("triple",_)=>"triple_right",("long","left")=>"long_left",("long",_)=>"long_right",("swipe","left")=>"swipe_left",_=>"swipe_right"};out.push(Spec{key,read,write,tag,write_tag:tag,tags:&[1,2,3,4],boolean:false});}
- } out
+ for (prefix,read,write) in [("double",[1,0x20],[1,0x1f]),("triple",[1,0x26],[1,0x25]),("long",[0x2b,0x17],[0x2b,0x16])] {
+  for (side,tag) in [("left",1),("right",2)] {let key=match (prefix,side){("double","left")=>"double_left",("double",_)=>"double_right",("triple","left")=>"triple_left",("triple",_)=>"triple_right",("long","left")=>"long_left",_=>"long_right"};out.push(Spec{key,read,write,tag,write_tag:tag,tags:&[1,2,3,4],boolean:false});}
+ }
+ out.push(Spec{key:"swipe",read:[0x2b,0x1f],write:[0x2b,0x1e],tag:1,write_tag:1,tags:&[1,2],boolean:false});
+ out
 }
 fn byte(f:&Fields,t:u8)->Option<u8>{f.get(&t).filter(|v|v.len()==1).map(|v|v[0])}
 fn decode(s:&Spec,raw:Fields)->Setting {
+ if s.key=="swipe" {
+  let left=byte(&raw,1);let right=byte(&raw,2);
+  let valid=left==right&&left.is_some_and(|v|[0,255].contains(&v));
+  return Setting{key:s.key.into(),value:if valid{left}else{None},options:if valid{vec![0,255]}else{vec![]},raw,error:if valid{None}else{Some("左右滑动状态缺失、不一致或未知；不开放统一写入".into())}};
+ }
  let value=byte(&raw,s.tag);
  let mut options=if s.boolean && value.is_some_and(|v|v<=1){vec![0,1]}else if !s.boolean {raw.get(&3).cloned().unwrap_or_default()}else{vec![]};
- // Model-specific long-tap semantics and independent swipe writes are unverified.
- if s.key.starts_with("long")||s.key.starts_with("swipe"){options.clear()}
+ // First-generation long-tap semantics remain unverified.
+ if s.key.starts_with("long"){options.clear()}
  if s.key.starts_with("double")||s.key.starts_with("triple"){options.retain(|v|[0,1,2,7,255].contains(v))}
  options.sort_unstable();options.dedup();
  // A known restorable starting value is required before allowing a change.
@@ -70,7 +77,8 @@ pub fn set(id:&str,key:&str,value:u8)->Result<Setting,String>{
 fn plan_setting(spec:&Spec,before:&Setting,value:u8)->Result<Option<Vec<u8>>,String>{
  if before.error.is_some()||!before.value.is_some_and(|v|before.options.contains(&v))||!before.options.contains(&value){return Err("该选项或原值尚未确认可写，本次未发送写入".into())}
  if before.value==Some(value){return Ok(None)}
- Ok(Some(protocol::frame(spec.write,&[(spec.write_tag,vec![value])])))
+ let fields=if spec.key=="swipe"{vec![(1,vec![value]),(2,vec![value])]}else{vec![(spec.write_tag,vec![value])]};
+ Ok(Some(protocol::frame(spec.write,&fields)))
 }
 // Never replay a write or read back on its possibly damaged socket. A send failure
 // can mean partial delivery; neither ACK nor a local cache proves the new state.
@@ -136,6 +144,30 @@ pub(crate) fn plan_peer(peer:&Peer,action:&str)->Result<Option<Vec<u8>>,String>{
  Ok(Some(protocol::frame(cmd,&[(tag,mac)])))
 }
 #[cfg(test)]mod tests{use super::*;
+ #[test]fn unified_swipe_requires_two_matching_known_sides_and_writes_both(){
+  let s=specs().into_iter().find(|s|s.key=="swipe").unwrap();
+  for original in [0,255]{
+   let before=decode(&s,[(1,vec![original]),(2,vec![original])].into());
+   assert_eq!(before.options,vec![0,255]);assert!(plan_setting(&s,&before,original).unwrap().is_none());
+   let target=if original==0{255}else{0};
+   let frame=plan_setting(&s,&before,target).unwrap().unwrap();
+   assert_eq!(protocol::parse(&frame).unwrap(),([0x2b,0x1e],[(1,vec![target]),(2,vec![target])].into()));
+   assert!(plan_setting(&s,&before,1).is_err());
+  }
+  for raw in [Fields::new(),[(1,vec![0])].into(),[(1,vec![0]),(2,vec![255])].into(),[(1,vec![7]),(2,vec![7])].into(),[(1,vec![0,0]),(2,vec![0])].into()] {
+   let before=decode(&s,raw);assert!(before.options.is_empty());assert!(plan_setting(&s,&before,255).is_err());
+  }
+  assert!(!specs().iter().any(|s|s.key=="swipe_left"||s.key=="swipe_right"));
+ }
+ #[test]fn unified_swipe_partial_readback_never_succeeds_or_retries(){
+  use std::cell::Cell;let s=specs().into_iter().find(|s|s.key=="swipe").unwrap();
+  for right in [Some(0),None,Some(7)]{
+   let writes=Cell::new(0);let mut raw:Fields=[(1,vec![255])].into();if let Some(v)=right{raw.insert(2,vec![v]);}
+   let result=confirm_once(||{writes.set(writes.get()+1);Ok(())},||Ok(decode(&s,raw)),|after|after.value==Some(255));
+   assert!(result.is_err());assert_eq!(writes.get(),1);
+  }
+  let result=confirm_once(||Ok(()),||Ok(decode(&s,[(1,vec![255]),(2,vec![255])].into())),|after|after.value==Some(255));assert_eq!(result.unwrap().value,Some(255));
+ }
  #[test]fn studio_sparse_slots_keep_observed_devices_without_claiming_completeness(){
   let mut rows=PeerRows::default();assert!(PeerRows::default().finish().is_err());
   for index in [4,6,5,3,2,0]{let f:Fields=[(2,vec![7]),(3,vec![index]),(4,vec![0,1,2,3,4,index]),(5,vec![if index==4||index==6{1}else{0}])].into();assert!(!rows.push(f).unwrap())}
@@ -144,10 +176,10 @@ pub(crate) fn plan_peer(peer:&Peer,action:&str)->Result<Option<Vec<u8>>,String>{
  }
  #[test]fn unknown_boolean_preserved(){let s=specs().remove(0);let r=decode(&s,[(1,vec![7])].into());assert_eq!(r.value,Some(7));assert!(r.options.is_empty())}
  #[test]fn malformed_cannot_write(){let s=specs().remove(0);assert!(decode(&s,[(1,vec![1,0])].into()).value.is_none())}
- #[test]fn model_uncertain_gestures_are_readonly(){for key in ["long_left","swipe_left"]{let s=specs().into_iter().find(|s|s.key==key).unwrap();let r=decode(&s,[(1,vec![10]),(3,vec![0,1,10,18,255])].into());assert_eq!(r.value,Some(10));assert!(r.options.is_empty());assert!(plan_setting(&s,&r,1).is_err());}}
+ #[test]fn model_uncertain_gestures_are_readonly(){for key in ["long_left","long_right"]{let s=specs().into_iter().find(|s|s.key==key).unwrap();let r=decode(&s,[(s.tag,vec![10]),(3,vec![0,1,10,18,255])].into());assert_eq!(r.value,Some(10));assert!(r.options.is_empty());assert!(plan_setting(&s,&r,1).is_err());}}
  #[test]fn advertised_known_actions_and_exact_wire(){for(key,cmd,tag)in [("double_left",[1,0x1f],1),("double_right",[1,0x1f],2),("triple_left",[1,0x25],1),("triple_right",[1,0x25],2)]{let s=specs().into_iter().find(|s|s.key==key).unwrap();let r=decode(&s,[(tag,vec![1]),(3,vec![0,1,2,5,7,18,255,2])].into());assert_eq!(r.options,vec![0,1,2,7,255]);assert_eq!(protocol::parse(&plan_setting(&s,&r,2).unwrap().unwrap()).unwrap(),(cmd,[(tag,vec![2])].into()));assert!(plan_setting(&s,&r,5).is_err());assert!(plan_setting(&s,&r,1).unwrap().is_none());}}
  #[test]fn unknown_original_cannot_be_overwritten(){let s=specs().into_iter().find(|s|s.key=="triple_left").unwrap();let r=decode(&s,[(1,vec![5]),(3,vec![1,2,5])].into());assert_eq!(r.value,Some(5));assert!(plan_setting(&s,&r,2).is_err());}
- #[test]fn identity_failure_stops_all_following_queries(){let mut calls=0;let(settings,stopped)=probe_settings(|_|{calls+=1;Err(ProbeError::Channel("0107 timeout".into()))});assert_eq!(calls,1);assert!(stopped.is_some());assert_eq!(settings.len(),12);assert!(settings.iter().all(|s|s.value.is_none()&&s.options.is_empty()));}
+ #[test]fn identity_failure_stops_all_following_queries(){let mut calls=0;let(settings,stopped)=probe_settings(|_|{calls+=1;Err(ProbeError::Channel("0107 timeout".into()))});assert_eq!(calls,1);assert!(stopped.is_some());assert_eq!(settings.len(),11);assert!(settings.iter().all(|s|s.value.is_none()&&s.options.is_empty()));}
  #[test]fn isolated_feature_error_does_not_poison_next_session(){let mut calls=0;let(settings,stopped)=probe_settings(|s|{calls+=1;if calls==1{Err(ProbeError::Query("feature timeout".into()))}else{Ok([(s.tag,vec![1]),(3,vec![1,2])].into())}});assert_eq!(calls,8);assert!(stopped.is_none());assert!(settings[0].error.is_some());assert_eq!(settings[1].value,Some(1));}
  #[test]fn write_once_and_readback_are_required(){use std::cell::Cell;let writes=Cell::new(0);let result=confirm_once(||{writes.set(writes.get()+1);Ok(())},||Ok(2),|v|*v==2);assert_eq!(result.unwrap(),2);assert_eq!(writes.get(),1);assert!(confirm_once(||Ok(()),||Ok(1),|v|*v==2).unwrap_err().contains("不一致"));assert!(confirm_once::<u8>(||Ok(()),||Err("timeout".into()),|_|true).unwrap_err().contains("可能已生效"));}
  #[test]fn partial_write_failure_never_retries_or_reads(){let e=confirm_once::<u8>(||Err("partial send".into()),||panic!("must not read after partial send"),|_|true).unwrap_err();assert!(e.contains("结果未知"));}
