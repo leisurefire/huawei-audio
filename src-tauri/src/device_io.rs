@@ -154,6 +154,15 @@ impl Gate {
         self.checkpoint()?;
         result
     }
+    fn fresh<T: Clone + Send + Sync + 'static>(
+        &self, key: String, operation: impl FnOnce() -> Result<T, String>,
+    ) -> Result<T, String> {
+        let _guard = self.enter(false)?;
+        // Recovery must observe a transition, not replay a cached pre-transition
+        // list (or error). Evict only this query after taking the queue slot.
+        self.state.lock().unwrap_or_else(|e| e.into_inner()).cache.remove(&key);
+        self.sample(key, operation)
+    }
 }
 impl Drop for Guard<'_> {
     fn drop(&mut self) {
@@ -181,6 +190,14 @@ pub fn read<T: Clone + Send + Sync + 'static>(
 ) -> Result<T, String> {
     GATE.read(key, operation)
 }
+pub fn fresh_peer_read<T: Clone + Send + Sync + 'static>(
+    key: String, operation: impl FnOnce() -> Result<T, String>,
+) -> Result<T, String> {
+    if !key.starts_with("refresh_studio_connections:") && !key.starts_with("refresh_freeclip_connections:") {
+        return Err("仅允许设备连接列表执行新鲜回读".into());
+    }
+    GATE.fresh(key, operation)
+}
 // Called inside an already serialized background transaction. Foreground
 // verification and explicit CLI diagnostics always use a fresh hardware read.
 pub fn battery(
@@ -200,6 +217,19 @@ pub fn checkpoint() -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn peer_recovery_reads_fresh_without_evicting_battery_or_other_devices() {
+        let gate=Gate::default();
+        assert_eq!(gate.read("battery:a".into(),||Ok(80u8)),Ok(80));
+        assert_eq!(gate.read("refresh_studio_connections:b".into(),||Ok(7u8)),Ok(7));
+        assert!(gate.read::<u8>("refresh_studio_connections:a".into(),||Err("temporary".into())).is_err());
+        assert_eq!(gate.fresh("refresh_studio_connections:a".into(),||Ok(1u8)),Ok(1));
+        assert_eq!(gate.fresh("refresh_studio_connections:a".into(),||Ok(9u8)),Ok(9));
+        assert_eq!(gate.read::<u8>("refresh_studio_connections:a".into(),||panic!("reuse refreshed list")),Ok(9));
+        assert_eq!(gate.read::<u8>("battery:a".into(),||panic!("preserve battery cooldown")),Ok(80));
+        assert_eq!(gate.read::<u8>("refresh_studio_connections:b".into(),||panic!("preserve other device")),Ok(7));
+        assert!(fresh_peer_read::<u8>("battery:a".into(),||panic!("not permitted")).is_err());
+    }
     use std::{
         sync::{
             atomic::{AtomicUsize, Ordering},

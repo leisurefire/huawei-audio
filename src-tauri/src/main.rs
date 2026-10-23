@@ -25,9 +25,9 @@ mod events;
 #[tauri::command]
 fn device_events(after:Option<u64>)->events::Batch{events::since(after)}
 #[tauri::command]
-async fn refresh_freeclip_connections(app:tauri::AppHandle,id:String)->Result<Vec<freeclip::Peer>,String>{
+async fn refresh_freeclip_connections(app:tauri::AppHandle,id:String,fresh:Option<bool>)->Result<Vec<freeclip::Peer>,String>{
  let target=id.clone();
- let result=tauri::async_runtime::spawn_blocking(move||device_io::read(format!("refresh_freeclip_connections:{id}"),||{let _operation=control::Operation::acquire()?;freeclip::peers(&id)})).await.map_err(|e|e.to_string())?;
+ let result=tauri::async_runtime::spawn_blocking(move||{let read=if fresh.unwrap_or(false){device_io::fresh_peer_read}else{device_io::read};read(format!("refresh_freeclip_connections:{id}"),||{let _operation=control::Operation::acquire()?;freeclip::peers(&id)})}).await.map_err(|e|e.to_string())?;
  if let Ok(peers)=&result{let _=app.emit("peer_snapshot",serde_json::json!({"id":target,"sampled":events::now(),"connections":{"peers":peers,"peers_error":null}}));}
  result
 }
@@ -184,9 +184,9 @@ async fn read_studio_setting(id:String,key:String)->Result<studio::SettingUpdate
 #[tauri::command]
 async fn manage_studio_peer(id:String,address:String,action:String)->Result<freeclip::PeerListing,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;studio::manage_peer(&id,&address,&action)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
-async fn refresh_studio_connections(app:tauri::AppHandle,id:String)->Result<studio::Connections,String>{
+async fn refresh_studio_connections(app:tauri::AppHandle,id:String,fresh:Option<bool>)->Result<studio::Connections,String>{
  let target=id.clone();
- let result=tauri::async_runtime::spawn_blocking(move||device_io::read(format!("refresh_studio_connections:{id}"),||{let _operation=control::Operation::acquire()?;studio::connections(&id)})).await.map_err(|e|e.to_string())?;
+ let result=tauri::async_runtime::spawn_blocking(move||{let read=if fresh.unwrap_or(false){device_io::fresh_peer_read}else{device_io::read};read(format!("refresh_studio_connections:{id}"),||{let _operation=control::Operation::acquire()?;studio::connections(&id)})}).await.map_err(|e|e.to_string())?;
  if let Ok(connections)=&result{let _=app.emit("peer_snapshot",serde_json::json!({"id":target,"sampled":events::now(),"connections":connections}));}
  result
 }
