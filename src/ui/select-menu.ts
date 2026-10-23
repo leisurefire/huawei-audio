@@ -32,6 +32,7 @@ export function enhanceSelects(root:ParentNode=document):void {
   let search='',lastKey=0;
   const sync=()=>{
    value.textContent=select.selectedOptions[0]?.textContent??'';
+   wrap.title=value.textContent;
    wrap.classList.toggle('is-disabled',select.disabled);
    // Refreshed options must not leave actionable stale menu items behind.
    if(opened&&(select.disabled||signature!==optionSignature(select)))closeMenu();
@@ -68,9 +69,16 @@ export function enhanceSelects(root:ParentNode=document):void {
    const place=()=>{
     if(!menu)return;
     const rect=wrap.getBoundingClientRect();
-    const width=Math.min(Math.max(rect.width,Math.min(280,Math.max(...Array.from(select.options,o=>o.text.length*14+48),144))),innerWidth-24);
-    menu.style.width=`${width}px`;menu.style.maxHeight=`${Math.min(320,innerHeight-24)}px`;
-    const height=menu.offsetHeight,above=rect.bottom+height+6>innerHeight;
+    // Measure the rendered text, then fit the menu to the space on one side.
+    // A long list must scroll instead of covering its own trigger.
+    const limit=Math.max(0,innerWidth-24);
+    menu.style.minWidth=`${Math.min(Math.max(rect.width,160),limit)}px`;
+    menu.style.maxWidth=`${Math.min(Math.max(rect.width,320),limit)}px`;
+    menu.style.width='max-content';menu.style.maxHeight='320px';
+    const below=Math.max(0,innerHeight-rect.bottom-18),aboveSpace=Math.max(0,rect.top-18);
+    const above=menu.offsetHeight>below&&aboveSpace>below;
+    menu.style.maxHeight=`${Math.min(320,above?aboveSpace:below)}px`;
+    const width=menu.offsetWidth,height=menu.offsetHeight;
     menu.dataset.side=above?'above':'below';
     menu.style.left=`${Math.max(12,Math.min(rect.right-width,innerWidth-width-12))}px`;
     menu.style.top=`${Math.max(12,Math.min(above?rect.top-height-6:rect.bottom+6,innerHeight-height-12))}px`;

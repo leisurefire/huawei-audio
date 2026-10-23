@@ -8,7 +8,6 @@ button:active:not(:disabled):not(.nav):not([data-device]):not([data-studio-mode]
 .noise-modes>button:active:not(:disabled) .noise-disc,.eq-options button:active:not(:disabled) .ui-icon{transform:scale(.92)}
 .peer-switch .switch-knob,input[type=checkbox]::before{transition:transform var(--motion-state) var(--motion-ease)}
 .select-control::after{transition:transform var(--motion-state) var(--motion-ease)}
-.select-control:has([aria-expanded=true])::after{transform:translateY(-5px) rotate(180deg)}
 .select-menu,.select-menu-exit{transform-origin:top right}
 :is(.select-menu,.select-menu-exit)[data-side=above]{transform-origin:bottom right}
 .select-menu-exit{pointer-events:none}
