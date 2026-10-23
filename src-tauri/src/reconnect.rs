@@ -46,7 +46,7 @@ pub fn availability()->Result<Vec<serde_json::Value>,String>{
  }
 }
 pub fn connect(id:&str)->Result<(),String>{
-    let _guard=crate::IO.try_lock().map_err(|_|"设备正在更新，请稍后连接")?;
+    let _guard=crate::device_io::foreground(&id)?;
     let _operation=crate::control::Operation::acquire()?;
     let devices=crate::bluetooth::devices()?;
     let target=devices.iter().find(|d|d.id==id).ok_or("设备已不在配对列表，请先在 Windows 蓝牙设置中配对")?;

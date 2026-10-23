@@ -3,7 +3,7 @@ use crate::{bluetooth::{self,Reading,Session},protocol::{self,Fields}};
 use serde::Serialize;
 use std::time::{Duration,Instant,SystemTime,UNIX_EPOCH};
 #[derive(Clone,Debug,Serialize,PartialEq)]pub struct Anc{pub mode:u8,pub level:u8}
-#[derive(Serialize)]pub struct Snapshot{pub reading:Reading,pub anc:Option<Anc>,pub anc_sampled:u64,pub auto_pause:Option<u8>,pub dual_enabled:Option<u8>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>,pub gestures:Vec<crate::freeclip::Setting>,pub errors:Vec<String>}
+#[derive(Clone,Serialize)]pub struct Snapshot{pub reading:Reading,pub anc:Option<Anc>,pub anc_sampled:u64,pub auto_pause:Option<u8>,pub dual_enabled:Option<u8>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>,pub gestures:Vec<crate::freeclip::Setting>,pub errors:Vec<String>}
 fn byte(f:&Fields,t:u8)->Option<u8>{f.get(&t).filter(|v|v.len()==1).map(|v|v[0])}
 fn text(f:&Fields,t:u8)->String{f.get(&t).map(|v|String::from_utf8_lossy(v).trim_end_matches('\0').to_string()).unwrap_or_default()}
 fn session(id:&str)->Result<(Session,String,String,Option<crate::appearance::Identity>),String>{
@@ -13,7 +13,7 @@ fn session(id:&str)->Result<(Session,String,String,Option<crate::appearance::Ide
 }
 pub fn decode_anc(f:&Fields)->Option<Anc>{f.get(&1).filter(|v|v.len()==2).map(|v|Anc{level:v[0],mode:v[1]})}
 fn battery(f:&Fields)->[Option<u8>;4]{[byte(f,1).filter(|v|*v<=100),None,None,None]}
-pub fn read(id:&str)->Result<Reading,String>{let(s,model,firmware,appearance)=session(id)?;let raw=s.read([1,8],&[1,2,3])?;Ok(Reading{model,firmware,appearance,battery:battery(&raw),charging:crate::events::charging(&raw),eq:None,presets:vec![],sampled:SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64})}
+pub fn read(id:&str)->Result<Reading,String>{crate::device_io::battery(id,||{let(s,model,firmware,appearance)=session(id)?;let raw=s.read([1,8],&[1,2,3])?;Ok(Reading{model,firmware,appearance,battery:battery(&raw),charging:crate::events::charging(&raw),eq:None,presets:vec![],sampled:SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64})})}
 pub fn probe(id:&str)->Result<Snapshot,String>{
  let mut reading=read(id)?;let mut errors=vec![];
  let(s,_,_,_)=session(id)?;let anc=match s.read([0x2b,0x2a],&[1,2]){Ok(f)=>{let a=decode_anc(&f);if a.is_none(){errors.push("声音模式响应格式未知".into())}a},Err(e)=>{errors.push(format!("声音模式读取失败：{e}"));None}};drop(s);
@@ -27,16 +27,14 @@ pub fn probe(id:&str)->Result<Snapshot,String>{
  // come from its model-specific upstream profile, never from FreeClip options.
  reading.presets=if reading.eq.is_some_and(|v|[1,2,3].contains(&v)){vec![1,2,3]}else{vec![]};
  let dual_enabled=query([0x2b,0x2f],&[1],"双设备开关")?.as_ref().and_then(|f|byte(f,1));
- let mut gestures=vec![];
- for (key,cmd) in [("double_tap",[1,0x20]),("long_tap",[0x2b,0x17])] {
-  let raw=query(cmd,&[1,2,3,4],"手势")?.unwrap_or_default();
-  gestures.push(crate::freeclip::Setting{key:key.into(),value:byte(&raw,1),options:vec![],raw,error:Some("只读：Studio 触控字段与动作语义待人工验收".into())});
- }
+ // These gestures have no verified writable UI. Keep optional exploration in
+ // the explicit diagnostic command instead of every automatic refresh.
+ let gestures=vec![];
  let(peers,peers_error,peers_complete,peers_notice)=match peer_listing(id){Ok(p)=>(p.peers,None,p.complete,p.notice),Err(e)=>(vec![],Some(e),false,None)};
  Ok(Snapshot{reading,anc,anc_sampled,auto_pause,dual_enabled,peers,peers_error,peers_complete,peers_notice,gestures,errors})
 }
 pub fn peer_listing(id:&str)->Result<crate::freeclip::PeerListing,String>{let(s,_,_,_)=session(id)?;crate::freeclip::peer_listing_from_session(s)}
-#[derive(Serialize)]pub struct Connections{pub dual_enabled:Option<u8>,pub dual_error:Option<String>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>}
+#[derive(Clone,Serialize)]pub struct Connections{pub dual_enabled:Option<u8>,pub dual_error:Option<String>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>}
 pub fn connections(id:&str)->Result<Connections,String>{
  let(s,_,_,_)=session(id)?;
  let(dual_enabled,dual_error)=match s.read([0x2b,0x2f],&[1]){Ok(f)=>match byte(&f,1).filter(|v|*v<=1){Some(v)=>(Some(v),None),None=>(None,Some("双设备开关状态未知".into()))},Err(e)=>(None,Some(e))};drop(s);

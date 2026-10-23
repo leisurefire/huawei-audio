@@ -15,11 +15,11 @@ mod catalog;
 mod supported;
 #[tauri::command]
 async fn probe_supported(id:String)->Result<supported::Snapshot,String>{
- tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;supported::probe(&id)}).await.map_err(|e|e.to_string())?
+ tauri::async_runtime::spawn_blocking(move||device_io::read(format!("probe_supported:{id}"),||{let _operation=control::Operation::acquire()?;supported::probe(&id)})).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
 async fn set_supported(id:String,key:String,value:u8,expected:u8,expected_mode:Option<u8>)->Result<supported::Update,String>{
- tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;supported::set(&id,&key,value,expected,expected_mode)}).await.map_err(|e|e.to_string())?
+ tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;supported::set(&id,&key,value,expected,expected_mode)}).await.map_err(|e|e.to_string())?
 }
 mod events;
 #[tauri::command]
@@ -27,7 +27,7 @@ fn device_events(after:Option<u64>)->events::Batch{events::since(after)}
 #[tauri::command]
 async fn refresh_freeclip_connections(app:tauri::AppHandle,id:String)->Result<Vec<freeclip::Peer>,String>{
  let target=id.clone();
- let result=tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;freeclip::peers(&id)}).await.map_err(|e|e.to_string())?;
+ let result=tauri::async_runtime::spawn_blocking(move||device_io::read(format!("refresh_freeclip_connections:{id}"),||{let _operation=control::Operation::acquire()?;freeclip::peers(&id)})).await.map_err(|e|e.to_string())?;
  if let Ok(peers)=&result{let _=app.emit("peer_snapshot",serde_json::json!({"id":target,"sampled":events::now(),"connections":{"peers":peers,"peers_error":null}}));}
  result
 }
@@ -36,6 +36,7 @@ mod artwork;
 #[tauri::command]
 async fn lookup_color(kind:String,identity:appearance::Identity)->Result<String,String>{tauri::async_runtime::spawn_blocking(move||appearance::lookup(&kind,&identity)).await.map_err(|e|e.to_string())?}
 mod control;
+mod device_io;
 mod transport_trace;
 mod freeclip;
 mod studio;
@@ -44,26 +45,25 @@ mod frame;
 mod notifications;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
-    Mutex,
 };
 use tauri::{
     menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
     Emitter, Manager,
 };
-static IO: Mutex<()> = Mutex::new(());
+
 static EXIT: AtomicBool = AtomicBool::new(false);
 pub static UI_PREVIEW:AtomicBool=AtomicBool::new(false);
 #[tauri::command]
 fn preview_mode()->bool{UI_PREVIEW.load(Ordering::Relaxed)}
 #[tauri::command]
-async fn observe_events(id:String)->Result<Vec<freeclip::Observed>,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;if bluetooth::devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){studio::observe(&id)}else{freeclip::observe(&id)}}).await.map_err(|e|e.to_string())?}
+async fn observe_events(id:String)->Result<Vec<freeclip::Observed>,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;if bluetooth::devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){studio::observe(&id)}else{freeclip::observe(&id)}}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
-async fn probe_features(id:String)->Result<freeclip::Features,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;freeclip::probe(&id)}).await.map_err(|e|e.to_string())?}
+async fn probe_features(id:String)->Result<freeclip::Features,String>{tauri::async_runtime::spawn_blocking(move||device_io::read(format!("probe_features:{id}"),||{let _operation=control::Operation::acquire()?;freeclip::probe(&id)})).await.map_err(|e|e.to_string())?}
 #[tauri::command]
-async fn set_feature(id:String,key:String,value:u8)->Result<freeclip::Setting,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;freeclip::set(&id,&key,value)}).await.map_err(|e|e.to_string())?}
+async fn set_feature(id:String,key:String,value:u8)->Result<freeclip::Setting,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;freeclip::set(&id,&key,value)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
-async fn manage_peer(id:String,address:String,action:String)->Result<Vec<freeclip::Peer>,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;freeclip::manage_peer(&id,&address,&action)}).await.map_err(|e|e.to_string())?}
+async fn manage_peer(id:String,address:String,action:String)->Result<Vec<freeclip::Peer>,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;freeclip::manage_peer(&id,&address,&action)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
 fn set_native_theme(window: tauri::WebviewWindow) -> Result<bool, String> {
     let theme = "system";
@@ -104,14 +104,13 @@ fn list_devices() -> Result<Vec<bluetooth::Device>, String> {
 #[tauri::command]
 async fn read_device(app: tauri::AppHandle, id: String) -> Result<bluetooth::Reading, String> {
     let target = id.clone();
-    let result = tauri::async_runtime::spawn_blocking(move || {
-        let _guard = IO.try_lock().map_err(|_| "另一个设备操作正在进行")?;
+    let result = tauri::async_runtime::spawn_blocking(move || device_io::read(format!("reading:{id}"),|| {
         let _operation=control::Operation::acquire()?;
         bluetooth::read(&id)
-    })
+    }))
     .await
     .map_err(|e| e.to_string())?;
-    let _ = app.emit("reading", serde_json::json!({"id":target,"result":result}));
+    if result.is_ok(){let _ = app.emit("reading", serde_json::json!({"id":target,"result":result}));}
     result
 }
 #[tauri::command]
@@ -122,7 +121,7 @@ async fn set_eq(
 ) -> Result<bluetooth::Reading, String> {
     let target = id.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
-        let _guard = IO.try_lock().map_err(|_| "另一个设备操作正在进行")?;
+        let _guard=device_io::foreground(&id)?;
         let _operation=control::Operation::acquire()?;
         bluetooth::set_eq(&id, preset)
     })
@@ -153,6 +152,10 @@ fn quit(app: tauri::AppHandle) {
     app.exit(0)
 }
 #[tauri::command]
+async fn connection_battery(id:String)->Result<bluetooth::Reading,String>{
+ tauri::async_runtime::spawn_blocking(move||device_io::read(format!("battery:{id}"),||{let _operation=control::Operation::acquire()?;bluetooth::battery_only(&id)})).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
 fn notify(app:tauri::AppHandle,notice:notifications::Notice)->Result<String,String>{notifications::send(&app,notice)}
 #[tauri::command]
 fn prepare_notification(notice:notifications::Notice)->Result<notifications::Prepared,String>{notifications::prepare(&notice,"file:///preview-product.png")}
@@ -173,17 +176,17 @@ fn show(app: &tauri::AppHandle, label: &str) {
     }
 }
 #[tauri::command]
-async fn probe_studio(id:String)->Result<studio::Snapshot,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::probe(&id)}).await.map_err(|e|e.to_string())?}
+async fn probe_studio(id:String)->Result<studio::Snapshot,String>{tauri::async_runtime::spawn_blocking(move||device_io::read(format!("probe_studio:{id}"),||{let _operation=control::Operation::acquire()?;studio::probe(&id)})).await.map_err(|e|e.to_string())?}
 #[tauri::command]
-async fn set_studio(id:String,key:String,value:u8,expected:u8,expected_mode:u8)->Result<studio::SettingUpdate,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::set(&id,&key,value,expected,expected_mode)}).await.map_err(|e|e.to_string())?}
+async fn set_studio(id:String,key:String,value:u8,expected:u8,expected_mode:u8)->Result<studio::SettingUpdate,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;studio::set(&id,&key,value,expected,expected_mode)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
-async fn read_studio_setting(id:String,key:String)->Result<studio::SettingUpdate,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::read_setting(&id,&key)}).await.map_err(|e|e.to_string())?}
+async fn read_studio_setting(id:String,key:String)->Result<studio::SettingUpdate,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;studio::read_setting(&id,&key)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
-async fn manage_studio_peer(id:String,address:String,action:String)->Result<freeclip::PeerListing,String>{tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::manage_peer(&id,&address,&action)}).await.map_err(|e|e.to_string())?}
+async fn manage_studio_peer(id:String,address:String,action:String)->Result<freeclip::PeerListing,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;studio::manage_peer(&id,&address,&action)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
 async fn refresh_studio_connections(app:tauri::AppHandle,id:String)->Result<studio::Connections,String>{
  let target=id.clone();
- let result=tauri::async_runtime::spawn_blocking(move||{let _g=IO.try_lock().map_err(|_|"设备操作正在进行")?;let _operation=control::Operation::acquire()?;studio::connections(&id)}).await.map_err(|e|e.to_string())?;
+ let result=tauri::async_runtime::spawn_blocking(move||device_io::read(format!("refresh_studio_connections:{id}"),||{let _operation=control::Operation::acquire()?;studio::connections(&id)})).await.map_err(|e|e.to_string())?;
  if let Ok(connections)=&result{let _=app.emit("peer_snapshot",serde_json::json!({"id":target,"sampled":events::now(),"connections":connections}));}
  result
 }
@@ -263,7 +266,7 @@ fn main() {
             show_window,
             hide_window,
             quit,
-            notify, prepare_notification, notification_status, test_notification, open_notification_settings, update_notification,
+            notify, connection_battery, prepare_notification, notification_status, test_notification, open_notification_settings, update_notification,
             set_native_theme
         ])
         .setup(|app| {
@@ -302,6 +305,7 @@ fn main() {
             std::thread::spawn(move || {
                 while !EXIT.load(Ordering::Relaxed) {
                     let result = bluetooth::devices();
+                    if let Ok(ds)=&result{device_io::retain_connected(&ds.iter().filter(|d|d.connected).map(|d|d.id.as_str()).collect::<Vec<_>>());}
                     let _ = handle.emit("devices", result);
                     std::thread::sleep(std::time::Duration::from_secs(5));
                 }

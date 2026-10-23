@@ -117,6 +117,7 @@ impl Session {
         Self::open_profile(id,1,0)
     }
     pub(crate) fn open_profile(id: &str, port: u32, settle_ms: u64) -> Result<Self, String> {
+        crate::device_io::checkpoint()?;
         if crate::UI_PREVIEW.load(std::sync::atomic::Ordering::Relaxed){return Err("预览模式禁止真实耳机通信".into())}
         if ![0,1,16].contains(&port)||settle_ms>2000{return Err("无效的设备通道配置".into())}
         let lease=control_lease(&std::env::temp_dir().join("earpan-control-channel.lock"))?;
@@ -289,6 +290,7 @@ impl Session {
         self.next(end).map(Some)
     }
     pub(crate) fn read(&self, cmd: [u8; 2], tags: &[u8]) -> Result<Fields, String> {
+        crate::device_io::checkpoint()?;
         self.send(&protocol::query(cmd, tags)).map_err(|e|format!("发送命令 {:02X}{:02X}：{e}",cmd[0],cmd[1]))?;
         self.response(cmd).map_err(|e|format!("等待命令 {:02X}{:02X} 回执：{e}",cmd[0],cmd[1]))
     }
@@ -320,27 +322,30 @@ fn identity_details(s:&Session)->Result<(String,String,Option<crate::appearance:
     s.authorize_events(&model);
     Ok((model,text(&f,7),crate::appearance::decode(&f)))
 }
+pub fn battery_only(id:&str)->Result<Reading,String>{
+    if devices()?.iter().any(|d|d.id==id&&crate::catalog::by_kind(&d.kind).is_some_and(|p|p.extended())){return crate::supported::read(id)}
+    if devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){return crate::studio::read(id)}
+    crate::device_io::battery(id,||{
+        eligible(id)?;let s=Session::open(id)?;let(model,firmware,appearance)=identity_details(&s)?;
+        let b=s.read([1,8],&[1,2,3])?;
+        Ok(Reading{model,firmware,appearance,battery:crate::events::battery(&b,true),charging:crate::events::charging(&b),eq:None,presets:vec![],sampled:crate::events::now()})
+    })
+}
 pub fn read(id: &str) -> Result<Reading, String> {
     if devices()?.iter().any(|d|d.id==id&&crate::catalog::by_kind(&d.kind).is_some_and(|p|p.extended())){return crate::supported::read(id)}
     if devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){return crate::studio::read(id)}
     eligible(id)?;
     let s = Session::open(id)?;
     let (model, firmware, appearance) = identity_details(&s)?;
-    let b = s.read([1, 8], &[1, 2, 3])?;
-    let battery = crate::events::battery(&b, true);
-    let sampled = crate::events::now();
+    let mut reading=crate::device_io::battery(id,||{
+        let b=s.read([1,8],&[1,2,3])?;
+        Ok(Reading{model,firmware,appearance,battery:crate::events::battery(&b,true),charging:crate::events::charging(&b),eq:None,presets:vec![],sampled:crate::events::now()})
+    })?;
     let e = s
         .read([0x2b, 0x4a], &[1, 2, 3, 4, 5, 6, 7, 8])
         .unwrap_or_default();
-    Ok(Reading {
-        model, appearance,
-        firmware,
-        battery,
-        charging: crate::events::charging(&b),
-        eq: e.get(&2).filter(|v| v.len() == 1).map(|v| v[0]),
-        presets: e.get(&3).cloned().unwrap_or_default(),
-        sampled,
-    })
+    reading.eq=e.get(&2).filter(|v|v.len()==1).map(|v|v[0]);
+    reading.presets=e.get(&3).cloned().unwrap_or_default();Ok(reading)
 }
 pub fn set_eq(id: &str, preset: u8) -> Result<Reading, String> {
     eligible(id)?;

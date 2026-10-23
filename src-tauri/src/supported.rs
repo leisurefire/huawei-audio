@@ -4,13 +4,13 @@ use crate::{bluetooth::{self, Reading, Session}, catalog::{self, Profile}, proto
 use serde::Serialize;
 use std::collections::BTreeMap;
 
-#[derive(Serialize)]
+#[derive(Clone,Serialize)]
 pub struct State { pub key: String, pub fields: Fields, pub error: Option<String> }
-#[derive(Serialize)]
+#[derive(Clone,Serialize)]
 pub struct Control { pub key:String, pub value:Option<u8>, pub options:Vec<u8> }
-#[derive(Serialize)]
+#[derive(Clone,Serialize)]
 pub struct Snapshot { pub reading: Reading, pub states: Vec<State>, pub peers: Vec<crate::freeclip::Peer>, pub peers_complete: bool, pub peers_error: Option<String>, pub controls:Vec<Control>, pub identity_verified:bool }
-#[derive(Serialize)]
+#[derive(Clone,Serialize)]
 pub struct Update { pub state:State, pub controls:Vec<Control>, pub sampled:u64 }
 fn text(f: &Fields, tag: u8) -> Option<String> {
     let value=std::str::from_utf8(f.get(&tag)?).ok()?.trim_end_matches('\0');
@@ -51,10 +51,10 @@ fn identity_session(id:&str)->Result<(&'static Profile,Session,Reading,bool),Str
 }
 fn open(id:&str)->Result<(&'static Profile,Session,Reading,bool),String> {
     let(p,s,mut reading,verified)=identity_session(id)?;
-    let b=s.read([1,8],&[1,2,3])?;
+    reading=crate::device_io::battery(id,||{let b=s.read([1,8],&[1,2,3])?;
     let mut battery=crate::events::battery(&b,p.tws());
     if p.form=="glasses" {battery[3]=None;}
-    reading.battery=battery;reading.charging=crate::events::charging(&b);reading.sampled=crate::events::now();
+    reading.battery=battery;reading.charging=crate::events::charging(&b);reading.sampled=crate::events::now();Ok(reading)})?;
     Ok((p,s,reading,verified))
 }
 pub fn read(id:&str)->Result<Reading,String>{let(_,_,reading,_)=open(id)?;Ok(reading)}
