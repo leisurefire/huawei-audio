@@ -6,4 +6,5 @@
 @import '../components.css';
 @import '../scrollbars.css';
 @import '../settings-layout.css';
+@import './dialog.css';
 @import '../motion.css';

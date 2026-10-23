@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {selectControl,switchControl} from '../src/ui/controls.ts';
 import {settingRow} from '../src/ui/setting-row.ts';
 import {settingControl} from '../src/setting-control.ts';
+import {peerDialog} from '../src/ui/peer-dialog.ts';
 
 test('component text and attribute values cannot inject device-supplied markup',()=>{
  const value='"><img src=x onerror=alert(1)>&';
@@ -13,6 +14,8 @@ test('component text and attribute values cannot inject device-supplied markup',
  assert.match(row,/<option[^>]+selected/);
  const toggle=switchControl({label:value,data:{feature:value},checked:false,disabled:true});
  assert.doesNotMatch(toggle,/<img/);assert.match(toggle,/role="switch"/);assert.match(toggle,/ disabled/);
+ const dialog=peerDialog(value,'<p>设备详情</p>');
+ assert.doesNotMatch(dialog,/<img|onerror="/);assert.match(dialog,/title="&quot;&gt;&lt;img/);
 });
 
 test('binary controls preserve protocol polarity and unknown or partial capabilities stay disabled',()=>{

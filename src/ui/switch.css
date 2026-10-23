@@ -3,8 +3,9 @@ input[type=checkbox],.shell:not(.compact) input[type=checkbox],button.peer-switc
 input[type=checkbox]::before,.shell:not(.compact) input[type=checkbox]::before,button.peer-switch .switch-knob{content:'';display:block;position:absolute;width:var(--switch-knob);height:var(--switch-knob);top:2px;left:2px;border-radius:50%;background:var(--on-blue);box-shadow:0 1px 2px #0002;transition:transform .16s}
 input[type=checkbox]:checked,.shell:not(.compact) input[type=checkbox]:checked,button.peer-switch.is-on{background:var(--blue);border-color:var(--blue)}
 input[type=checkbox]:checked::before,.shell:not(.compact) input[type=checkbox]:checked::before,button.peer-switch.is-on .switch-knob{transform:translateX(calc(var(--switch-width) - var(--switch-height)))}
-input[type=checkbox]:is(:hover,[data-preview-state=hover]):not(:disabled){box-shadow:0 0 0 4px var(--state-hover)}
-input[type=checkbox]:is(:active,[data-preview-state=pressed]):not(:disabled){filter:brightness(.88);box-shadow:0 0 0 4px var(--state-pressed)}
+input[type=checkbox]:is(:hover,[data-preview-state=hover]):not(:disabled),button.peer-switch:is(:hover,[data-preview-state=hover]):not(:disabled){box-shadow:0 0 0 4px var(--state-hover)}
+input[type=checkbox]:is(:active,[data-preview-state=pressed]):not(:disabled),button.peer-switch:is(:active,[data-preview-state=pressed]):not(:disabled){filter:brightness(.88);box-shadow:0 0 0 4px var(--state-pressed)}
+button.peer-switch::after{display:none}
 .switch-control{display:inline-flex;align-items:center;justify-content:flex-end;gap:10px;flex:none;min-height:32px}
 .switch-status{font-size:var(--settings-caption);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){input[type=checkbox]::before,.shell:not(.compact) input[type=checkbox]::before,button.peer-switch .switch-knob{transition:none}}

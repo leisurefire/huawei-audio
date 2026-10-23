@@ -3,6 +3,7 @@ import {settingControl} from './setting-control.ts';
 import {deviceIcon} from './devices.ts';
 import {escapeHtml as esc} from './ui/html.ts';
 import {settingDescription} from './ui/setting-copy.ts';
+import {peerDialog} from './ui/peer-dialog.ts';
 import {settingRow} from './ui/setting-row.ts';
 import {settingIcon} from './ui/setting-icons.ts';
 import {glyph} from './icons.ts';
@@ -64,7 +65,7 @@ export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,bus
  const failures=s?.states.filter(state=>state.error)??[];
  return `<section class="card feature-card compatibility-status" id="supported-overview"><div class="section-heading"><h2>设备功能</h2><button id="supported-probe" ${busy||!connected?'disabled':''}>${busy?'正在读取…':s?'刷新功能':'读取设备功能'}</button></div><p class="muted"><span class="validation-badge">待实机验证</span> 已适配公开协议，实际功能以设备返回为准。</p>${!s?'<p class="muted">正在获取设备功能…</p>':!s.identity_verified?'<p class="muted">当前设备身份尚未核实，仅显示读取结果。</p>':''}${s&&!s.states.length?'<p class="muted">此机型目前提供电量和设备信息。</p>':''}${failures.length?`<p class="muted">${failures.length} 项功能未读到；稍后会自动更新。</p><details class="diagnostics"><summary>查看读取详情</summary>${failures.map(state=>`<p>${esc(supportedLabel(kind,state.key))}：${esc(state.error)}</p>`).join('')}</details>`:''}</section>${cards}${profileFor(kind)?.features.includes('dual')?`<section class="card feature-card" id="device-connections"><h2>已连接设备</h2><p class="muted">仅查看连接记录，请在系统蓝牙设置中管理连接。</p>${s?.peers_error?'<p class="muted">连接记录未更新，等待自动更新。</p>':s&&!s.peers_complete?'<p class="muted">设备返回了部分记录。</p>':''}${peers}</section>`:''}`;
 }
-export function supportedPeerSheet(p:Peer,stale:boolean){return `<dialog id="peer-dialog" aria-labelledby="peer-title"><div class="sheet-heading"><h2 id="peer-title">${esc(p.name||'未命名设备')}</h2><button id="peer-close" class="round-close" aria-label="关闭设备详情">${glyph('close')}</button></div><div class="peer-sheet-status"><span class="peer-icon">${glyph(deviceIcon(p.name))}</span><span>${stale?'上次记录 · 状态待更新':esc(peerStateLabel(p.state))}</span></div><p class="muted">此机型当前仅查看连接记录。请在系统蓝牙设置中管理连接。</p></dialog>`}
+export function supportedPeerSheet(p:Peer,stale:boolean){return peerDialog(p.name,`<div class="peer-sheet-status"><span class="peer-icon">${glyph(deviceIcon(p.name))}</span><span>${stale?'上次记录 · 状态待更新':esc(peerStateLabel(p.state))}</span></div><p class="muted">此机型当前仅查看连接记录。请在系统蓝牙设置中管理连接。</p>`) }
 // Basic periodic readings contain no EQ probe. Keep that independent setting,
 // but always preserve the newest battery, identity and timestamp through a write.
 export function latestSupportedReading(snapshot:SupportedSnapshot,reading:Reading|undefined):SupportedSnapshot{

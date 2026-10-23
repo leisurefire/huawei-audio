@@ -3,6 +3,7 @@
 button{transition:background-color var(--motion-feedback),color var(--motion-feedback),box-shadow var(--motion-feedback),transform var(--motion-feedback) var(--motion-ease)}
 button::after{transition:background-color var(--motion-feedback)}
 button:active:not(:disabled):not(.nav):not([data-device]):not([data-studio-mode]):not([data-eq]){transform:scale(.97)}
+button.peer-switch:active:not(:disabled){transform:none}
 .nav,.device-tabs button{transition:background-color var(--motion-state),color var(--motion-state),box-shadow var(--motion-state)}
 .noise-disc,.quick-disc,.eq-options .ui-icon{transition:background-color var(--motion-state),color var(--motion-state),transform var(--motion-feedback) var(--motion-ease)}
 .noise-modes>button:active:not(:disabled) .noise-disc,.eq-options button:active:not(:disabled) .ui-icon{transform:scale(.92)}
@@ -14,8 +15,8 @@ button:active:not(:disabled):not(.nav):not([data-device]):not([data-studio-mode]
 #peer-dialog{transform-origin:center bottom}
 #peer-dialog[open]::backdrop{animation:backdrop-in 180ms var(--motion-ease)}
 #peer-dialog.motion-exiting::backdrop{animation:backdrop-out 120ms var(--motion-ease) forwards}
-@keyframes backdrop-in{from{background-color:transparent;backdrop-filter:blur(0)}to{background-color:#17191d40;backdrop-filter:blur(3px)}}
-@keyframes backdrop-out{from{background-color:#17191d40;backdrop-filter:blur(3px)}to{background-color:transparent;backdrop-filter:blur(0)}}
+@keyframes backdrop-in{from{background-color:transparent;backdrop-filter:blur(0)}to{background-color:var(--overlay-backdrop);backdrop-filter:blur(3px)}}
+@keyframes backdrop-out{from{background-color:var(--overlay-backdrop);backdrop-filter:blur(3px)}to{background-color:transparent;backdrop-filter:blur(0)}}
 .shell[data-busy=true] :is(#read,#probe,#studio-probe,#refresh-connections,#scan) .ui-icon[data-icon=refresh]{animation:refresh-turn 900ms linear infinite;transform-origin:center}
 @keyframes refresh-turn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition:none!important}button:active:not(:disabled),.noise-modes>button:active:not(:disabled) .noise-disc,.eq-options button:active:not(:disabled) .ui-icon{transform:none}}

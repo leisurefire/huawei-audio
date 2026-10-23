@@ -12,6 +12,7 @@
 | `src/ui/setting-icons.ts` | 跨机型设置项的统一图标映射 |
 | `src/ui/setting-copy.ts` | 跨机型功能的简短说明，不推测未知设备值的语义 |
 | `src/ui/device-sections.ts` | 设备摘要、电量区与设备信息区 |
+| `src/ui/peer-dialog.ts`、`src/ui/dialog.css` | 设备详情与确认共用的标题、关闭入口、可滚动正文和主题样式 |
 | `src/setting-control.ts` | 设备枚举到 UI 的适配；保留明确的二元键、未知值和滑动开关反向编码 |
 | `src/components.ts` | 统一挂载及更新入口 `enhanceControls(root)` |
 | `src/ui/select-menu.ts` | 下拉菜单、键盘导航、焦点、顶层浮层与监听器清理 |
@@ -47,6 +48,8 @@ const html = settingRow({
 有说明的设置行会生成 `${controlId}-description`。直接组合控件时用 `describedBy` 指向该 ID；通过 `settingControl` 生成控件时，把同一说明传入末尾的可选参数。没有说明时不添加悬空关联。设备设置与偏好设置共用 `settings-layout.css` 的层级，不为单个页面复制行样式。
 
 DOM 更新后调用 `enhanceControls()`。它可重复调用，不重复包裹选择框、不叠加监听器，也不覆盖 `oninput` / `onkeydown`。选项或选中值更新会关闭过期菜单；移除或禁用触发器时释放浮层和临时监听器。没有选项或全部禁用时不能提交。
+
+菜单入口滚出祖先容器时关闭浮层，不提交尚未确认的候选值。设备弹窗由 `peerDialog` 生成外框，调用方仅传入名称、可信正文和可选说明 ID；设备操作、确认状态与焦点恢复留在业务协调层。弹窗正文使用 `.sheet-body` 滚动，关闭按钮不随正文滚出视区。
 
 ## 样式与验收
 

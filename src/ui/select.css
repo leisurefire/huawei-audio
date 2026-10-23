@@ -8,7 +8,7 @@
 .shell:not(.compact) .select-control{background:transparent}
 .select-control:is(:hover,[data-preview-state=hover]):not(.is-disabled){background:var(--state-hover)}
 .select-control:is(:active,[data-preview-state=pressed]):not(.is-disabled),.select-control:has([aria-expanded=true]){background:var(--state-pressed)}
-:is(.select-menu,.select-menu-exit){position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--raised);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px;font:var(--settings-body) var(--font-ui);z-index:1000}
+:is(.select-menu,.select-menu-exit){position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--floating-border);border-radius:12px;background:var(--raised);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px;font:var(--settings-body) var(--font-ui);z-index:1000}
 :is(.select-menu,.select-menu-exit) [role=option]{position:relative;padding:10px 36px 10px 12px;min-height:40px;border-radius:var(--radius-control);line-height:20px;cursor:pointer;overflow-wrap:anywhere}
 :is(.select-menu,.select-menu-exit) [role=option]+[role=option]{margin-top:2px}
 :is(.select-menu,.select-menu-exit) [aria-selected=true]{background:var(--selected);color:var(--selected-text);font-weight:500}

@@ -1,9 +1,9 @@
 /* Harmony desktop-inspired thin rounded thumbs. Native scrolling retains
    wheel, touchpad, keyboard, dragging and accessibility behavior. */
 :root{--scroll-thumb:color-mix(in srgb,var(--text) 26%,transparent);--scroll-thumb-hover:color-mix(in srgb,var(--text) 44%,transparent);--scroll-thumb-active:color-mix(in srgb,var(--text) 60%,transparent);--scroll-track:color-mix(in srgb,var(--text) 4%,transparent)}
-:is(html,body,main,aside,.peer-list,.select-menu,.select-menu-exit,dialog){scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
+:is(html,body,main,aside,.peer-list,.select-menu,.select-menu-exit,dialog,.sheet-body){scrollbar-width:thin;scrollbar-color:var(--scroll-thumb) transparent}
 @supports selector(::-webkit-scrollbar){
- :is(html,body,main,aside,.peer-list,.select-menu,.select-menu-exit,dialog){scrollbar-width:auto;scrollbar-color:auto}
+ :is(html,body,main,aside,.peer-list,.select-menu,.select-menu-exit,dialog,.sheet-body){scrollbar-width:auto;scrollbar-color:auto}
  ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
  ::-webkit-scrollbar-track{background:transparent;border-radius:10px;margin:6px}
  ::-webkit-scrollbar-track:hover{background:var(--scroll-track)}
@@ -14,7 +14,7 @@
  ::-webkit-scrollbar-corner{background:transparent}
 }
 @media(forced-colors:active){
- :is(html,body,main,aside,.peer-list,.select-menu,.select-menu-exit,dialog){scrollbar-color:auto;scrollbar-width:auto}
+ :is(html,body,main,aside,.peer-list,.select-menu,.select-menu-exit,dialog,.sheet-body){scrollbar-color:auto;scrollbar-width:auto}
  ::-webkit-scrollbar{width:14px;height:14px}
  ::-webkit-scrollbar-thumb{background:ButtonText;border:3px solid Canvas}
  ::-webkit-scrollbar-track{background:Canvas}

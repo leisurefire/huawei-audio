@@ -24,6 +24,8 @@
   --radius-control: 8px;
   --gap: 16px;
   --shadow: 0 2px 8px #1b254605;
+  --floating-border: #dedee5; --menu-shadow: 0 8px 28px #0000001c;
+  --dialog-shadow: 0 20px 80px #0003; --overlay-backdrop: #17191d40;
   --sidebar: rgba(190,216,232,.38);
   --raised: var(--card); --sheet: var(--canvas);
   --mica-card: rgba(255,255,255,.85); --product-outline: none;
@@ -40,6 +42,8 @@
   --blue: #317af7; --on-blue: #ffffff;
   --selected: #317af733; --selected-text: #ffffffe5;
   --sidebar: #292b2e; --raised: #2e3033; --sheet: #191a1c;
+  --floating-border: #ffffff26; --menu-shadow: 0 12px 36px #0006;
+  --dialog-shadow: 0 20px 80px #0008; --overlay-backdrop: #0008;
   --mica-card: #202224e0; --product-outline: drop-shadow(0 0 1px #ffffff);
   --state-hover: #ffffff0c; --state-pressed: #ffffff19;
   --success: #70bd69; --success-bg: #5ba85426;
@@ -54,6 +58,8 @@
   --blue: #317af7; --on-blue: #ffffff;
   --selected: #317af733; --selected-text: #ffffffe5;
   --sidebar: #292b2e; --raised: #2e3033; --sheet: #191a1c;
+  --floating-border: #ffffff26; --menu-shadow: 0 12px 36px #0006;
+  --dialog-shadow: 0 20px 80px #0008; --overlay-backdrop: #0008;
   --mica-card: #202224e0; --product-outline: drop-shadow(0 0 1px #ffffff);
   --state-hover: #ffffff0c; --state-pressed: #ffffff19;
   --success: #70bd69; --success-bg: #5ba85426;
@@ -61,6 +67,6 @@
   }
 }
 
-:root{--focus-ring:var(--blue);--disabled-opacity:.43;--menu-shadow:0 8px 28px #0000001c;--control-height:36px;--switch-width:38px;--switch-height:22px;--switch-knob:16px}
+:root{--focus-ring:var(--blue);--disabled-opacity:.43;--control-height:36px;--switch-width:38px;--switch-height:22px;--switch-knob:16px}
 
 :root{--settings-title:15px;--settings-body:15px;--settings-caption:12px;--settings-line:22px;--settings-inset:20px;--settings-row:52px}

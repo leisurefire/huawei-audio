@@ -46,6 +46,3 @@
 .shell .system-card>p{margin:6px 0 16px;font-size:var(--settings-caption);line-height:20px}
 .shell .card.about-card{padding:24px var(--settings-inset);align-items:center}
 .about-card>img{flex:none}.about-card>div{min-width:0;overflow-wrap:anywhere}
-.sheet-options .switch-control{margin-left:auto}
-.sheet-options .feature-row>span:first-child{font-weight:500}
-.sheet-options .switch-status{font-size:var(--settings-caption);font-weight:400}
