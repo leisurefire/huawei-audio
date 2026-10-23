@@ -1,3 +1,4 @@
+import {settingDescription} from './ui/setting-copy.ts';
 import {settingRow} from './ui/setting-row.ts';
 import {settingIcon} from './ui/setting-icons.ts';
 import {escapeHtml as esc} from './ui/html.ts';
@@ -29,15 +30,15 @@ export function studioValid(s?:StudioSnapshot){const a=s?.anc;return !!a&&a.mode
 
 export function studioCards(s:StudioSnapshot|undefined,busy:boolean,connected:boolean,observed='佩戴状态未知',peersHtml?:string){
  const modes=[{value:0,label:'关闭',icon:'anc_off'},{value:2,label:'透传',icon:'transparency'},{value:1,label:'降噪',icon:'anc'}] as const;
- const row=(key:string,label:string,value:number|null|undefined,options:Record<number,string>,enabled:boolean)=>settingRow({label:label.replace(/^Studio /,''),icon:key==='level'?undefined:settingIcon(key),controlId:`studio-${key}`,waiting:busy&&connected&&enabled,content:settingControl('studio',key,label,value,options,busy||!connected||!enabled)});
+ const row=(key:string,label:string,value:number|null|undefined,options:Record<number,string>,enabled:boolean)=>settingRow({label:label.replace(/^Studio /,''),description:settingDescription(key),icon:key==='level'?undefined:settingIcon(key),controlId:`studio-${key}`,waiting:busy&&connected&&enabled,content:settingControl('studio',key,label,value,options,busy||!connected||!enabled,settingDescription(key))});
  return `<section class="card feature-card" id="studio-sound"><div class="section-heading"><h2>声音</h2></div>${s?.errors.length?`<details class="diagnostics"><summary>部分功能暂不可用</summary>${s.errors.map(e=>`<p>${esc(e)}</p>`).join('')}</details>`:''}
  <div class="noise-control"><div class="noise-heading"><h3>噪声控制</h3>${s?.anc?.mode===0?'':row('level','Studio 声音级别',s?.anc?.level,studioLevels(s?.anc?.mode??255),studioValid(s))}</div>
  <div id="studio-mode" class="noise-modes" role="group" aria-label="噪声控制" ${busy&&connected&&studioValid(s)?'data-waiting="true"':''}>${modes.map(m=>`<button id="studio-mode-${m.value}" data-studio-mode="${m.value}" aria-label="${studioModes[m.value]}" aria-pressed="${studioValid(s)&&s?.anc?.mode===m.value}" ${busy||!connected||!studioValid(s)?'disabled':''}><span class="noise-disc">${glyph(m.icon)}</span><span>${m.label}</span></button>`).join('')}</div></div>
  ${row('eq','Studio 音效',s?.reading.eq,studioEq,!!s?.reading.presets.length&&s.reading.eq!=null&&s.reading.eq in studioEq)}
 
- </section><section class="card feature-card" id="studio-interaction"><h2>交互</h2><div class="feature-row"><span class="feature-label">${glyph('ear')}手势控制</span><span class="muted">耳罩触控</span></div><div class="feature-row"><span class="feature-label">${glyph('anc')}ANC 键切换范围</span><span class="muted">在智慧生活中设置</span></div></section><section class="card feature-card" id="studio-wearing"><h2>佩戴</h2>
+ </section><section class="card feature-card" id="studio-interaction"><h2>交互</h2>${settingRow({label:'手势控制',icon:'ear',description:'使用耳罩触控区域操作播放与通话',readOnly:true,content:'<span class="muted">耳罩触控</span>'})}${settingRow({label:'ANC 键切换范围',icon:'anc',description:'设置按键可循环切换的声音模式',readOnly:true,content:'<span class="muted">在智慧生活中设置</span>'})}</section><section class="card feature-card" id="studio-wearing"><h2>佩戴</h2>
  ${row('auto_pause','Studio 佩戴检测',s?.auto_pause,{0:'关闭',1:'开启'},s?.auto_pause===0||s?.auto_pause===1)}
- <div class="feature-row"><span class="feature-label">${glyph('power')}自动关机</span><span class="muted">在智慧生活中设置</span></div></section>
+ ${settingRow({label:'自动关机',icon:'power',description:'耳畔暂不支持调整自动关机时间',readOnly:true,content:'<span class="muted">在智慧生活中设置</span>'})}</section>
  <section class="card feature-card" id="studio-connections"><div class="connections-heading"><h2>设备管理</h2></div>
  ${row('dual_enabled','双设备连接',s?.dual_enabled,{0:'关闭',1:'开启'},s?.dual_enabled===0||s?.dual_enabled===1)}
  ${s?.dual_error?'<p class="muted">双设备开关状态未更新</p>':''}${s?.peers_notice&&!s.peers_error?`<p class="muted">${esc(s.peers_notice)}</p>`:''}

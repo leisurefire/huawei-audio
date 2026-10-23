@@ -2,6 +2,7 @@ import {profileFor,type DeviceKind} from './catalog.ts';
 import {settingControl} from './setting-control.ts';
 import {deviceIcon} from './devices.ts';
 import {escapeHtml as esc} from './ui/html.ts';
+import {settingDescription} from './ui/setting-copy.ts';
 import {settingRow} from './ui/setting-row.ts';
 import {settingIcon} from './ui/setting-icons.ts';
 import {glyph} from './icons.ts';
@@ -56,9 +57,9 @@ export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,bus
   return `<section class="card feature-card supported-group" id="${group.id}"><h2>${group.name}</h2>${controls.map(c=>{
    const valid=c.value!==null&&Number.isInteger(c.value)&&c.options.includes(c.value),options=[...new Set(c.options)].filter(v=>Number.isInteger(v)&&v>=0&&v<=255);
    const label=supportedLabel(kind,c.key),value=c.value===null?'未读取':supportedOptionLabel(kind,c.key,c.value,mode);
-   if(!valid||!options.length)return settingRow({label,description:'当前只读',content:`<span class="state-value">${esc(value)}</span>`,readOnly:true,className:'supported-readonly'});
-   return settingRow({label,icon:settingIcon(c.key),controlId:`supported-${c.key}`,content:settingControl('supported',c.key,label,c.value,Object.fromEntries(options.map(v=>[v,supportedOptionLabel(kind,c.key,v,mode)])),busy||!connected||!s?.identity_verified)});
-  }).join('')}${states.map(state=>settingRow({label:supportedLabel(kind,state.key),description:state.error?'等待更新':'当前只读',content:`<span class="state-value">${esc(stateValue(kind,state))}</span>`,readOnly:true,className:'supported-readonly'})).join('')}</section>`;
+   if(!valid||!options.length)return settingRow({label,description:'当前仅支持查看，暂不可调整',content:`<span class="state-value">${esc(value)}</span>`,readOnly:true,className:'supported-readonly'});
+   return settingRow({label,description:settingDescription(c.key),icon:settingIcon(c.key),controlId:`supported-${c.key}`,content:settingControl('supported',c.key,label,c.value,Object.fromEntries(options.map(v=>[v,supportedOptionLabel(kind,c.key,v,mode)])),busy||!connected||!s?.identity_verified,settingDescription(c.key))});
+  }).join('')}${states.map(state=>settingRow({label:supportedLabel(kind,state.key),description:state.error?'尚未读取，稍后自动更新':'当前仅支持查看，暂不可调整',content:`<span class="state-value">${esc(stateValue(kind,state))}</span>`,readOnly:true,className:'supported-readonly'})).join('')}</section>`;
  }).join('');
  const failures=s?.states.filter(state=>state.error)??[];
  return `<section class="card feature-card compatibility-status" id="supported-overview"><div class="section-heading"><h2>设备功能</h2><button id="supported-probe" ${busy||!connected?'disabled':''}>${busy?'正在读取…':s?'刷新功能':'读取设备功能'}</button></div><p class="muted"><span class="validation-badge">待实机验证</span> 已适配公开协议，实际功能以设备返回为准。</p>${!s?'<p class="muted">正在获取设备功能…</p>':!s.identity_verified?'<p class="muted">当前设备身份尚未核实，仅显示读取结果。</p>':''}${s&&!s.states.length?'<p class="muted">此机型目前提供电量和设备信息。</p>':''}${failures.length?`<p class="muted">${failures.length} 项功能未读到；稍后会自动更新。</p><details class="diagnostics"><summary>查看读取详情</summary>${failures.map(state=>`<p>${esc(supportedLabel(kind,state.key))}：${esc(state.error)}</p>`).join('')}</details>`:''}</section>${cards}${profileFor(kind)?.features.includes('dual')?`<section class="card feature-card" id="device-connections"><h2>已连接设备</h2><p class="muted">仅查看连接记录，请在系统蓝牙设置中管理连接。</p>${s?.peers_error?'<p class="muted">连接记录未更新，等待自动更新。</p>':s&&!s.peers_complete?'<p class="muted">设备返回了部分记录。</p>':''}${peers}</section>`:''}`;

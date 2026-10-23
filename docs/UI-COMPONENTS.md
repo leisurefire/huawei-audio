@@ -10,6 +10,7 @@
 | `src/ui/controls.ts` | 选择框、原生开关的语义、标签、禁用状态和数据属性 |
 | `src/ui/setting-row.ts` | 设置行的标题、说明、图标、标签关联、只读与等待状态 |
 | `src/ui/setting-icons.ts` | 跨机型设置项的统一图标映射 |
+| `src/ui/setting-copy.ts` | 跨机型功能的简短说明，不推测未知设备值的语义 |
 | `src/ui/device-sections.ts` | 设备摘要、电量区与设备信息区 |
 | `src/setting-control.ts` | 设备枚举到 UI 的适配；保留明确的二元键、未知值和滑动开关反向编码 |
 | `src/components.ts` | 统一挂载及更新入口 `enhanceControls(root)` |
@@ -27,6 +28,7 @@ FreeClip、Studio、扩展机型和通知偏好共用 `settingRow`。所有设�
 const control = switchControl({
  id: 'notification-pref-connected',
  label: '设备连接',
+ describedBy: 'notification-pref-connected-description',
  checked: prefs.connected,
  data: {'notification-preference': 'connected'},
 });
@@ -41,6 +43,8 @@ const html = settingRow({
 `label`、`description`、选项文本和属性值自动转义。`content` 是组件生成的可信 HTML；设备名称、错误和固件等外部文本先经过 `escapeHtml`。`data` 的键、组件类名和属性名由代码定义，不直接使用设备响应生成。
 
 可操作设置行使用 `label` 和稳定的 `controlId`；只读行使用 `readOnly: true`，生成 `div`。同一页面的 ID 必须唯一，保持现有 `data-*` 命令路由。未知、只读、断开和等待状态由业务调用方传入，展示层不补造能力。
+
+有说明的设置行会生成 `${controlId}-description`。直接组合控件时用 `describedBy` 指向该 ID；通过 `settingControl` 生成控件时，把同一说明传入末尾的可选参数。没有说明时不添加悬空关联。设备设置与偏好设置共用 `settings-layout.css` 的层级，不为单个页面复制行样式。
 
 DOM 更新后调用 `enhanceControls()`。它可重复调用，不重复包裹选择框、不叠加监听器，也不覆盖 `oninput` / `onkeydown`。选项或选中值更新会关闭过期菜单；移除或禁用触发器时释放浮层和临时监听器。没有选项或全部禁用时不能提交。
 

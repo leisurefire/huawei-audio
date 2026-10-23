@@ -1,8 +1,8 @@
 import {attributes,escapeHtml,type Attributes} from './html.ts';
 
-type ControlProps={id?:string;label:string;disabled?:boolean;data?:Record<string,string|number>;previewState?:string};
-function controlAttributes({id,label,disabled,data,previewState}:ControlProps):Attributes {
- return {id,'aria-label':label,disabled,'data-preview-state':previewState,
+type ControlProps={id?:string;label:string;describedBy?:string;disabled?:boolean;data?:Record<string,string|number>;previewState?:string};
+function controlAttributes({id,label,describedBy,disabled,data,previewState}:ControlProps):Attributes {
+ return {id,'aria-label':label,'aria-describedby':describedBy,disabled,'data-preview-state':previewState,
   ...Object.fromEntries(Object.entries(data??{}).map(([key,value])=>[`data-${key}`,value]))};
 }
 
