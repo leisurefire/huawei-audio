@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+test.beforeEach(async({page})=>{await page.clock.install()});
 test('native Studio controls apply once without confirmation and recover from failed readback',async({page})=>{
  await page.addInitScript(()=>{
   const w=window as any;
@@ -14,6 +15,7 @@ test('native Studio controls apply once without confirmation and recover from fa
    if(command==='list_devices')return [{id:'studio-test',name:'HUAWEI FreeBuds Studio',kind:'studio',connected:true}];
    if(command==='read_device')return reading;
    if(command==='probe_studio'){w.probeCount++;return structuredClone(snapshot);}
+   if(command==='read_studio_setting')throw Error('测试：只读同步仍超时');
    if(command==='set_studio'){
     if(args.key==='eq')w.emitBattery();
     w.studioWrites.push(args);await new Promise(r=>setTimeout(r,80));
@@ -33,38 +35,38 @@ test('native Studio controls apply once without confirmation and recover from fa
  await page.locator('#studio-mode-2').focus();await page.locator('#studio-mode-2').click();
  await expect(page.locator('#studio-mode-2')).toBeEnabled();await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-mode-2')).toBeFocused();
  await page.locator('#studio-level').selectOption('1');await expect(page.locator('#studio-level')).toBeEnabled();await expect(page.locator('#studio-level')).toHaveValue('1');
- await page.locator('#studio-auto_pause').selectOption('0');await expect(page.locator('#studio-auto_pause')).toBeEnabled();await expect(page.locator('#studio-auto_pause')).toHaveValue('0');
+ await page.locator('#studio-auto_pause').uncheck();await expect(page.locator('#studio-auto_pause')).toBeEnabled();await expect(page.locator('#studio-auto_pause')).not.toBeChecked();
  expect(await page.evaluate(()=>(window as any).confirmCalls)).toBe(0);
  expect(await page.evaluate(()=>(window as any).studioWrites)).toMatchObject([
   {key:'mode',value:2,expected:1,expectedMode:1},{key:'level',value:1,expected:2,expectedMode:2},{key:'auto_pause',value:0,expected:1,expectedMode:2}
  ]);
- await page.locator('#studio-auto_pause').selectOption('0');
+ await page.locator('#studio-auto_pause').uncheck();
  expect(await page.evaluate(()=>(window as any).studioWrites.length)).toBe(3);
  expect(await page.evaluate(()=>(window as any).probeCount)).toBe(1);
  await expect(page.locator('.batteries')).toContainText('72');await expect(page.getByText('test phone',{exact:true})).toBeVisible();
  await page.evaluate(()=>{(window as any).failWrite=true});await page.locator('#studio-mode-1').click();
- await expect(page.getByRole('alert')).toContainText('设备回读不匹配');await expect(page.locator('#studio-mode-2')).toBeDisabled();
- await expect(page.locator('#studio-eq')).toBeEnabled();await expect(page.locator('#studio-auto_pause')).toHaveValue('0');await expect(page.locator('#studio-dual_enabled')).toBeEnabled();
+ await expect(page.locator('.setting-feedback')).toContainText('稍后自动更新');await expect(page.locator('#studio-mode-2')).toBeDisabled();
+ await expect(page.locator('#studio-eq')).toBeEnabled();await expect(page.locator('#studio-auto_pause')).not.toBeChecked();await expect(page.locator('#studio-dual_enabled')).toBeEnabled();
  await expect(page.locator('.batteries')).toContainText('72');await expect(page.getByText('test phone',{exact:true})).toBeVisible();
  expect(await page.evaluate(()=>(window as any).studioWrites.length)).toBe(4);
- await page.locator('#studio-probe').click();await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-mode-2')).toBeEnabled();
+ await page.clock.fastForward(60001);await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-mode-2')).toBeEnabled();
  expect(await page.evaluate(()=>(window as any).studioWrites.length)).toBe(4);
  await page.evaluate(()=>{(window as any).failWrite=false});
  await page.locator('#studio-eq').selectOption('2');await expect(page.locator('#studio-eq')).toBeEnabled();await expect(page.locator('#studio-eq')).toHaveValue('2');
  await expect(page.locator('.batteries')).toContainText('81');
- await page.locator('#studio-dual_enabled').selectOption('0');await expect(page.locator('#studio-dual_enabled')).toBeEnabled();await expect(page.locator('#studio-dual_enabled')).toHaveValue('0');
+ await page.locator('#studio-dual_enabled').uncheck();await expect(page.locator('#studio-dual_enabled')).toBeEnabled();await expect(page.locator('#studio-dual_enabled')).not.toBeChecked();
  expect((await page.evaluate(()=>(window as any).studioWrites)).slice(-2)).toMatchObject([{key:'eq',expected:1,value:2},{key:'dual_enabled',expected:1,value:0}]);
  expect(await page.evaluate(()=>(window as any).confirmCalls)).toBe(0);
  expect(await page.evaluate(()=>(window as any).probeCount)).toBe(2);
- await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-auto_pause')).toHaveValue('0');
+ await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-auto_pause')).not.toBeChecked();
  await expect(page.locator('.batteries')).toContainText('81');
 });
 test('Studio uses independent battery, EQ presets and multipoint controls',async({page})=>{
- await page.goto('/?demo=1');await page.getByRole('button',{name:'FreeBuds Studio',exact:false}).click();await expect(page.locator('#studio-mode-2')).toBeDisabled();
- await page.getByRole('button',{name:'模拟连接 / 断开'}).click();await page.getByRole('button',{name:'关闭通知'}).click();await page.locator('#studio-probe').click();
+ await page.goto('/?demo=1&device=freeclip');await page.getByRole('button',{name:'FreeBuds Studio',exact:false}).click();await expect(page.locator('#studio-mode-2')).toBeDisabled();
+ await page.getByRole('button',{name:'模拟连接 / 断开'}).click();await page.getByRole('button',{name:'关闭通知'}).click();await page.clock.fastForward(60001);
  await expect(page.locator('.batteries > div')).toHaveCount(1);await expect(page.locator('#eq-select')).toHaveCount(0);await expect(page.locator('#studio-eq')).toBeEnabled();await expect(page.locator('#studio-eq option')).toHaveCount(3);await expect(page.locator('[data-feature]')).toHaveCount(0);
  await page.locator('#studio-mode-2').click();await expect(page.locator('#studio-level option')).toHaveCount(2);await page.locator('#studio-level').selectOption('1');await expect(page.locator('#studio-level')).toHaveValue('1');
- await page.getByRole('button',{name:'观察 8 秒'}).click();await expect(page.getByText('收到 1 条状态事件；未确认佩戴状态')).toBeVisible();await page.screenshot({path:'evidence/studio-demo.png',fullPage:true});
+ await expect(page.getByRole('button',{name:'观察 8 秒'})).toHaveCount(0);await page.screenshot({path:'evidence/studio-demo.png',fullPage:true});
 });
 
 test('initial capability failure is not retried by rendering; manual refresh and reconnect read again',async({page})=>{
@@ -83,7 +85,7 @@ test('initial capability failure is not retried by rendering; manual refresh and
  await page.goto('/');await expect(page.getByRole('alert')).toContainText('首次读取失败');
  await page.evaluate(()=>{for(let i=0;i<5;i++)window.dispatchEvent(new StorageEvent('storage'));(window as any).emitDevices()});
  expect(await page.evaluate(()=>(window as any).probes)).toBe(1);
- await page.evaluate(()=>{(window as any).failProbe=false});await page.locator('#studio-probe').click();await expect(page.locator('#studio-mode-2')).toBeEnabled();
+ await page.evaluate(()=>{(window as any).failProbe=false});await page.clock.fastForward(60001);await expect(page.locator('#studio-mode-2')).toBeEnabled();
  expect(await page.evaluate(()=>(window as any).probes)).toBe(2);
  await page.evaluate(()=>{const w=window as any;w.connected=false;w.emitDevices()});await expect(page.locator('#studio-mode-2')).toBeDisabled();
  await page.evaluate(()=>{const w=window as any;w.connected=true;w.emitDevices()});await expect(page.locator('#studio-mode-2')).toBeEnabled();

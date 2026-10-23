@@ -19,3 +19,16 @@
  ::-webkit-scrollbar-thumb{background:ButtonText;border:3px solid Canvas}
  ::-webkit-scrollbar-track{background:Canvas}
 }
+
+/* Reserve a stable, symmetric rail inside the scroll surface. Content never
+   shifts or sits beneath a scrollbar when automatic updates change its height. */
+.shell main{scrollbar-gutter:stable both-edges;overflow-x:clip}
+.shell:not(.compact) main{scrollbar-gutter:stable both-edges;padding-inline:14px}
+.shell.compact main{padding-inline:10px}
+.shell aside{scrollbar-gutter:stable;overflow-x:clip}
+:is(dialog,.select-menu,.select-menu-exit){scrollbar-gutter:stable}
+.shell :is(.device-content,.feature-card,.feature-row,.noise-heading,.peer-list){min-width:0}
+@media(max-width:800px){.shell:not(.compact) main{padding-inline:6px}}
+
+/* Native caption buttons occupy the top-right 40px of the WebView. */
+:root[data-native-frame=true] main::-webkit-scrollbar-track{margin-top:46px}

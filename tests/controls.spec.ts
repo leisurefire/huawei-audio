@@ -1,11 +1,12 @@
 import {test,expect} from '@playwright/test';
+test.beforeEach(async({page})=>{await page.clock.install()});
 import {demoFeatures} from '../src/features';
 test('FreeClip priority can return to automatic selection',async({page})=>{
- await page.goto('/?demo=1');await page.locator('#probe').click();await page.locator('#peer-card-001122334455').click();const action=page.locator('#peer-001122334455-preferred');await action.click();await expect(action).toHaveText('取消优先');await expect(action).toBeFocused();await action.click();await expect(action).toHaveText('设为优先');await expect(page.locator('#peer-001122334455-auto_on')).toBeEnabled();await page.keyboard.press('Escape');await expect(page.locator('.peer-state').filter({hasText:'优先'})).toHaveCount(0);
+ await page.goto('/?demo=1&device=freeclip');await page.clock.fastForward(60001);await page.locator('#peer-card-001122334455').click();const action=page.locator('#peer-001122334455-preferred');await action.click();await expect(action).toHaveAttribute('aria-checked','true');await expect(action).toBeFocused();await action.click();await expect(action).toHaveAttribute('aria-checked','false');await expect(page.locator('#peer-001122334455-auto_on')).toBeEnabled();await page.keyboard.press('Escape');await expect(page.locator('.peer-state').filter({hasText:'优先'})).toHaveCount(0);
 });
 test('readonly gestures and peer capability guards are visible',async({page})=>{
- await page.goto('/?demo=1');await page.locator('#probe').click();
- await expect(page.locator('#feature-long_left')).toBeDisabled();await expect(page.locator('#feature-long_left')).toHaveValue('10');await expect(page.locator('#feature-swipe_left')).toBeDisabled();
+ await page.goto('/?demo=1&device=freeclip');await page.clock.fastForward(60001);
+ await expect(page.locator('#feature-long_left')).toBeDisabled();await expect(page.locator('#feature-long_left')).toHaveValue('10');await expect(page.locator('#feature-swipe')).toBeEnabled();await expect(page.locator('#feature-swipe_left')).toHaveCount(0);await page.locator('#feature-swipe').uncheck();await expect(page.locator('#feature-swipe')).not.toBeChecked();
  await page.locator('#peer-card-001122334466').click();await expect(page.locator('#peer-001122334466-preferred')).toBeDisabled();await page.keyboard.press('Escape');await page.locator('#peer-card-001122334455').click();await expect(page.locator('#peer-001122334455-connect')).toBeEnabled();
  await page.locator('#peer-001122334455-auto_on').click();await expect(page.locator('#peer-001122334455-auto_off')).toBeEnabled();
  await page.screenshot({path:'evidence/controls-candidate-demo.png',fullPage:true});
@@ -15,7 +16,7 @@ test('write uncertainty invalidates only affected setting and peer snapshot; rea
   (window as any).__TAURI_INTERNALS__={metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},transformCallback:()=>1,unregisterCallback:()=>{},invoke:async(cmd:string)=>{
    if(cmd==='preview_mode')return false;
    if(cmd==='list_devices')return [{id:'fixture',name:'HUAWEI FreeClip',kind:'freeclip',connected:true}];
-   if(cmd==='read_device')throw '模拟：基础读取未提供';
+   if(cmd==='read_device')return {model:'BTFT0017',firmware:'test',battery:[80,80,80,80],presets:[1,9],eq:1,sampled:Date.now()};
    if(cmd==='probe_features')return structuredClone(f);
    if(cmd==='set_feature'||cmd==='manage_peer')throw '模拟：写入后回读失败，结果未知，可能已生效';
    if(cmd==='set_native_theme')return false;
@@ -23,10 +24,10 @@ test('write uncertainty invalidates only affected setting and peer snapshot; rea
    return 1;
   }};
  },demoFeatures());
- await page.goto('/');await page.locator('#probe').click();
+ await page.goto('/');await page.clock.fastForward(60001);
  await page.locator('#feature-double_left').selectOption('2');
  await expect(page.getByRole('alert')).toContainText('结果未知');await expect(page.locator('#feature-double_left')).toBeDisabled();await expect(page.locator('#feature-triple_left')).toBeEnabled();
- await page.locator('#probe').click();await expect(page.locator('#feature-double_left')).toBeEnabled();
- await page.locator('#peer-card-001122334455').click();await page.locator('#peer-001122334455-auto_on').click();await expect(page.locator('#peer-001122334455-auto_on')).toBeDisabled();await expect(page.getByRole('dialog')).toContainText('上次记录');await page.keyboard.press('Escape');
- await page.locator('#probe').click();await page.locator('#peer-card-001122334455').click();await expect(page.locator('#peer-001122334455-auto_on')).toBeEnabled();
+ await page.clock.fastForward(60001);await expect(page.locator('#feature-double_left')).toBeEnabled();
+ await page.locator('#peer-card-001122334455').click();await page.locator('#peer-001122334455-auto_on').click();await expect(page.locator('#peer-001122334455-auto_on')).toBeDisabled();await expect(page.getByRole('dialog')).toContainText('上次记录');await page.keyboard.press('Escape');await expect(page.locator('dialog[open]')).toHaveCount(0);
+ await page.clock.fastForward(60001);await page.locator('#peer-card-001122334455').click();await expect(page.locator('#peer-001122334455-auto_on')).toBeEnabled();
 });

@@ -1,0 +1,99 @@
+import {profileFor,type DeviceKind} from './catalog.ts';
+import {settingControl} from './setting-control.ts';
+import {escapeHtml as esc,deviceIcon} from './devices.ts';
+import {glyph} from './icons.ts';
+import {peerStateLabel,type Peer} from './features.ts';
+import type {Reading} from './model.ts';
+
+export type SupportedState={key:string;fields:Record<number,number[]>;error:string|null};
+export type SupportedControl={key:string;value:number|null;options:number[]};
+export type SupportedSnapshot={reading:Reading;states:SupportedState[];peers:Peer[];peers_complete:boolean;peers_error:string|null;controls:SupportedControl[];identity_verified:boolean};
+export type SupportedUpdate={state:SupportedState;controls:SupportedControl[];sampled:number};
+export const supportedLabels:Record<string,string>={anc:'降噪与透传',anc_mode:'声音模式',anc_level:'降噪强度',eq:'音效',auto_pause:'摘下自动暂停',dual:'双设备连接',latency:'低延迟',quality:'音质偏好',double:'双击手势',triple:'三击手势',long:'长按手势',swipe:'滑动调节',power:'电源按键',language:'提示音语言',double_left:'左耳双击',double_right:'右耳双击',triple_left:'左耳三击',triple_right:'右耳三击'};
+export function sourceKey(key:string){return key.startsWith('anc_')?'anc':key.startsWith('double_')?'double':key.startsWith('triple_')?'triple':key}
+export function supportedLabel(kind:string,key:string){
+ const form=profileFor(kind)?.form,label=supportedLabels[key]??'设备设置';
+ return form==='glasses'?label.replace('左耳','左镜腿').replace('右耳','右镜腿'):label;
+}
+function mappedLabel(kind:string,key:string,value:number,mode?:number|null){
+ const p=profileFor(kind) as unknown as Record<string,unknown>|undefined;
+ const field=key==='eq'?'eq_presets':key==='anc_mode'?'anc_modes':key==='anc_level'?(mode===2?'awareness_levels':'anc_levels'):key.startsWith('double_')?'double_actions':key.startsWith('triple_')?'triple_actions':key==='swipe'?'swipe_actions':'';
+ const map=p?.[field];
+ if(map&&typeof map==='object'&&!Array.isArray(map)){const label=(map as Record<string,unknown>)[value];if(typeof label==='string')return label;}
+ return null;
+}
+export function supportedOptionLabel(kind:string,key:string,value:number,mode?:number|null){
+ const mapped=mappedLabel(kind,key,value,mode);if(mapped)return mapped;
+ if(key==='anc_mode')return ({0:'关闭降噪',1:'降噪',2:'透传'} as Record<number,string>)[value]??`设备值 ${value}`;
+ if(key==='anc_level'&&mode===2)return ({1:'透传',2:'人声增强'} as Record<number,string>)[value]??`设备值 ${value}`;
+ if(['auto_pause','dual','latency'].includes(key))return value===0?'关闭':value===1?'开启':`设备值 ${value}`;
+ if(key==='quality')return ({0:'连接优先',1:'音质优先'} as Record<number,string>)[value]??`设备值 ${value}`;
+ if(key==='swipe')return `动作 ${value}`;
+ if(key.startsWith('double_')||key.startsWith('triple_'))return `动作 ${value}`;
+ return `设备值 ${value}`;
+}
+function single(state:SupportedState,tag:number){const values=state.fields[tag];return values?.length===1?values[0]:null}
+export function stateValue(kind:string,state:SupportedState){
+ if(state.error)return '未读取，等待自动更新';
+ if(state.key==='anc'){const raw=state.fields[1];return raw?.length===2?`${supportedOptionLabel(kind,'anc_mode',raw[1])}${raw[1]!==0?' · '+supportedOptionLabel(kind,'anc_level',raw[0],raw[1]):''}`:'设备未返回声音模式'}
+ if(['double','triple','long','swipe'].includes(state.key)){
+  const l=single(state,1),r=single(state,2);if(l!==null||r!==null){const side=profileFor(kind)?.form==='glasses'?'镜腿':'耳';return `左${side}：${l===null?'未读取':supportedOptionLabel(kind,state.key==='swipe'?'swipe':state.key+'_left',l)} · 右${side}：${r===null?'未读取':supportedOptionLabel(kind,state.key==='swipe'?'swipe':state.key+'_right',r)}`;}
+ }
+ const value=single(state,['eq','latency','quality'].includes(state.key)?2:1);
+ if(value!==null)return supportedOptionLabel(kind,state.key,value);
+ return Object.keys(state.fields).length?'已读取，当前值暂不可解释':'设备未返回状态';
+}
+export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,busy:boolean,connected:boolean,peers:string){
+ const mode=s?.controls.find(c=>c.key==='anc_mode')?.value;
+ const groups=[{name:'声音体验',id:'supported-sound',keys:['anc','eq','quality','latency']},{name:'手势与佩戴',id:'supported-gestures',keys:['auto_pause','double','triple','long','swipe','power','language']},{name:'连接设置',id:'supported-connectivity',keys:['dual']}];
+ const cards=groups.map(group=>{
+  const controls=(s?.controls??[]).filter(c=>group.keys.includes(sourceKey(c.key)));
+  const states=(s?.states??[]).filter(state=>group.keys.includes(state.key)&&!controls.some(c=>sourceKey(c.key)===state.key));
+  if(!controls.length&&!states.length)return '';
+  return `<section class="card feature-card supported-group" id="${group.id}"><h2>${group.name}</h2>${controls.map(c=>{
+   const valid=c.value!==null&&Number.isInteger(c.value)&&c.options.includes(c.value),options=[...new Set(c.options)].filter(v=>Number.isInteger(v)&&v>=0&&v<=255);
+   const label=supportedLabel(kind,c.key),value=c.value===null?'未读取':supportedOptionLabel(kind,c.key,c.value,mode);
+   if(!valid||!options.length)return `<div class="feature-row supported-readonly"><span>${esc(label)}<small>当前只读</small></span><span class="state-value">${esc(value)}</span></div>`;
+   return `<label class="feature-row"><span>${esc(label)}</span>${settingControl('supported',c.key,label,c.value,Object.fromEntries(options.map(v=>[v,supportedOptionLabel(kind,c.key,v,mode)])),busy||!connected||!s?.identity_verified)}</label>`;
+  }).join('')}${states.map(state=>`<div class="feature-row supported-readonly"><span>${esc(supportedLabel(kind,state.key))}<small>${state.error?'等待更新':'当前只读'}</small></span><span class="state-value">${esc(stateValue(kind,state))}</span></div>`).join('')}</section>`;
+ }).join('');
+ const failures=s?.states.filter(state=>state.error)??[];
+ return `<section class="card feature-card compatibility-status" id="supported-overview"><div class="section-heading"><h2>设备功能</h2><button id="supported-probe" ${busy||!connected?'disabled':''}>${busy?'正在读取…':s?'刷新功能':'读取设备功能'}</button></div><p class="muted"><span class="validation-badge">待实机验证</span> 已适配公开协议，实际功能以设备返回为准。</p>${!s?'<p class="muted">正在获取设备功能…</p>':!s.identity_verified?'<p class="muted">当前设备身份尚未核实，仅显示读取结果。</p>':''}${s&&!s.states.length?'<p class="muted">此机型目前提供电量和设备信息。</p>':''}${failures.length?`<p class="muted">${failures.length} 项功能未读到；稍后会自动更新。</p><details class="diagnostics"><summary>查看读取详情</summary>${failures.map(state=>`<p>${esc(supportedLabel(kind,state.key))}：${esc(state.error)}</p>`).join('')}</details>`:''}</section>${cards}${profileFor(kind)?.features.includes('dual')?`<section class="card feature-card" id="device-connections"><h2>已连接设备</h2><p class="muted">仅查看连接记录，请在系统蓝牙设置中管理连接。</p>${s?.peers_error?'<p class="muted">连接记录未更新，等待自动更新。</p>':s&&!s.peers_complete?'<p class="muted">设备返回了部分记录。</p>':''}${peers}</section>`:''}`;
+}
+export function supportedPeerSheet(p:Peer,stale:boolean){return `<dialog id="peer-dialog" aria-labelledby="peer-title"><div class="sheet-heading"><h2 id="peer-title">${esc(p.name||'未命名设备')}</h2><button id="peer-close" class="round-close" aria-label="关闭设备详情">${glyph('close')}</button></div><div class="peer-sheet-status"><span class="peer-icon">${glyph(deviceIcon(p.name))}</span><span>${stale?'上次记录 · 状态待更新':esc(peerStateLabel(p.state))}</span></div><p class="muted">此机型当前仅查看连接记录。请在系统蓝牙设置中管理连接。</p></dialog>`}
+// Basic periodic readings contain no EQ probe. Keep that independent setting,
+// but always preserve the newest battery, identity and timestamp through a write.
+export function latestSupportedReading(snapshot:SupportedSnapshot,reading:Reading|undefined):SupportedSnapshot{
+ return reading&&reading.sampled>=snapshot.reading.sampled?{...snapshot,reading:{...reading,eq:snapshot.reading.eq,presets:snapshot.reading.presets}}:snapshot;
+}
+export function mergeSupportedUpdate(before:SupportedSnapshot,update:SupportedUpdate):SupportedSnapshot{
+ const keys=new Set(update.controls.map(c=>c.key));
+ const controls=[...before.controls.filter(c=>sourceKey(c.key)!==update.state.key&&!keys.has(c.key)),...update.controls];
+ const reading={...before.reading};
+ if(update.state.key==='eq'){reading.eq=single(update.state,2);reading.presets=update.state.fields[3]??before.reading.presets}
+ return {...before,reading,states:before.states.some(s=>s.key===update.state.key)?before.states.map(s=>s.key===update.state.key?update.state:s):[...before.states,update.state],controls};
+}
+export function invalidateSupportedControl(before:SupportedSnapshot,key:string,error:string):SupportedSnapshot{
+ const source=sourceKey(key);
+ return {...before,reading:source==='eq'?{...before.reading,eq:null,presets:[]}:before.reading,controls:before.controls.filter(c=>sourceKey(c.key)!==source),states:before.states.map(s=>s.key===source?{...s,fields:{},error}:s)};
+}
+export function demoSupportedReading(kind:DeviceKind):Reading{
+ const p=profileFor(kind)!;
+ return {model:p.model??'演示型号',firmware:'演示固件',battery:p.form==='headband'||p.form==='neckband'?[82,null,null,null]:p.form==='glasses'?[82,82,79,null]:[82,82,79,65],charging:false,eq:null,presets:[],sampled:Date.now()};
+}
+export function demoSupported(kind:DeviceKind):SupportedSnapshot{
+ const p=profileFor(kind)!,states:SupportedState[]=[],controls:SupportedControl[]=[];
+ const add=(key:string,value:number,options:number[])=>controls.push({key,value,options});
+ for(const key of p.features){
+  let fields:Record<number,number[]>={1:[1]};
+  if(key==='anc'){fields={1:[0,0]};const values=Object.keys(p.anc_modes??{}).map(Number);if(values.length)add('anc_mode',0,values)}
+  else if(key==='eq'){const values=Object.keys(p.eq_presets??{}).map(Number);const first=kind==='buds7'&&values.includes(5)?5:values[0];fields=first===undefined?{}:{2:[first],3:values};if(first!==undefined)add(key,first,values)}
+  else if(['auto_pause','dual','latency','quality'].includes(key)){fields={[key==='latency'||key==='quality'?2:1]:[1]};add(key,1,[0,1])}
+  else if(['double','triple'].includes(key)){const values=Object.keys(key==='double'?p.double_actions??{}:p.triple_actions??{}).map(Number),left=values.includes(1)?1:values[0],right=values.includes(2)?2:left;fields=left===undefined?{}:{1:[left],2:[right]};if(left!==undefined){add(key+'_left',left,values);add(key+'_right',right,values)}}
+  else if(key==='swipe'){const values=Object.keys(p.swipe_actions??{}).map(Number);fields={1:[0],2:[0]};if(values.includes(0))add(key,0,values)}
+  states.push({key,fields,error:null});
+ }
+ const reading=demoSupportedReading(kind),eq=states.find(s=>s.key==='eq');if(eq){reading.eq=eq.fields[2]?.[0]??null;reading.presets=eq.fields[3]??[]}
+ const identityVerified=p.resource_ids.length>0;
+ return {reading,states,controls:identityVerified?controls:controls.map(c=>({...c,options:[]})),identity_verified:identityVerified,peers:p.features.includes('dual')?[{address:'001122334455',name:'模拟手机',state:1,preferred:0,auto_connect:1}]:[],peers_complete:true,peers_error:null};
+}

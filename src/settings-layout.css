@@ -1,0 +1,28 @@
+/* Shared desktop hierarchy, adapted from Huawei's PC settings reference.
+   These dimensions are application tokens, not official HarmonyOS metrics. */
+:root{--settings-title:15px;--settings-body:14px;--settings-caption:12px;--settings-line:22px;--settings-inset:20px;--settings-row:56px}
+.shell{line-height:var(--settings-line);letter-spacing:normal}
+.shell .device-content .feature-card{padding:12px var(--settings-inset);margin-block:0 16px;background:var(--card);border:0;border-radius:16px;box-shadow:var(--shadow)}
+.shell .device-content .feature-card :is(.section-heading,.connections-heading){padding:0;margin:0;min-height:36px;border:0;color:var(--text)}
+.shell .device-content .feature-card h2{font-size:var(--settings-title);font-weight:600;line-height:24px;color:var(--text);padding:0;margin:0;min-height:36px;display:flex;align-items:center;gap:8px}
+.shell .device-content .feature-card h2>.ui-icon{display:none}
+.shell .device-content .feature-row{min-height:var(--settings-row);padding:10px 0;margin:0;gap:12px;border-radius:0;font-size:var(--settings-body);line-height:var(--settings-line);font-weight:400;letter-spacing:normal}
+.shell .device-content .feature-row:last-child{border-bottom:0}
+.shell .device-content .feature-row>.muted{font-size:var(--settings-body);line-height:var(--settings-line);margin:0;text-align:right;max-width:58%;overflow-wrap:anywhere}
+.shell .device-content .feature-label{gap:12px;line-height:var(--settings-line);min-width:0}
+.shell .device-content .feature-label>.ui-icon{width:22px;height:22px;flex:none}
+.shell .device-content .feature-card>p.muted{font-size:var(--settings-caption);line-height:20px;margin:4px 0 12px}
+.shell .device-content .noise-heading h3{font-size:var(--settings-body);font-weight:400;line-height:var(--settings-line)}
+.shell .device-content .noise-heading>.feature-row{min-height:40px;padding:0;border:0}
+.shell .device-content #studio-connections>.feature-row{padding:10px 0!important;min-height:var(--settings-row)!important;margin:0;border-radius:0}
+.shell .device-content .feature-card .select-control,.shell .device-content .feature-card select{font-size:var(--settings-body);line-height:var(--settings-line)}
+.shell .device-content .peer-list{padding:8px 0 4px}
+.shell.compact{--settings-inset:16px;--settings-row:52px}
+.shell .device-content [data-waiting=true] :is(button:disabled,input:disabled,.select-control.is-disabled){opacity:1;cursor:progress}
+.setting-pending{position:relative}
+.setting-pending::after{content:'';position:absolute;right:0;bottom:2px;width:12px;height:12px;border:1.5px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:setting-sync .8s linear infinite;pointer-events:none}
+.noise-control.setting-pending::after{right:50%;bottom:0}
+.noise-modes button[data-pending=true] .noise-disc{box-shadow:0 0 0 2px var(--selected-text)}
+.shell .setting-feedback{color:var(--muted);font-size:var(--settings-caption);line-height:20px;margin:4px 0 8px}
+@keyframes setting-sync{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.setting-pending::after{animation:none}}
