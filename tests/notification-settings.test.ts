@@ -39,6 +39,6 @@ test('settings render the exact preference values, escape errors and explain pre
  const html=renderNotificationSettings({...defaults,disconnected:false},'native',{...state(),error:'<script>bad</script>',feedback:'<submitted>'});
  assert.match(html,/id="notification-pref-connected"[^>]* checked/);assert.doesNotMatch(html,/id="notification-pref-disconnected"[^>]* checked/);
  assert.ok(html.includes('&lt;script&gt;bad&lt;/script&gt;'));assert.ok(html.includes('&lt;submitted&gt;'));assert.equal((html.match(/role="switch"/g)||[]).length,3);
- assert.match(html,/id="notification-test" disabled/);
- for(const environment of ['preview','browser'] as const){const preview=renderNotificationSettings(defaults,environment,state());assert.match(preview,/不会发送/);assert.match(preview,/id="notification-test" disabled/);assert.match(preview,/id="notification-open-settings" disabled/);}
+ assert.match(html,/id="notification-test"[^>]* disabled/);
+ for(const environment of ['preview','browser'] as const){const preview=renderNotificationSettings(defaults,environment,state());assert.match(preview,/不会发送/);assert.match(preview,/id="notification-test"[^>]* disabled/);assert.match(preview,/id="notification-open-settings"[^>]* disabled/);}
 });

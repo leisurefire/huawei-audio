@@ -9,14 +9,12 @@ button.peer-switch:active:not(:disabled){transform:none}
 .noise-modes>button:active:not(:disabled) .noise-disc,.eq-options button:active:not(:disabled) .ui-icon{transform:scale(.92)}
 .peer-switch .switch-knob,input[type=checkbox]::before{transition:transform var(--motion-state) var(--motion-ease)}
 .select-control::after{transition:transform var(--motion-state) var(--motion-ease)}
-.select-menu,.select-menu-exit{transform-origin:top right}
-:is(.select-menu,.select-menu-exit)[data-side=above]{transform-origin:bottom right}
+.select-menu,.select-menu-exit{transform-origin:top left}
+:is(.select-menu,.select-menu-exit)[data-side=above]{transform-origin:bottom left}
 .select-menu-exit{pointer-events:none}
 #peer-dialog{transform-origin:center bottom}
 #peer-dialog[open]::backdrop{animation:backdrop-in 180ms var(--motion-ease)}
 #peer-dialog.motion-exiting::backdrop{animation:backdrop-out 120ms var(--motion-ease) forwards}
 @keyframes backdrop-in{from{background-color:transparent;backdrop-filter:blur(0)}to{background-color:var(--overlay-backdrop);backdrop-filter:blur(3px)}}
 @keyframes backdrop-out{from{background-color:var(--overlay-backdrop);backdrop-filter:blur(3px)}to{background-color:transparent;backdrop-filter:blur(0)}}
-.shell[data-busy=true] :is(#read,#probe,#studio-probe,#refresh-connections,#scan) .ui-icon[data-icon=refresh]{animation:refresh-turn 900ms linear infinite;transform-origin:center}
-@keyframes refresh-turn{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after,*::backdrop{animation:none!important;transition:none!important}button:active:not(:disabled),.noise-modes>button:active:not(:disabled) .noise-disc,.eq-options button:active:not(:disabled) .ui-icon{transform:none}}

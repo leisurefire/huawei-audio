@@ -1,3 +1,4 @@
+import {starRing,loadingStatus} from './ui/loading.ts';
 import {profileFor,type DeviceKind} from './catalog.ts';
 import {settingControl} from './setting-control.ts';
 import {deviceIcon} from './devices.ts';
@@ -48,7 +49,7 @@ export function stateValue(kind:string,state:SupportedState){
  if(value!==null)return supportedOptionLabel(kind,state.key,value);
  return Object.keys(state.fields).length?'已读取，当前值暂不可解释':'设备未返回状态';
 }
-export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,busy:boolean,connected:boolean,peers:string){
+export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,busy:boolean,connected:boolean,peers:string,reading=false){
  const mode=s?.controls.find(c=>c.key==='anc_mode')?.value;
  const groups=[{name:'声音体验',id:'supported-sound',keys:['anc','eq','quality','latency']},{name:'手势与佩戴',id:'supported-gestures',keys:['auto_pause','double','triple','long','swipe','power','language']},{name:'连接设置',id:'supported-connectivity',keys:['dual']}];
  const cards=groups.map(group=>{
@@ -63,7 +64,7 @@ export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,bus
   }).join('')}${states.map(state=>settingRow({label:supportedLabel(kind,state.key),description:state.error?'尚未读取，稍后自动更新':'当前仅支持查看，暂不可调整',content:`<span class="state-value">${esc(stateValue(kind,state))}</span>`,readOnly:true,className:'supported-readonly'})).join('')}</section>`;
  }).join('');
  const failures=s?.states.filter(state=>state.error)??[];
- return `<section class="card feature-card compatibility-status" id="supported-overview"><div class="section-heading"><h2>设备功能</h2><button id="supported-probe" ${busy||!connected?'disabled':''}>${busy?'正在读取…':s?'刷新功能':'读取设备功能'}</button></div><p class="muted"><span class="validation-badge">待实机验证</span> 已适配公开协议，实际功能以设备返回为准。</p>${!s?'<p class="muted">正在获取设备功能…</p>':!s.identity_verified?'<p class="muted">当前设备身份尚未核实，仅显示读取结果。</p>':''}${s&&!s.states.length?'<p class="muted">此机型目前提供电量和设备信息。</p>':''}${failures.length?`<p class="muted">${failures.length} 项功能未读到；稍后会自动更新。</p><details class="diagnostics"><summary>查看读取详情</summary>${failures.map(state=>`<p>${esc(supportedLabel(kind,state.key))}：${esc(state.error)}</p>`).join('')}</details>`:''}</section>${cards}${profileFor(kind)?.features.includes('dual')?`<section class="card feature-card" id="device-connections"><h2>已连接设备</h2><p class="muted">仅查看连接记录，请在系统蓝牙设置中管理连接。</p>${s?.peers_error?'<p class="muted">连接记录未更新，等待自动更新。</p>':s&&!s.peers_complete?'<p class="muted">设备返回了部分记录。</p>':''}${peers}</section>`:''}`;
+ return `<section class="card feature-card compatibility-status" id="supported-overview"><div class="section-heading"><h2>设备功能</h2><button id="supported-probe" ${busy||reading||!connected?'disabled':''}>${reading?starRing()+'正在读取…':s?'刷新功能':'读取设备功能'}</button></div><p class="muted"><span class="validation-badge">待实机验证</span> 已适配公开协议，实际功能以设备返回为准。</p>${!s?`<p class="muted">${reading&&connected?loadingStatus('正在获取设备功能…'):'尚未读取设备功能'}</p>`:!s.identity_verified?'<p class="muted">当前设备身份尚未核实，仅显示读取结果。</p>':''}${s&&!s.states.length?'<p class="muted">此机型目前提供电量和设备信息。</p>':''}${failures.length?`<p class="muted">${failures.length} 项功能未读到；稍后会自动更新。</p><details class="diagnostics"><summary>查看读取详情</summary>${failures.map(state=>`<p>${esc(supportedLabel(kind,state.key))}：${esc(state.error)}</p>`).join('')}</details>`:''}</section>${cards}${profileFor(kind)?.features.includes('dual')?`<section class="card feature-card" id="device-connections"><h2>已连接设备</h2><p class="muted">仅查看连接记录，请在系统蓝牙设置中管理连接。</p>${s?.peers_error?'<p class="muted">连接记录未更新，等待自动更新。</p>':s&&!s.peers_complete?'<p class="muted">设备返回了部分记录。</p>':''}${peers}</section>`:''}`;
 }
 export function supportedPeerSheet(p:Peer,stale:boolean){return peerDialog(p.name,`<div class="peer-sheet-status"><span class="peer-icon">${glyph(deviceIcon(p.name))}</span><span>${stale?'上次记录 · 状态待更新':esc(peerStateLabel(p.state))}</span></div><p class="muted">此机型当前仅查看连接记录。请在系统蓝牙设置中管理连接。</p>`) }
 // Basic periodic readings contain no EQ probe. Keep that independent setting,

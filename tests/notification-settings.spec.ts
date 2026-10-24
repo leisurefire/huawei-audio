@@ -27,8 +27,10 @@ test('notification settings do not send automatically and an explicit test repor
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('preferences')!).disconnected)).toBe(false);
  await page.evaluate(()=>{(window as any).holdNotificationTest=true});await page.locator('#notification-test').click();
  await expect(page.locator('#notification-test')).toBeDisabled();await expect(page.locator('#notification-refresh')).toHaveCount(0);
+ await expect(page.locator('#notification-test .star-ring')).toHaveCount(1);await expect(page.locator('#notification-test')).toHaveAttribute('aria-busy','true');
  await page.evaluate(()=>{document.getElementById('notification-test')!.dispatchEvent(new MouseEvent('click',{bubbles:true}));(window as any).resolveNotificationTest()});
  await expect(page.locator('.notification-result')).toContainText('已提交给 Windows，请查看通知');
+ await expect(page.locator('#notification-test .star-ring')).toHaveCount(0);await expect(page.locator('#notification-test')).toHaveAttribute('aria-busy','false');
  expect(await page.evaluate(()=>(window as any).notificationCalls.filter((x:string)=>x==='test_notification'))).toHaveLength(1);
  await page.reload();await page.locator('#settings').click();await expect(page.getByRole('switch',{name:'设备断开',exact:true})).not.toBeChecked();
 });

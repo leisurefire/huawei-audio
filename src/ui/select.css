@@ -6,17 +6,24 @@
 .select-control::after{content:'';position:absolute;right:8px;top:50%;width:8px;height:8px;border:0;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);color:var(--muted);pointer-events:none;transition:transform .16s}
 .select-control:has([aria-expanded=true])::after{transform:translateY(-25%) rotate(225deg)}
 .shell:not(.compact) .select-control{background:transparent}
-.select-control:is(:hover,[data-preview-state=hover]):not(.is-disabled){background:var(--state-hover)}
-.select-control:is(:active,[data-preview-state=pressed]):not(.is-disabled),.select-control:has([aria-expanded=true]){background:var(--state-pressed)}
+.select-control::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:transparent}
+.select-control:is(:hover,[data-preview-state=hover]):not(.is-disabled)::before{background:var(--state-hover)}
+.select-control:is(:active,[data-preview-state=pressed]):not(.is-disabled)::before,.select-control:has([aria-expanded=true])::before{background:var(--state-pressed)}
 :is(.select-menu,.select-menu-exit){position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--floating-border);border-radius:12px;background:var(--raised);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px;font:var(--settings-body) var(--font-ui);z-index:1000}
 :is(.select-menu,.select-menu-exit) [role=option]{position:relative;padding:10px 36px 10px 12px;min-height:40px;border-radius:var(--radius-control);line-height:20px;cursor:pointer;overflow-wrap:anywhere}
 :is(.select-menu,.select-menu-exit) [role=option]+[role=option]{margin-top:2px}
 :is(.select-menu,.select-menu-exit) [aria-selected=true]{background:var(--selected);color:var(--selected-text);font-weight:500}
 :is(.select-menu,.select-menu-exit) [aria-selected=true]::after{content:'';position:absolute;right:12px;top:14px;width:12px;height:7px;border-bottom:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(-45deg)}
-:is(.select-menu,.select-menu-exit) [role=option].is-active{background:var(--state-hover);outline:1px solid var(--focus-ring);outline-offset:-2px}
+:is(.select-menu,.select-menu-exit) [role=option].is-active{background:var(--state-hover)}
+:is(.select-menu,.select-menu-exit)[data-input=keyboard] [role=option].is-active{outline:2px solid var(--focus-ring);outline-offset:-2px}
 :is(.select-menu,.select-menu-exit) [aria-selected=true].is-active{background:var(--selected)}
 :is(.select-menu,.select-menu-exit) [aria-disabled=true]{opacity:var(--disabled-opacity);cursor:not-allowed}
 :is(.select-menu,.select-menu-exit) [role=option]:active:not([aria-disabled=true]){background:var(--state-pressed)}
 .noise-heading .select-control{min-width:72px;max-width:210px;background:transparent}
 @media(max-width:420px){.noise-heading .select-control{max-width:190px}}
 @media(prefers-reduced-motion:reduce){.select-control::after{transition:none}}
+/* Web content behind a popover participates in this material; desktop windows do not. */
+@supports(backdrop-filter:blur(1px)){
+ :is(.select-menu,.select-menu-exit){background:var(--floating-surface);backdrop-filter:blur(var(--material-blur)) saturate(1.1)}
+}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active){:is(.select-menu,.select-menu-exit){background:var(--raised);backdrop-filter:none}}

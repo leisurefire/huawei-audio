@@ -1,1 +1,13 @@
 body{padding:28px;min-width:1050px}#components{max-width:1440px;margin:auto}header{margin-bottom:20px}header p{color:var(--muted);margin-top:8px}header .segmented{min-width:160px}h1{font-size:24px}.card{padding:20px;margin:18px 0}.spec-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin:16px 0 24px}.spec-cell{min-width:0;min-height:74px;display:flex;align-items:flex-start;flex-direction:column;gap:16px;padding:6px}.state-label{font-size:12px;color:var(--muted)}.spec-cell .primary{min-width:120px}.sample-switch{display:flex;align-items:center;gap:12px;font-size:13px}.spec-cell .segmented{width:100%}.spec-cell .segmented button{padding:6px 8px;font-size:13px}.spec-cell .select-control,.spec-cell .search-control{width:100%;min-width:0}.spec-cell input[type=range]{width:100%}.content-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:18px}.content-grid>.card{margin:0}.content-grid h2{margin-bottom:16px}.menu-spec{position:static;width:100%;margin-top:16px;box-shadow:none}.empty>.ui-icon{display:block}.content-grid .empty{grid-column:auto;padding:24px 16px}.content-grid .banner{margin-top:16px}.content-grid .error button{margin:10px 0 0}.content-grid .setting-line h2{margin:0;font-size:15px}
+.loading-review-heading{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.loading-review-heading p{margin:6px 0 0}
+.loading-samples{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:24px;margin-top:20px}
+.loading-hero,.loading-example{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;min-height:210px;border-radius:16px;background:var(--canvas)}
+.loading-hero>strong{font-size:16px;font-weight:500}.loading-hero>.muted{margin-top:-10px;font-size:12px}
+.loading-example>.loading-status{font-size:13px}.loading-review[data-paused=true] :is(.star-ring-comet,.star-ring-trail,.star-ring-track,.star-ring-sample){animation-play-state:paused!important}
+/* Explicit play is an opt-in for this preview only, including reduced-motion systems. */
+.loading-review[data-paused=false] .star-ring-comet{animation:var(--orbit-position) var(--orbit-period) linear var(--orbit-delay) infinite,star-ring-depth var(--orbit-period) steps(1,end) var(--orbit-delay) infinite!important}
+.loading-review[data-paused=false] .star-ring-trail{animation:var(--orbit-curve) var(--orbit-period) linear var(--orbit-delay) infinite!important}
+.loading-review[data-paused=false] .star-ring-track{animation:star-ring-float var(--orbit-period) linear var(--orbit-delay) infinite!important}
+
+.loading-review[data-paused=false] .star-ring-sample{animation:var(--sample-motion) var(--orbit-period) linear var(--orbit-delay) infinite!important}

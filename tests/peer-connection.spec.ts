@@ -33,8 +33,10 @@ for(const kind of ['studio','freeclip']){
  for(const mode of ['delayed','transient'])test(`${kind}: ${mode} connection confirms inside open sheet without replay`,async({page})=>{
   await setup(page,kind,mode);
   await expect(page.getByRole('button',{name:'正在确认连接…'})).toBeDisabled();await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('#peer-dialog .star-ring')).toHaveCount(1);
   await page.clock.runFor(4000);
   await expect(page.locator('.peer-sheet-status')).toContainText('已连接');await expect(page.getByRole('button',{name:'断开连接',exact:true})).toBeEnabled();
+  await expect(page.locator('#peer-dialog .star-ring')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await page.evaluate(()=>(window as any).freshReads)).toBe(2);
   expect(await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd.startsWith('manage_')).length)).toBe(1);

@@ -1,4 +1,5 @@
 import './ui/styles.css';
+import {starRing,loadingStatus,markSettingPending} from './ui/loading.ts';
 import {settingRow} from './ui/setting-row.ts';
 import {settingIcon} from './ui/setting-icons.ts';
 import {selectControl} from './ui/controls.ts';
@@ -13,7 +14,7 @@ import {renderProductCatalog} from './product-catalog';
 import {enterSurface,exitSurface} from './motion';
 import {productImage,installArtworkFallbacks} from './appearance';
 import {reconcile} from './reconcile';
-import {peerCards,peerSheet,loadRecords,connectedFirst,type PeerRecord} from './devices';
+import {peerCards,peerSheet,peerActionPendingText,loadRecords,connectedFirst,type PeerRecord} from './devices';
 import {studioCards,demoStudio,mergeStudioSetting,invalidateStudioSetting,type StudioSnapshot,type StudioSettingUpdate} from './studio';
 import {decorate} from './decorate';
 import {settingDescription,freeclipEqDescription} from './ui/setting-copy.ts';
@@ -42,6 +43,7 @@ let pendingControl:{id:string;value:number}|null=null;
 async function changeSetting(control:HTMLSelectElement|HTMLInputElement,action:(value:number)=>Promise<void>){if(busy)return;const value=settingValue(control);pendingControl={id:control.id,value};try{await action(value)}finally{pendingControl=null}}
 let prefs=preferences(localStorage.getItem('preferences')),devices:Device[]=[],selected='',readings=new Map<string,Reading>(),error='',scanError='',scanning=false,notificationError='',busy=false,settings=false,about=false,closeDialog=false,notice:Notice|null=null;
 let refreshBusy=false;
+let pendingEq:number|null=null;
 const isIoDeferred=(e:unknown)=>/EARPAN_IO_DEFERRED|设备操作正在进行|另一个耳畔读取、观察或控制操作正在进行/.test(String(e));
 const deferredReads=new Map<string,ReturnType<typeof setTimeout>>();
 function deferInitial(id:string){if(deferredReads.has(id))return;const g=generation;deferredReads.set(id,setTimeout(()=>{deferredReads.delete(id);if(g===generation&&devices.some(d=>d.id===id&&d.connected)){initializedDevices.delete(id);void ensureInitial();}},2500));}
@@ -57,7 +59,7 @@ async function reconnectDevice(id:string){
  connectionTimer=setTimeout(()=>{if(connecting===id){connecting='';error='暂时未能连接，请确认设备已开机并在附近';render()}},20000);
  }catch(e){connecting='';error=String(e);render()}
 }
-function historyCards(){return history.length?`<section class="known-products"><h2>最近使用</h2><p class="muted">点击设备，重新连接</p>${history.map(d=>`<button class="known-product" data-reconnect="${esc(d.id)}" ${connecting?'disabled':''}>${productImage(d.kind,undefined,d.name)}<span><strong>${esc(d.name.replace('HUAWEI ',''))}</strong><small>${connecting===d.id?'正在连接…':'连接'}</small></span></button>`).join('')}</section>`:'<section class="card empty"><h2>连接你的设备</h2><p class="muted">在 Windows 蓝牙设置中连接耳机后，会自动显示在这里。</p></section>'}
+function historyCards(){return history.length?`<section class="known-products"><h2>最近使用</h2><p class="muted">点击设备，重新连接</p>${history.map(d=>`<button class="known-product" data-reconnect="${esc(d.id)}" ${connecting?'disabled':''}>${productImage(d.kind,undefined,d.name)}<span><strong>${esc(d.name.replace('HUAWEI ',''))}</strong><small>${connecting===d.id?starRing()+'正在连接…':'连接'}</small></span></button>`).join('')}</section>`:'<section class="card empty"><h2>连接你的设备</h2><p class="muted">在 Windows 蓝牙设置中连接耳机后，会自动显示在这里。</p></section>'}
 const tracker=new EventTracker(!demo);
 const notificationEnvironment=demo?'preview':native?'native':'browser';
 const notificationSettings:NotificationSettingsState={status:null,busy:null,error:'',feedback:''};
@@ -113,7 +115,7 @@ async function syncDeviceEvents(){
 async function refreshEventPeers(){
  const id=[...pendingPeers].find(id=>devices.some(d=>d.id===id&&d.connected)&&Date.now()-(peersRefreshed.get(id)??0)>=3000);if(!id||busy||refreshBusy)return;
  const d=devices.find(d=>d.id===id)!,epoch=connectedSince.get(id),revision=peerRevision;
- pendingPeers.delete(id);refreshBusy=true;const started=Date.now();
+ pendingPeers.delete(id);refreshBusy=true;const started=Date.now();render();
  try{
   if(d.kind==='studio'){
    const result=await invoke<Pick<StudioSnapshot,'dual_enabled'|'dual_error'|'peers'|'peers_error'|'peers_complete'|'peers_notice'>>('refresh_studio_connections',{id});
@@ -129,13 +131,13 @@ const peerStorageKey=demo?'demo-peer-records':'peer-records';
 let peerRecords=loadRecords(localStorage.getItem(peerStorageKey));
 let activePeer='',deletePeer=false;
 let peerRevision=0;
-let peerPending:{id:string;address:string;text:string}|null=null;
+let peerPending:{id:string;address:string;action:string;text:string}|null=null;
 let peerFailure:{id:string;address:string;action:ConnectionAction;text:string}|null=null;
 async function recoverPeerConnection(d:Device,address:string,action:ConnectionAction,g:number){
  const epoch=connectedSince.get(d.id),revision=peerRevision;
  const currentOperation=()=>g===generation&&revision===peerRevision&&connectedSince.get(d.id)===epoch&&!!devices.find(x=>x.id===d.id)?.connected;
  if(!currentOperation())return;
- error='';peerPending={id:d.id,address,text:action==='connect'?'正在确认连接…':'正在确认断开…'};render();
+ error='';peerPending={id:d.id,address,action,text:action==='connect'?'正在确认连接…':'正在确认断开…'};render();
  const outcome=await confirmConnection({address,action,current:currentOperation,read:async()=>{
   if(d.kind==='studio'){
    const result=await invoke<Pick<StudioSnapshot,'dual_enabled'|'dual_error'|'peers'|'peers_error'|'peers_complete'|'peers_notice'>>('refresh_studio_connections',{id:d.id,fresh:true});
@@ -180,9 +182,9 @@ function featureCards(d:Device){
   const description=!s.options.length?'当前仅支持查看，暂不可调整':settingDescription(s.key);
   return settingRow({label,description,icon:settingIcon(s.key),controlId:`feature-${s.key}`,content:settingControl('feature',s.key,label,s.value,Object.fromEntries(s.options.map(v=>[v,optionLabel(s.key,v)])),busy||!d.connected||s.value===null||!s.options.includes(s.value),description)});
  }).join('');
- return `<section class="card feature-card"><div class="section-heading"><h2>耳机设置</h2></div>${rows??'<p class="muted">等待读取</p>'}<p class="muted wear-status">${esc(wearStates.get(d.id)??'尚未取得佩戴事件，状态未知')}</p></section><section class="card feature-card" id="device-connections"><h2>设备管理</h2>${f?.peers_error?'<p class="muted">设备状态未更新，等待自动更新</p>':''}${deviceCards()}</section>`;
+ return `<section class="card feature-card"><div class="section-heading"><h2>耳机设置</h2></div>${rows??`<p class="muted">${refreshBusy&&d.connected?loadingStatus('正在读取耳机设置…'):'尚未读取耳机设置'}</p>`}<p class="muted wear-status">${esc(wearStates.get(d.id)??'尚未取得佩戴事件，状态未知')}</p></section><section class="card feature-card" id="device-connections"><h2>设备管理</h2>${f?.peers_error?'<p class="muted">设备状态未更新，等待自动更新</p>':''}${deviceCards()}</section>`;
 }
-async function featureAction(key?:string,value?:number,address?:string,action?:string){const focusKey=document.activeElement?.id;const d=current();if(!d||d.kind!=='freeclip'||busy||(!key&&!address&&refreshBusy))return;const foreground=!!key||!!address;if(address){peerRevision++;peerFailure=null;if(isConnectionAction(action!))peerPending={id:d.id,address,text:action==='connect'?'正在连接…':'正在断开…'}}const revision=peerRevision;if(foreground)busy=true;else refreshBusy=true;error='';const g=generation;render();try{let f=features.get(d.id);if(demo){if(!f)f=demoFeatures();if(key){const s=f.settings.find(s=>s.key===key);if(s&&s.options.includes(value!))s.value=value!}else if(address){const p=f.peers.find(p=>p.address===address);if(p&&peerActionAllowed(p,action!)){if(action==='connect')p.state=1;if(action==='disconnect')p.state=0;if(action==='preferred'){for(const row of f.peers)row.preferred=0;p.preferred=1}if(action==='clear_preferred'){for(const row of f.peers)if(row.preferred!==null)row.preferred=0}if(action==='auto_on')p.auto_connect=1;if(action==='auto_off')p.auto_connect=0;if(action==='unpair')f.peers=f.peers.filter(x=>x.address!==address)}}}else if(address){const peers=await invoke<Peer[]>('manage_peer',{id:d.id,address,action});if(f){f.peers=peers;f.peers_error=null}}else if(key){const s=await invoke<Setting>('set_feature',{id:d.id,key,value});if(f)f.settings=f.settings.map(x=>x.key===key?s:x)}else{f=await invoke<Features>('probe_features',{id:d.id})}if(g===generation&&(foreground||revision===peerRevision)&&f){features.set(d.id,f);if(!f.peers_error)rememberPeers(d.id,f.peers)}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(address&&isConnectionAction(action!)){const f=features.get(d.id);if(f)f.peers_error='正在确认设备连接状态';await recoverPeerConnection(d,address,action!,g);return}error=String(e);if(key){const f=features.get(d.id);if(f)f.settings=f.settings.map(s=>s.key===key?{...s,value:null,options:[],error:String(e)}:s)}else if(address){const f=features.get(d.id);if(f){f.peers=[];f.peers_error='操作结果未知，等待自动更新；'+String(e)}}else if(!features.has(d.id)){features.delete(d.id)}}finally{if(address)peerPending=null;if(foreground)busy=false;else refreshBusy=false;render();if(foreground&&focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}}
+async function featureAction(key?:string,value?:number,address?:string,action?:string){const focusKey=document.activeElement?.id;const d=current();if(!d||d.kind!=='freeclip'||busy||(!key&&!address&&refreshBusy))return;const foreground=!!key||!!address;if(address){peerRevision++;peerFailure=null;peerPending={id:d.id,address,action:action!,text:peerActionPendingText(action!)}}const revision=peerRevision;if(foreground)busy=true;else refreshBusy=true;error='';const g=generation;render();try{let f=features.get(d.id);if(demo){if(!f)f=demoFeatures();if(key){const s=f.settings.find(s=>s.key===key);if(s&&s.options.includes(value!))s.value=value!}else if(address){const p=f.peers.find(p=>p.address===address);if(p&&peerActionAllowed(p,action!)){if(action==='connect')p.state=1;if(action==='disconnect')p.state=0;if(action==='preferred'){for(const row of f.peers)row.preferred=0;p.preferred=1}if(action==='clear_preferred'){for(const row of f.peers)if(row.preferred!==null)row.preferred=0}if(action==='auto_on')p.auto_connect=1;if(action==='auto_off')p.auto_connect=0;if(action==='unpair')f.peers=f.peers.filter(x=>x.address!==address)}}}else if(address){const peers=await invoke<Peer[]>('manage_peer',{id:d.id,address,action});if(f){f.peers=peers;f.peers_error=null}}else if(key){const s=await invoke<Setting>('set_feature',{id:d.id,key,value});if(f)f.settings=f.settings.map(x=>x.key===key?s:x)}else{f=await invoke<Features>('probe_features',{id:d.id})}if(g===generation&&(foreground||revision===peerRevision)&&f){features.set(d.id,f);if(!f.peers_error)rememberPeers(d.id,f.peers)}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(address&&isConnectionAction(action!)){const f=features.get(d.id);if(f)f.peers_error='正在确认设备连接状态';await recoverPeerConnection(d,address,action!,g);return}error=String(e);if(key){const f=features.get(d.id);if(f)f.settings=f.settings.map(s=>s.key===key?{...s,value:null,options:[],error:String(e)}:s)}else if(address){const f=features.get(d.id);if(f){f.peers=[];f.peers_error='操作结果未知，等待自动更新；'+String(e)}}else if(!features.has(d.id)){features.delete(d.id)}}finally{if(address)peerPending=null;if(foreground)busy=false;else refreshBusy=false;render();if(foreground&&focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}}
 
 const icon=(studio=false,r?:Reading,d=current())=>productImage(d?.kind??studio,(r??readings.get(d?.id??''))?.appearance,d?.name);
 
@@ -220,7 +222,7 @@ function catalogPanel(){return panel?'':renderProductCatalog(catalogOpen,devices
 function extendedLayout(d:Device|undefined,r:Reading|undefined){
  if(!d||!isExtended(d.kind)||settings||about)return;
  const host=root.querySelector('.device-content');if(!host)return;
- const cards=supportedCards(d.kind,supported.get(d.id),busy,d.connected,deviceCards());
+ const cards=supportedCards(d.kind,supported.get(d.id),busy,d.connected,deviceCards(),refreshBusy);
  if(panel){
   host.querySelector('.quick-sound')?.remove();host.insertAdjacentHTML('beforeend',cards);
   const readButton=host.querySelector('#read');if(readButton){readButton.setAttribute('aria-label','读取电量');const caption=readButton.querySelector('small');if(caption)caption.textContent='电量与连接'}
@@ -303,7 +305,7 @@ async function studioAction(key?:string,value?:number){const d=current();if(!d||
 
 async function studioPeerAction(address:string,action:string){
  const d=current();if(!d||d.kind!=='studio'||busy)return;const s=studios.get(d.id);if(!s)return;
- const g=generation;peerRevision++;studioRevision++;peerFailure=null;if(isConnectionAction(action))peerPending={id:d.id,address,text:action==='connect'?'正在连接…':'正在断开…'};busy=true;error='';render();
+ const g=generation;peerRevision++;studioRevision++;peerFailure=null;peerPending={id:d.id,address,action,text:peerActionPendingText(action)};busy=true;error='';render();
  try{if(demo){const p=s.peers?.find(p=>p.address===address);if(p&&peerActionAllowed(p,action)){if(action==='connect')p.state=1;if(action==='disconnect')p.state=0;if(action==='preferred'){s.peers?.forEach(p=>p.preferred=0);p.preferred=1}if(action==='clear_preferred'){s.peers?.forEach(row=>{if(row.preferred!==null)row.preferred=0})}if(action==='auto_on')p.auto_connect=1;if(action==='auto_off')p.auto_connect=0;if(action==='unpair')s.peers=s.peers?.filter(x=>x.address!==address)}}
  else {const result=await invoke<{peers:Peer[];complete:boolean;notice:string|null}>('manage_studio_peer',{id:d.id,address,action});if(g===generation){s.peers=result.peers;s.peers_complete=result.complete;s.peers_notice=result.notice;s.peers_error=null}}if(g===generation&&!s.peers_error&&s.peers)rememberPeers(d.id,s.peers)}
  catch(e){if(g===generation){if(isIoDeferred(e)){error='设备暂忙，本次未修改，请稍后再试';return}if(isConnectionAction(action)){s.peers_error='正在确认设备连接状态';await recoverPeerConnection(d,address,action,g);return}s.peers_error='操作结果未知，等待自动更新；'+String(e);error=String(e);setTimeout(()=>{if(g===generation&&current()?.id===d.id&&!busy)void refreshConnections(true)},1200)}}finally{peerPending=null;busy=false;render()}
@@ -312,7 +314,7 @@ async function refreshConnections(quiet=false){
  const d=current();if(!d?.connected||d.kind!=='studio'||busy||refreshBusy)return;
  const s=studios.get(d.id);if(!s){await studioAction();return}
  if(demo){render();return}
- const g=generation,revision=peerRevision;refreshBusy=true;if(!quiet)error='';
+ const g=generation,revision=peerRevision;refreshBusy=true;if(!quiet)error='';render();
  try{const result=await invoke<Pick<StudioSnapshot,'dual_enabled'|'dual_error'|'peers'|'peers_error'|'peers_complete'|'peers_notice'>>('refresh_studio_connections',{id:d.id});if(g===generation&&revision===peerRevision){Object.assign(s,result);if(!result.peers_error&&result.peers)rememberPeers(d.id,result.peers)}}
  catch(e){if(g===generation&&revision===peerRevision&&!isIoDeferred(e)){s.peers_error=String(e);if(!quiet)error=String(e)}}finally{refreshBusy=false;render()}
 }
@@ -335,7 +337,7 @@ function restoreView(v:ReturnType<typeof captureView>){
 function render(){queueMicrotask(()=>{void ensureInitial()});const view=captureView();const d=current(),r=d?readings.get(d.id):undefined,c=d?capability(d,r):null;const mounted=root;root=document.createElement('div');
  if(noticeWindow){const target=devices.find(x=>x.id===notice?.device_id)??devices.find(x=>notice?.detail.includes(x.name));const nr=target?readings.get(target.id):undefined;root.innerHTML=`<main class="notification"><span class="eyebrow" data-tauri-drag-region>耳畔 · ${demo?'模拟通知':'设备通知'}</span>${productImage(target?.kind??notice?.device_kind??'unknown',nr?.appearance,target?.name??notice?.detail)}<h2>${esc(notice?.title??'等待设备事件')}</h2><p>${esc(notice?.detail??'当前没有新通知')}</p>${notice?.kind!=='disconnected'?battery(nr,target?.kind??notice?.device_kind):''}<button id="dismiss">关闭通知</button></main>`;reconcile(mounted,root);root=mounted;decorate();bind();return;}
  root.innerHTML=`<div ${closeDialog?'inert':''} data-busy="${busy}" class="shell ${panel?'compact':''}">${!panel?`<aside><div class="brand" data-tauri-drag-region><b>◉</b> 耳畔</div><p class="muted">让声音，自在相伴</p><button class="nav ${!settings&&!about?'active':''}" id="device-page">◉ &nbsp; 我的设备</button><button class="nav ${settings?'active':''}" id="settings">⚙ &nbsp; 偏好设置</button><button class="nav ${about?'active':''}" id="about">关于</button><div class="aside-bottom"><span class="dot"></span> ${demo?'演示环境':'Windows 蓝牙'}<p>华为与荣耀音频设备</p></div></aside>`:''}<main><header data-tauri-drag-region><div><span class="eyebrow">${panel?'QUICK CONTROLS':'PERSONAL AUDIO'}</span><h1>${about?'关于耳畔':settings?'偏好设置':panel?'控制中心':'我的设备'}</h1></div><div class="header-actions">${!panel?'<button id="center">控制中心 ↗</button>':'<button id="device-page">设备页 ↗</button>'}<button id="close" aria-label="关闭窗口">×</button></div></header>
- ${demo?'<div class="banner">演示模式 · 所有电量、连接和操作均为模拟数据</div>':!native?'<div class="banner">浏览器预览 · 无法访问真实蓝牙，请运行 Tauri 应用</div>':''}
+ ${demo?'<div class="banner" data-tone="neutral">演示模式 · 所有电量、连接和操作均为模拟数据</div>':!native?'<div class="banner" data-tone="neutral">浏览器预览 · 无法访问真实蓝牙，请运行 Tauri 应用</div>':''}
  ${scanError?`<div class="error" id="scan-error" role="alert">${esc(scanError)} <button id="clear-scan-error">知道了</button></div>`:''}
  ${error?`<div class="error" id="device-error" role="alert">${esc(error)} <button id="clear-error">知道了</button></div>`:''}
  ${notificationError?`<div class="error" id="notification-error" role="status">系统通知不可用：${esc(notificationError)} <button id="clear-notification-error">知道了</button></div>`:''}
@@ -348,21 +350,32 @@ function render(){queueMicrotask(()=>{void ensureInitial()});const view=captureV
  ${notice?`<div class="toast" role="status"><strong>${esc(notice.title)}</strong><p>${esc(notice.detail)}</p><button id="dismiss">关闭通知</button></div>`:''}
 `;
  desktopLayout(d,r);quickLayout(d,r);extendedLayout(d,r);
+ if(d?.connected&&busy&&pendingControl)markSettingPending(root.querySelector('#'+pendingControl.id)?.closest('.feature-row,.setting-line')??null);
  if(d&&batterySlots(d.kind).length===1){const ring=root.querySelector('.device-content .battery-ring'),tile=root.querySelector(panel?'.device-tile':'.device-summary');if(ring&&tile){tile.append(ring);tile.classList.add('has-battery-ring');root.querySelector(panel?'.quick-battery':'.battery-line')?.remove();}}
  root.querySelectorAll('.quick-battery>.muted').forEach(n=>n.remove());
  const nav=about?'about':settings?'settings':root.querySelector('#'+activeNav)?activeNav:'device-page';root.querySelectorAll('.nav').forEach(n=>{n.classList.toggle('active',n.id===nav);if(n.id===nav)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current')});if(!panel&&!about&&!settings&&d){const heading=root.querySelector('main>header h1'),entry=root.querySelector('#'+nav);if(heading&&entry)heading.textContent=entry.textContent?.replace(/[◉⚙↗↻×]/g,'').trim()??'我的设备'}
+ if(!settings&&!about&&(scanning||d?.connected&&(refreshBusy||busy)||connecting)){
+  const label=scanning?'正在扫描设备':connecting?'正在连接设备':busy?'正在同步设备设置':'正在读取设备状态';
+  root.querySelector('main>header h1')?.insertAdjacentHTML('beforeend',`<span class="heading-loading" role="status" aria-label="${label}">${starRing()}</span>`);
+ }
+ if(d?.connected&&busy&&pendingEq!==null){
+  const button=root.querySelector<HTMLButtonElement>('[data-eq="'+pendingEq+'"]');
+  if(button){button.setAttribute('aria-busy','true');button.insertAdjacentHTML('afterbegin',`<span class="eq-loading-disc">${starRing()}</span>`);}
+ }
+ if(refreshBusy&&d?.connected)root.querySelector('#device-connections h2,#studio-connections h2')?.insertAdjacentHTML('beforeend',`<span class="heading-loading" role="status" aria-label="正在更新设备记录">${starRing()}</span>`);
  // Automatic refresh is shared by every product layout.
  root.querySelectorAll('#read,#scan,#scan-empty,#retry-scan,#probe,#studio-probe,#supported-probe,#refresh-connections,#quick-theme,#quick-notify,#notification-refresh,.sample,.quick-battery>.section-heading>.muted').forEach(e=>e.remove());
  if(panel&&!d){root.querySelector('.device-picker')?.remove();const host=root.querySelector('.device-content');if(host)host.innerHTML=historyCards();}
+ if(!d&&scanning){const host=root.querySelector('.device-content');if(host)host.innerHTML=`<section class="card empty">${loadingStatus('正在查找已配对设备…','medium')}</section>`;}
  if(panel&&d){const tile=root.querySelector('.device-tile');tile?.classList.add('connected-product');}
  if(panel)root.querySelector('.device-picker')?.remove();
  if(d?.kind==='studio'){
-  const pending=studioPending?.id===d.id?studioPending:null,feedback=studioFeedback?.id===d.id?studioFeedback:null;
+  const pending=d.connected&&studioPending?.id===d.id?studioPending:null,feedback=studioFeedback?.id===d.id?studioFeedback:null;
   const target=(key:string)=>root.querySelector(key==='mode'||key==='level'?'.noise-control':`#studio-${key}`)?.closest(key==='mode'||key==='level'?'.noise-control':'.feature-row');
-  if(pending){const row=target(pending.key);row?.setAttribute('aria-busy','true');row?.classList.add('setting-pending');if(pending.key==='mode')root.querySelector(`#studio-mode-${pending.value}`)?.setAttribute('data-pending','true');}
+  if(pending){const row=target(pending.key);markSettingPending(row??null);if(pending.key==='mode')root.querySelector(`#studio-mode-${pending.value}`)?.setAttribute('data-pending','true');}
   if(feedback)target(feedback.key)?.insertAdjacentHTML('afterend',`<p class="setting-feedback" role="status">${esc(feedback.text)}</p>`);
  }
- if(d?.kind==='studio'){root.querySelector('#eq-select')?.closest('.card')?.remove();root.querySelectorAll('.group-label').forEach(e=>{if(e.textContent==='声音体验')e.remove()});const sound=root.querySelector('.quick-sound');if(sound)sound.replaceWith(...sound.querySelectorAll(':scope>.feature-card'));}const v=peerView(),p=v.peers.find(p=>p.address===activePeer);if(p)root.insertAdjacentHTML('beforeend',isExtended(d?.kind)?supportedPeerSheet(p,v.stale):peerSheet(p,d?.kind==='studio',busy,v.stale,deletePeer,peerPending?.id===d?.id&&peerPending.address===p.address?peerPending.text:''));else activePeer='';reconcile(mounted,root);root=mounted;decorate();if(busy&&pendingControl){const input=document.getElementById(pendingControl.id);if(input instanceof HTMLInputElement){input.checked=pendingControl.value===Number(input.dataset.on);input.setAttribute('aria-busy','true')}}if(!panel&&!noticeWindow)document.getElementById('close')?.remove();bind();const dialog=document.querySelector<HTMLDialogElement>('#peer-dialog');if(dialog){if(!dialog.open){dialog.showModal();enterSurface(dialog,'sheet');}const previous=view.focus?document.getElementById(view.focus):null;const focus=previous&&dialog.contains(previous)?previous:document.getElementById(deletePeer?'peer-delete-cancel':'peer-close');focus?.focus({preventScroll:true});}if(!closeDialog&&!dialog)restoreView(view);if(closeDialog)document.getElementById('cancel-close')?.focus({preventScroll:true});}
+ if(d?.kind==='studio'){root.querySelector('#eq-select')?.closest('.card')?.remove();root.querySelectorAll('.group-label').forEach(e=>{if(e.textContent==='声音体验')e.remove()});const sound=root.querySelector('.quick-sound');if(sound)sound.replaceWith(...sound.querySelectorAll(':scope>.feature-card'));}const v=peerView(),p=v.peers.find(p=>p.address===activePeer);if(p)root.insertAdjacentHTML('beforeend',isExtended(d?.kind)?supportedPeerSheet(p,v.stale):peerSheet(p,d?.kind==='studio',busy,v.stale,deletePeer,d?.connected&&peerPending?.id===d.id&&peerPending.address===p.address?peerPending:undefined));else activePeer='';if(refreshBusy&&d?.connected)root.querySelector('#peer-dialog .peer-sheet-status')?.insertAdjacentHTML('beforeend',`<span role="status" aria-label="正在更新设备记录">${starRing()}</span>`);reconcile(mounted,root);root=mounted;decorate();if(d?.connected&&busy&&pendingControl){const input=document.getElementById(pendingControl.id);if(input instanceof HTMLInputElement){input.checked=pendingControl.value===Number(input.dataset.on);input.setAttribute('aria-busy','true')}}if(!panel&&!noticeWindow)document.getElementById('close')?.remove();bind();const dialog=document.querySelector<HTMLDialogElement>('#peer-dialog');if(dialog){if(!dialog.open){dialog.showModal();enterSurface(dialog,'sheet');}const previous=view.focus?document.getElementById(view.focus):null;const focus=previous&&dialog.contains(previous)?previous:document.getElementById(deletePeer?'peer-delete-cancel':'peer-close');focus?.focus({preventScroll:true});}if(!closeDialog&&!dialog)restoreView(view);if(closeDialog)document.getElementById('cancel-close')?.focus({preventScroll:true});}
 function on(id:string,fn:()=>void){const e=document.getElementById(id);if(e)e.onclick=fn;}
 function acceptDevices(next:Device[]){scanError='';ingest(next);render()}
 async function scan():Promise<boolean>{
@@ -372,7 +385,7 @@ async function scan():Promise<boolean>{
  catch(e){scanError=String(e);return false}
  finally{scanning=false;render()}
 }
-async function read(preset?:number){const d=current();if(!d||busy||(preset===undefined&&refreshBusy)||(preset!==undefined&&d.kind!=='freeclip'))return;const started=generation,foreground=preset!==undefined;if(foreground)busy=true;else refreshBusy=true;error='';render();try{const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:preset??1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>(preset===undefined?'read_device':'set_eq',{id:d.id,preset});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){readings.set(d.id,r);updateNotice(d.id,r);if(!panel&&!noticeWindow)tracker.battery(d,r,prefs).forEach(announce);}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(foreground){const previous=readings.get(d.id);if(previous)readings.set(d.id,{...previous,eq:null,presets:[]});}error=String(e);}finally{if(foreground)busy=false;else refreshBusy=false;render()}}
+async function read(preset?:number){const d=current();if(!d||busy||(preset===undefined&&refreshBusy)||(preset!==undefined&&d.kind!=='freeclip'))return;const started=generation,foreground=preset!==undefined;if(foreground){busy=true;pendingEq=preset!;}else refreshBusy=true;error='';render();try{const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:preset??1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>(preset===undefined?'read_device':'set_eq',{id:d.id,preset});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){readings.set(d.id,r);updateNotice(d.id,r);if(!panel&&!noticeWindow)tracker.battery(d,r,prefs).forEach(announce);}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(foreground){const previous=readings.get(d.id);if(previous)readings.set(d.id,{...previous,eq:null,presets:[]});}error=String(e);}finally{if(foreground){busy=false;pendingEq=null;}else refreshBusy=false;render()}}
 function bind(){
  document.querySelectorAll<HTMLButtonElement>('[data-reconnect]').forEach(b=>b.onclick=()=>void reconnectDevice(b.dataset.reconnect!));
  const closePeer=()=>{const id=activePeer;const finish=()=>{activePeer='';deletePeer=false;render();document.getElementById('peer-card-'+id)?.focus({preventScroll:true})};const dialog=document.querySelector<HTMLDialogElement>('#peer-dialog');if(dialog)exitSurface(dialog,finish);else finish()};
@@ -380,15 +393,15 @@ function bind(){
  on('peer-close',closePeer);on('peer-delete',()=>{deletePeer=true;render();document.getElementById('peer-delete-cancel')?.focus()});on('peer-delete-cancel',()=>{deletePeer=false;render();document.getElementById('peer-delete')?.focus()});
  const peerDialog=document.getElementById('peer-dialog');if(peerDialog)peerDialog.oncancel=e=>{e.preventDefault();closePeer()};
 
- document.querySelectorAll<HTMLButtonElement>('[data-studio-peer]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='unpair'){activePeer='';deletePeer=false}void studioPeerAction(b.dataset.studioPeer!,b.dataset.action!)});
+ document.querySelectorAll<HTMLButtonElement>('[data-studio-peer]').forEach(b=>b.onclick=()=>{void studioPeerAction(b.dataset.studioPeer!,b.dataset.action!)});
  for(const [id,target] of [['nav-sound','#eq-select'],['nav-gesture','.feature-card'],['nav-connect','#device-connections']])on(id,()=>{activeNav=id;about=false;settings=false;render();const studioTarget=current()?.kind==='studio'?(id==='nav-connect'?'#studio-connections':id==='nav-gesture'?'#studio-interaction':'#studio-mode'):isExtended(current()?.kind)?(id==='nav-connect'?'#device-connections':id==='nav-gesture'?'#supported-gestures':'#supported-sound'):target;const destination=document.querySelector(studioTarget);(destination?.closest('.card')??destination)?.scrollIntoView({block:'start'});document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.id===id));document.getElementById(id)?.focus({preventScroll:true})});
 
- const eq=document.querySelector<HTMLSelectElement>('#eq-select');if(eq)eq.onchange=()=>void read(Number(eq.value));
+ const eq=document.querySelector<HTMLSelectElement>('#eq-select');if(eq)eq.onchange=()=>void changeSetting(eq,value=>read(value));
  const search=document.querySelector<HTMLInputElement>('#setting-search');if(search)search.oninput=e=>{const q=(e.target as HTMLInputElement).value.trim();document.querySelectorAll<HTMLElement>('.setting-line,.feature-row').forEach(row=>row.hidden=!!q&&!row.textContent?.includes(q))};
  on('refresh-connections',()=>void refreshConnections());on('studio-probe',()=>void studioAction());document.querySelectorAll<HTMLButtonElement>('[data-studio-mode]').forEach(b=>b.onclick=()=>void studioAction('mode',Number(b.dataset.studioMode)));document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-studio]').forEach(e=>e.onchange=()=>void changeSetting(e,value=>studioAction(e.dataset.studio,value)));on('probe',()=>void featureAction());on('supported-probe',()=>void supportedAction());on('catalog-toggle',()=>{catalogOpen=!catalogOpen;render()});document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-supported]').forEach(select=>select.onchange=()=>void changeSetting(select,value=>supportedAction(select.dataset.supported,value)));on('observe',()=>void observeEvents());
  document.querySelectorAll<HTMLButtonElement>('[data-eq]').forEach(b=>b.onclick=()=>void read(Number(b.dataset.eq)));
  document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-feature]').forEach(s=>s.onchange=()=>void changeSetting(s,value=>featureAction(s.dataset.feature,value)));
- document.querySelectorAll<HTMLButtonElement>('[data-peer]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='unpair'){activePeer='';deletePeer=false}void featureAction(undefined,undefined,b.dataset.peer,b.dataset.action)});
+ document.querySelectorAll<HTMLButtonElement>('[data-peer]').forEach(b=>b.onclick=()=>{void featureAction(undefined,undefined,b.dataset.peer,b.dataset.action)});
  on('clear-notification-error',()=>{notificationError='';render()});on('scan',()=>void scan().then(ok=>{if(ok)refreshCurrent()}));on('retry-scan',()=>void scan());on('clear-scan-error',()=>{scanError='';render()});on('scan-empty',()=>void scan());on('read',refreshCurrent);on('clear-error',()=>{error='';render()});
  document.querySelectorAll<HTMLButtonElement>('[data-catalog-device]').forEach(b=>b.onclick=()=>{about=false;selectProduct(b.dataset.catalogDevice!);document.querySelector('main')?.scrollTo({top:0});document.getElementById('read')?.focus({preventScroll:true})});
  document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach(b=>b.onclick=()=>selectProduct(b.dataset.device!));

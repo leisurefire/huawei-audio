@@ -48,7 +48,8 @@ export function enhanceSelects(root:ParentNode=document):void {
    // Refreshed options must not leave actionable stale menu items behind.
    if(opened&&(select.disabled||signature!==optionSignature(select)))closeMenu();
   };
-  const highlight=()=>{
+  const highlight=(keyboard=true)=>{
+   if(menu)menu.dataset.input=keyboard?'keyboard':'pointer';
    menu?.querySelectorAll<HTMLElement>('[role=option]').forEach((el,index)=>el.classList.toggle('is-active',index===active));
    if(menu&&active>=0){select.setAttribute('aria-activedescendant',`${menu.id}-${active}`);menu.children[active]?.scrollIntoView({block:'nearest'})}
    else select.removeAttribute('aria-activedescendant');
@@ -59,7 +60,7 @@ export function enhanceSelects(root:ParentNode=document):void {
    select.selectedIndex=index;closeMenu();sync();select.focus();
    select.dispatchEvent(new Event('change',{bubbles:true}));
   };
-  const open=()=>{
+  const open=(keyboard=true)=>{
    if(select.disabled)return;
    closeMenu();activeSelect=select;opened=true;search='';lastKey=0;
    active=select.selectedIndex;
@@ -73,7 +74,7 @@ export function enhanceSelects(root:ParentNode=document):void {
     item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.selected));
     item.setAttribute('aria-disabled',String(isDisabled(option)));item.textContent=option.textContent;
     item.addEventListener('pointerdown',event=>{event.preventDefault();choose(index)});
-    item.addEventListener('pointermove',()=>{if(!isDisabled(option)){active=index;highlight()}});
+    item.addEventListener('pointermove',()=>{if(!isDisabled(option)){active=index;highlight(false)}});
     menu!.append(item);
    });
    document.body.append(menu);menu.showPopover();
@@ -83,19 +84,19 @@ export function enhanceSelects(root:ParentNode=document):void {
     // Measure the rendered text, then fit the menu to the space on one side.
     // A long list must scroll instead of covering its own trigger.
     const limit=Math.max(0,innerWidth-24);
-    menu.style.minWidth=`${Math.min(Math.max(rect.width,160),limit)}px`;
+    menu.style.minWidth=`${Math.min(Math.max(rect.width,select.closest('.noise-heading')?160:224),limit)}px`;
     menu.style.maxWidth=`${Math.min(Math.max(rect.width,320),limit)}px`;
     menu.style.width='max-content';menu.style.maxHeight='320px';
-    const below=Math.max(0,innerHeight-rect.bottom-18),aboveSpace=Math.max(0,rect.top-18);
+    const below=Math.max(0,innerHeight-rect.bottom-20),aboveSpace=Math.max(0,rect.top-20);
     const above=menu.offsetHeight>below&&aboveSpace>below;
     menu.style.maxHeight=`${Math.min(320,above?aboveSpace:below)}px`;
     const width=menu.offsetWidth,height=menu.offsetHeight;
     menu.dataset.side=above?'above':'below';
-    menu.style.left=`${Math.max(12,Math.min(rect.right-width,innerWidth-width-12))}px`;
-    menu.style.top=`${Math.max(12,Math.min(above?rect.top-height-6:rect.bottom+6,innerHeight-height-12))}px`;
+    menu.style.left=`${Math.max(12,Math.min(rect.left,innerWidth-width-12))}px`;
+    menu.style.top=`${Math.max(12,Math.min(above?rect.top-height-8:rect.bottom+8,innerHeight-height-12))}px`;
    };
    place();select.setAttribute('aria-expanded','true');select.setAttribute('aria-controls',menu.id);
-   highlight();enterSurface(menu,'menu');
+   highlight(keyboard);enterSurface(menu,'menu');
    const controller=new AbortController();
    closeMenu=()=>{
     controller.abort();opened=false;
@@ -117,7 +118,7 @@ export function enhanceSelects(root:ParentNode=document):void {
   };
   bindings.set(select,{sync});sync();select.addEventListener('change',sync);
   select.setAttribute('aria-haspopup','listbox');select.setAttribute('aria-expanded','false');
-  select.addEventListener('pointerdown',event=>{event.preventDefault();select.focus();if(opened)closeMenu();else open()});
+  select.addEventListener('pointerdown',event=>{event.preventDefault();select.focus();if(opened)closeMenu();else open(false)});
   select.addEventListener('keydown',event=>{
    if(select.disabled)return;
    if(event.key==='Tab'){closeMenu();return;}
