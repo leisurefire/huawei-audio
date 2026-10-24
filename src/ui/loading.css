@@ -1,0 +1,36 @@
+@import './loading-motion.css';
+/* OpenHarmony camera: Y(30deg), X(-116deg), Z(22deg), then swap matrix
+   SKEW_Y/SCALE_Y. The generated paths include perspective and orbital easing.
+   Ring radius 10.5/40, orbit radius 17/40. See loading-geometry.ts. */
+@property --star-scale{syntax:'<number>';inherits:true;initial-value:.825}
+@property --star-depth-alpha{syntax:'<number>';inherits:true;initial-value:.7}
+/* OpenHarmony LoadingProgressUtill interpolates stroke widths by diameter:
+   16/24/32/40px -> 1.12/1.5/1.76/1.9px. Use its 20/36px values;
+   the 72px preview keeps a slightly heavier 2.6px optical adjustment.
+   https://github.com/openharmony/arkui_ace_engine/blob/master/frameworks/core/components_ng/pattern/loading_progress/loading_progress_utill.h */
+.star-ring{--ring-size:20px;--ring-stroke:1.31px;--orbit-delay:-.3s;--orbit-period:1.2s;display:inline-flex;align-items:center;justify-content:center;flex:none;width:var(--ring-size);height:var(--ring-size);font-size:var(--ring-size);vertical-align:middle;color:var(--loading-color);opacity:var(--loading-opacity);pointer-events:none}
+.star-ring--medium{--ring-size:36px;--ring-stroke:1.83px}.star-ring--large{--ring-size:72px;--ring-stroke:2.6px}
+.star-ring-scene{position:relative;display:block;width:1em;height:1em;isolation:isolate}
+.star-ring-track{position:absolute;display:block;inset:0;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:var(--ring-stroke);stroke-opacity:.65;z-index:1;animation:star-ring-float var(--orbit-period) linear var(--orbit-delay) infinite}
+.star-ring-track circle{vector-effect:non-scaling-stroke}
+.star-ring-comet{position:absolute;inset:0;z-index:0;animation:var(--orbit-position) var(--orbit-period) linear var(--orbit-delay) infinite,star-ring-depth var(--orbit-period) steps(1,end) var(--orbit-delay) infinite}
+.star-ring-tail{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
+.star-ring-trail{fill:none;stroke:currentColor;stroke-width:calc(var(--comet-stroke) * var(--star-scale));stroke-linecap:round;stroke-linejoin:round;animation:var(--orbit-curve) var(--orbit-period) linear var(--orbit-delay) infinite}
+.star-ring-sample{fill:white;r:calc(var(--comet-stroke) * var(--star-scale) / 2);opacity:calc(var(--star-depth-alpha) * var(--sample-alpha));animation:var(--sample-motion) var(--orbit-period) linear var(--orbit-delay) infinite}
+/* Native movement = (ring diameter + stroke) * centerDeviation (±0.06). */
+@keyframes star-ring-float{0%{transform:translateY(0);animation-timing-function:cubic-bezier(0,0,.67,1)}25%{transform:translateY(calc((.525em + var(--ring-stroke)) * -.06));animation-timing-function:cubic-bezier(.33,0,.67,1)}75%{transform:translateY(calc((.525em + var(--ring-stroke)) * .06));animation-timing-function:cubic-bezier(.33,0,1,1)}100%{transform:translateY(0)}}
+.loading-status{display:inline-flex;align-items:center;gap:8px;vertical-align:middle}
+button.primary .star-ring{color:var(--on-blue);opacity:.9}
+.heading-loading{display:inline-flex;vertical-align:middle;margin-inline-start:12px}
+.setting-pending{position:relative}
+.setting-loading{display:inline-flex;flex:none;align-self:center;pointer-events:none}
+.noise-control>.setting-loading{position:absolute;right:calc(50% - 10px);bottom:-4px}
+.known-product small:has(.star-ring){display:flex;align-items:center;gap:6px}
+.notification-permission strong:has(.star-ring){display:inline-flex;align-items:center;gap:8px}
+.peer-action-loading{display:inline-flex;align-items:center;flex:none}
+.eq-loading-disc{display:grid;place-items:center;width:56px;height:56px;margin:0 auto;border-radius:50%;background:var(--control)}
+button[aria-busy=true]:disabled{opacity:1;cursor:progress}
+/* A reconnect is busy, not visually unavailable; avoid dimming its small ring twice. */
+button.known-product:has(.star-ring):disabled{opacity:1;cursor:progress}
+@media(prefers-reduced-motion:reduce){.star-ring-comet,.star-ring-trail,.star-ring-track,.star-ring-sample{animation:none}}
+@media(forced-colors:active){.star-ring{color:CanvasText;opacity:1}button.primary .star-ring{color:ButtonText;opacity:1}.star-ring-track{stroke:CanvasText;stroke-opacity:1}}
