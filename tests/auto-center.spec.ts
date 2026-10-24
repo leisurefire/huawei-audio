@@ -64,7 +64,7 @@ test('four directions share easing, animate exit before hide, and a new open can
   await page.evaluate(({edge,generation})=>{const w=window as any;w.state={visible:true,edge,generation};w.emit('center-open',w.state)},{edge,generation:index+2});
   const frames=await page.locator('#app').evaluate(el=>{const a=el.getAnimations()[0];return {frames:(a.effect as KeyframeEffect).getKeyframes(),timing:a.effect!.getTiming()}});
   expect(frames.timing.easing).toBe('cubic-bezier(0, 0, 0, 1)');expect(frames.timing.duration).toBe(250);
-  expect(frames.frames[0].transform).toBe('scale(0.96)');expect(frames.frames[0].clipPath).toBeUndefined();
+  expect(frames.frames[0].transform).toBe('scale(0.8)');expect(frames.frames[0].clipPath).toBeUndefined();
   expect(await page.locator('#app').evaluate(el=>(el as HTMLElement).style.transformOrigin)).toBe(edge==='top'?'center top':edge==='bottom'?'center bottom':edge==='left'?'left center':'right center');
   await page.locator('#app').evaluate(el=>el.getAnimations().forEach(a=>a.finish()));await expect.poll(()=>page.locator('#app').evaluate(el=>el.getAnimations().length)).toBe(0);
   const before=await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='finish_center_close').length);

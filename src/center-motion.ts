@@ -3,7 +3,9 @@ export const centerEasing='cubic-bezier(0,0,0,1)';
 export const centerExitEasing='cubic-bezier(1,0,1,1)';
 // The complete surface scales proportionally around its tray-facing edge.
 // No folding/cropping: text, corners and the surface always move together.
-export function foldedFrame():Keyframe{return {opacity:0,transform:'scale(.96)'}}
+// Video reference: the sound panel grows visibly from the status-bar anchor.
+// 0.8 is a desktop adaptation of the sampled opening, not an official token.
+export function foldedFrame():Keyframe{return {opacity:0,transform:'scale(.8)'}}
 const expanded:Keyframe={opacity:1,transform:'scale(1)'};
 export function createCenterMotion(element:HTMLElement,onHidden:(generation:number)=>void){
  let animation:Animation|undefined,epoch=0,generation=-1,closing=false;
