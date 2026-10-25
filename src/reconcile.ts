@@ -1,5 +1,5 @@
 // Keep live nodes (focus, images, scroll containers and open controls) whenever possible.
-function key(n:Node){if(!(n instanceof Element))return '';return n.getAttribute('data-reconcile-key')||n.id||n.getAttribute('data-device')||n.getAttribute('data-open-peer')||(['MAIN','ASIDE','HEADER','FOOTER'].includes(n.tagName)?n.tagName:'')||['shell','device-content','device-tabs','summary-card','info-rows','banner','error','toast'].find(c=>n.classList.contains(c))||(n.classList.contains('card')?'card-'+n.querySelector('h2')?.textContent:'')||''}
+function key(n:Node){if(!(n instanceof Element))return '';return n.getAttribute('data-reconcile-key')||n.id||n.getAttribute('data-device')||n.getAttribute('data-sort-device')||n.getAttribute('data-reconnect')||n.getAttribute('data-open-peer')||(['MAIN','ASIDE','HEADER','FOOTER'].includes(n.tagName)?n.tagName:'')||['shell','device-content','device-tabs','summary-card','info-rows','banner','error','toast'].find(c=>n.classList.contains(c))||(n.classList.contains('card')?'card-'+n.querySelector('h2')?.textContent:'')||''}
 export function reconcile(parent:Element,next:Element){
  const desired=Array.from(next.childNodes);let cursor:ChildNode|null=parent.firstChild;
  for(const fresh of desired){

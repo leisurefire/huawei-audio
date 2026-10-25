@@ -6,7 +6,7 @@ import {peerCards} from './devices.ts';
 import {settingControl} from './setting-control.ts';
 import {glyph} from './icons.ts';
 import type {Reading} from './model';
-import {peerActionAllowed,peerStateLabel,type Peer,type Setting} from './features.ts';
+import type {Peer,Setting} from './features.ts';
 export type StudioSnapshot={reading:Reading;anc:{mode:number;level:number}|null;anc_sampled?:number;auto_pause:number|null;dual_enabled?:number|null;peers?:Peer[];peers_error?:string|null;peers_complete?:boolean;peers_notice?:string|null;dual_error?:string|null;gestures?:Setting[];errors:string[]};
 export type StudioSettingUpdate={key:string;value:number;anc:StudioSnapshot['anc'];sampled?:number};
 export function mergeStudioSetting(s:StudioSnapshot,u:StudioSettingUpdate):StudioSnapshot{
@@ -28,7 +28,7 @@ export const studioEq:Record<number,string>={1:'默认',2:'低音增强',3:'高�
 export function studioLevels(mode:number):Record<number,string>{return mode===1?{0:'均衡降噪',1:'轻度降噪',2:'深度降噪',3:'智慧动态'}:mode===2?{1:'人声增强',2:'普通透传'}:{}}
 export function studioValid(s?:StudioSnapshot){const a=s?.anc;return !!a&&a.mode in studioModes&&(a.mode===0||a.level in studioLevels(a.mode))}
 
-export function studioCards(s:StudioSnapshot|undefined,busy:boolean,connected:boolean,observed='佩戴状态未知',peersHtml?:string){
+export function studioCards(s:StudioSnapshot|undefined,busy:boolean,connected:boolean,peersHtml?:string){
  const modes=[{value:0,label:'关闭',icon:'anc_off'},{value:2,label:'透传',icon:'transparency'},{value:1,label:'降噪',icon:'anc'}] as const;
  const row=(key:string,label:string,value:number|null|undefined,options:Record<number,string>,enabled:boolean)=>settingRow({label:label.replace(/^Studio /,''),description:settingDescription(key),icon:key==='level'?undefined:settingIcon(key),controlId:`studio-${key}`,waiting:busy&&connected&&enabled,content:settingControl('studio',key,label,value,options,busy||!connected||!enabled,settingDescription(key))});
  return `<section class="card feature-card" id="studio-sound"><div class="section-heading"><h2>声音</h2></div>${s?.errors.length?`<details class="diagnostics"><summary>部分功能暂不可用</summary>${s.errors.map(e=>`<p>${esc(e)}</p>`).join('')}</details>`:''}

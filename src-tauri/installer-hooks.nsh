@@ -20,4 +20,11 @@
   ${If} $0 != 0
     DetailPrint "Notification cleanup failed; registration may remain."
   ${EndIf}
+  ; Preserve the preference during an update, and only remove this install's entry.
+  ${If} $UpdateMode <> 1
+    ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "dev.leisure.huawei-audio"
+    ${If} $0 == '"$INSTDIR\${MAINBINARYNAME}.exe" --autostart'
+      DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "dev.leisure.huawei-audio"
+    ${EndIf}
+  ${EndIf}
 !macroend

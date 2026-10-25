@@ -5,7 +5,7 @@ import {escapeHtml} from './html.ts';
 import {settingRow} from './setting-row.ts';
 
 export function deviceSummary(device:Device,reading:Reading|undefined,demo:boolean):string {
- return `<section class="card summary-card"><div class="setting-line device-summary">${productImage(device.kind,reading?.appearance,device.name)}<div class="line-copy"><h2>${escapeHtml(device.name)}</h2><span class="muted">${demo?'模拟设备 · ':''}${device.connected?'已连接':'未连接'}</span></div></div><div class="setting-line battery-line"><span>电量</span>${batteryMarkup(reading,device.kind)}</div><p class="sample">${reading?`更新于 ${new Date(reading.sampled).toLocaleTimeString()}`:'等待读取电量'}</p></section>`;
+ return `<section class="card summary-card"><div class="setting-line device-summary">${productImage(device.kind,reading?.appearance,device.name)}<div class="line-copy"><h2>${escapeHtml(device.name)}</h2><span class="muted"><i class="status-dot ${device.connected?'on':''}" aria-hidden="true"></i>${demo?'模拟设备 · ':''}${device.connected?'已连接':'未连接'}</span></div></div><div class="setting-line battery-line"><span>电量</span>${batteryMarkup(reading,device.kind)}</div><p class="sample">${reading?`更新于 ${new Date(reading.sampled).toLocaleTimeString()}`:'等待读取电量'}</p></section>`;
 }
 
 export function deviceInformation(device:Device,reading:Reading|undefined):string {

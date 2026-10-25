@@ -63,15 +63,15 @@ test('native drag region covers the action-free header and disappears when it sc
  await page.setViewportSize({width:420,height:600});await setup(page,undefined,true,true);await page.clock.runFor(80);
  const region=await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='center_drag_regions').at(-1)?.args.regions[0]);
  const header=await page.locator('main>header').boundingBox();
- const actions=await page.locator('main>header>.header-actions').boundingBox();
- expect(region).toBeTruthy();expect(region[2]).toBeGreaterThan(0);expect(region[0]+region[2]).toBeCloseTo((actions?.x??header!.x+header!.width)-8,0);
+ await expect(page.locator('.header-actions,#device-page,#close')).toHaveCount(0);
+ expect(region).toBeTruthy();expect(region[2]).toBeGreaterThan(0);expect(region[0]+region[2]).toBeCloseTo(header!.x+header!.width-8,0);
  await page.locator('main').evaluate(el=>{el.scrollTop=500;el.dispatchEvent(new Event('scroll'))});await page.clock.runFor(80);
  expect(await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='center_drag_regions').at(-1)?.args.regions)).toEqual([]);
 });
 
 test('panel shows connected products only; history needs a real earlier connection and reconnect waits for confirmation',async({page})=>{
  await setup(page);await expect(page.locator('[data-device]')).toHaveCount(0);await expect(page.locator('.device-tile')).toContainText('Studio');
- await expect(page.locator('#catalog-toggle,#quick-theme,#read,#scan,#studio-probe')).toHaveCount(0);
+ await expect(page.locator('#catalog-toggle,#quick-theme,#read,#scan,#studio-probe,#device-page,#close')).toHaveCount(0);
  await page.evaluate(()=>{const w=window as any;w.rows=w.rows.map((d:any)=>({...d,connected:false}));w.emit('devices',{Ok:w.rows})});
  await expect(page.locator('[data-reconnect]')).toHaveCount(1);await expect(page.locator('[data-reconnect]')).toContainText('Studio');
  await page.reload();await expect(page.locator('[data-reconnect]')).toHaveCount(0); // Native mock starts connected again.
@@ -93,7 +93,7 @@ test('old theme overrides migrate to system, colors change with OS, data loads a
  await page.emulateMedia({colorScheme:'light'});await setup(page,undefined,false);
  await expect(page.locator('html')).toHaveAttribute('data-theme','system');
  await expect(page.locator('.batteries strong').first()).toContainText('%');
- await expect(page.locator('#read,#scan,#studio-probe,#refresh-connections')).toHaveCount(0);
+ await expect(page.locator('#read,#scan,#studio-probe,#refresh-connections,#center')).toHaveCount(0);
  const light=await page.locator('html').evaluate(e=>getComputedStyle(e).color);
  await page.emulateMedia({colorScheme:'dark'});expect(await page.locator('html').evaluate(e=>getComputedStyle(e).color)).not.toBe(light);
  const count=await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='probe_studio').length);
@@ -109,7 +109,7 @@ test('four directions share easing, animate exit before hide, and a new open can
   expect(await page.locator('#app').evaluate(el=>(el as HTMLElement).style.transformOrigin)).toBe(edge==='top'?'center top':edge==='bottom'?'center bottom':edge==='left'?'left center':'right center');
   await page.locator('#app').evaluate(el=>el.getAnimations().forEach(a=>a.finish()));await expect.poll(()=>page.locator('#app').evaluate(el=>el.getAnimations().length)).toBe(0);
   const before=await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='finish_center_close').length);
-  await page.locator('#close').click();
+  await page.keyboard.press('Escape');
   const exit=await page.locator('#app').evaluate(el=>el.getAnimations()[0].effect!.getTiming());expect(exit.duration).toBe(167);expect(exit.easing).toBe('cubic-bezier(1, 0, 1, 1)');
   expect(await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='finish_center_close').length)).toBe(before);
   await page.locator('#app').evaluate(el=>el.getAnimations().forEach(a=>a.finish()));await expect.poll(()=>page.locator('#app').evaluate(el=>el.getAnimations().length)).toBe(0);await expect(page.locator('#app')).toBeHidden();
@@ -147,9 +147,9 @@ test('switches use binary semantics, navigation feedback is bounded and selectio
  await page.goto('/?demo=1&device=studio');
  const wear=page.getByRole('switch',{name:'Studio 佩戴检测'});await expect(wear).toBeChecked();await wear.focus();await page.keyboard.press('Space');await expect(wear).not.toBeChecked();await expect(wear).toBeFocused();
  await expect(page.locator('#studio-dual_enabled')).toHaveAttribute('role','switch');await expect(page.locator('#studio-eq')).toHaveJSProperty('tagName','SELECT');
- await page.locator('#nav-connect').click();await page.locator('#nav-connect').hover();
- const bounds=await page.locator('#nav-connect').evaluate(e=>{const s=getComputedStyle(e,'::after');return {top:s.top,bottom:s.bottom,left:s.left,right:s.right}});expect(bounds).toEqual({top:'0px',bottom:'0px',left:'0px',right:'0px'});
- await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));await expect(page.locator('.nav.active')).toHaveCount(1);await expect(page.locator('#nav-connect')).toHaveAttribute('aria-current','page');
+ await page.locator('.sidebar-devices .nav.active').click();await page.locator('.sidebar-devices .nav.active').hover();
+ const bounds=await page.locator('.sidebar-devices .nav.active').evaluate(e=>{const s=getComputedStyle(e,'::after');return {top:s.top,bottom:s.bottom,left:s.left,right:s.right}});expect(bounds).toEqual({top:'0px',bottom:'0px',left:'0px',right:'0px'});
+ await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));await expect(page.locator('.nav.active')).toHaveCount(1);await expect(page.locator('.sidebar-devices .nav.active')).toHaveAttribute('aria-current','page');
  await page.locator('aside').screenshot({path:info.outputPath('sidebar-selected.png')});
  await page.locator('#studio-wearing').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath('studio-switches.png')});
  await page.goto('/?demo=1&device=freeclip');await expect(page.locator('#feature-swipe')).toHaveAttribute('role','switch');await expect(page.locator('#feature-quality')).toHaveJSProperty('tagName','SELECT');
@@ -199,11 +199,17 @@ test('center follows the device-page choice but never shows a disconnected selec
  await expect(page.locator('.device-tile')).not.toContainText('第二副');await expect(page.locator('.device-tile')).toContainText('FreeBuds Studio');
 });
 
-test('card titles and rows share typography and horizontal alignment in both surfaces',async({page},info)=>{
+test('section headings and setting rows stay consistent within each surface',async({page},info)=>{
  for(const panel of [false,true]){
   await page.setViewportSize({width:panel?420:1080,height:780});await page.goto('/?demo=1&device=studio'+(panel?'&panel=1':''));
-  const metrics=await page.locator('#studio-interaction,#studio-wearing,#studio-connections').evaluateAll(cards=>cards.map(card=>{const title=card.querySelector('h2')!,row=card.querySelector('.feature-row')!,label=row.querySelector('.feature-label')!,value=row.lastElementChild!;const s=getComputedStyle(title),r=getComputedStyle(row);return {titleX:title.getBoundingClientRect().x,rowX:row.getBoundingClientRect().x,labelX:label.getBoundingClientRect().x,font:s.fontSize,weight:s.fontWeight,color:s.color,line:s.lineHeight,rowFont:r.fontSize,rowLine:r.lineHeight,right:value.getBoundingClientRect().right}}));
+  const metrics=await page.locator('#studio-interaction,#studio-wearing,#studio-connections').evaluateAll((cards,panel)=>cards.map(card=>{const title=panel?card.querySelector('h2')!:card.closest('.device-module')!.querySelector('.module-title')!,row=card.querySelector('.feature-row')!,label=row.querySelector('.feature-label')!,value=row.lastElementChild!;const s=getComputedStyle(title),r=getComputedStyle(row);return {titleX:title.getBoundingClientRect().x,rowX:row.getBoundingClientRect().x,labelX:label.getBoundingClientRect().x,font:s.fontSize,weight:s.fontWeight,color:s.color,line:s.lineHeight,rowFont:r.fontSize,rowLine:r.lineHeight,right:value.getBoundingClientRect().right}}),panel);
   for(const m of metrics.slice(1))expect(m).toEqual(metrics[0]);
+  if(!panel){
+   await expect(page.locator('#module-interaction>.module-title')).toBeVisible();
+   await expect(page.locator('#studio-interaction>.module-subtitle')).toBeVisible();
+   await expect(page.locator('#studio-wearing>.module-subtitle')).toBeVisible();
+   await expect(page.locator('#studio-connections .module-subtitle')).toBeHidden();
+  }
   await page.locator('#studio-interaction').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath(`typography-${panel?'center':'main'}.png`)});
  }
 });

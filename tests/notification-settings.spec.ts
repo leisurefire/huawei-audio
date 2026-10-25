@@ -7,6 +7,7 @@ async function setup(page:Page,preview=false){
   w.notificationStatus={permissionState:'enabled',permissionReason:'allowed',availability:'available',registeredForThisExecutable:true,preview:false,canTest:true,canOpenSettings:true,deliveryVerified:false,activation:{state:'ready'}};
   w.__TAURI_INTERNALS__={transformCallback:()=>++callback,invoke:async(command:string)=>{
    if(command==='preview_mode')return preview;
+   if(command==='autostart_status')return false;
    if(command==='list_devices')return [];
    if(command==='device_events')return {events:[],cursor:0};
    if(command==='notification_status'){w.notificationCalls.push(command);if(w.failNotificationStatus)throw Error('通知查询暂时失败');return structuredClone(w.notificationStatus)}

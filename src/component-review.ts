@@ -2,6 +2,7 @@ import {starRing,loadingStatus} from './ui/loading.ts';
 import {selectControl,switchControl} from './ui/controls.ts';
 import {settingRow} from './ui/setting-row.ts';
 import './ui/styles.css';
+import './ui/text-interaction.ts';
 import './component-review.css';
 import {enhanceControls} from './components';
 import {glyph} from './icons';

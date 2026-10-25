@@ -19,5 +19,5 @@ export function renderProductCatalog(open:boolean,devices:readonly Device[]){
    ${device?`<button data-catalog-device="${esc(device.id)}">查看设备</button>`:''}
   </article>`;
  }).join(''):'';
- return `<section class="compatibility-catalog"><button id="catalog-toggle" aria-expanded="${open}" aria-controls="device-catalog">${open?'收起产品库':'查看支持的设备'}<span>${productArtwork.length} 款 · ${count} 个设备名称</span></button><div id="device-catalog" ${open?'':'hidden'}><p class="muted">从 Windows 蓝牙中匹配已连接和已配对的设备。部分机型尚待实机验证，具体功能以设备返回为准。</p><div class="catalog-grid" role="list" aria-label="支持的音频设备">${cards}</div></div></section>`;
+ return `<section class="compatibility-catalog"><button id="catalog-toggle" aria-expanded="${open}" aria-controls="device-catalog">${open?'收起产品库':'查看支持的设备'}<span>${productArtwork.length} 款 · ${count} 个设备名称</span></button><div id="device-catalog" ${open?'':'hidden'}><p class="muted">部分机型尚待实机验证，具体功能以设备返回为准。</p><div class="catalog-grid" role="list" aria-label="支持的音频设备">${cards}</div></div></section>`;
 }

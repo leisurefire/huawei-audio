@@ -2,6 +2,11 @@
 mod bluetooth;
 mod center;
 mod reconnect;
+mod autostart;
+#[tauri::command]
+fn autostart_status()->Result<bool,String>{if UI_PREVIEW.load(Ordering::Relaxed){return Err("预览环境不访问启动项".into())}autostart::status()}
+#[tauri::command]
+fn set_autostart(enabled:bool)->Result<bool,String>{if UI_PREVIEW.load(Ordering::Relaxed){return Err("预览环境不修改启动项".into())}autostart::set(enabled)}
 #[tauri::command]
 fn center_ready()->center::State{center::state()}
 #[tauri::command]
@@ -263,12 +268,17 @@ fn main() {
     }
     let builder=tauri::Builder::default();
     let builder=if preview {builder} else {builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
-            show(app, if args.iter().any(|a|a=="--toast-activate"){"center"}else{"main"})
+            if !args.iter().any(|a|a=="--autostart"){show(app, if args.iter().any(|a|a=="--toast-activate"){"center"}else{"main"})}
         }))};
+    let mut context=tauri::generate_context!();
+    if std::env::args().any(|a|a=="--autostart") {
+        if let Some(window)=context.config_mut().app.windows.iter_mut().find(|w|w.label=="main"){window.visible=false;window.focus=false;}
+    }
     builder
         .invoke_handler(tauri::generate_handler![
             center_ready, center_composition, center_drag_regions, center_appearance, close_center, finish_center_close, connect_device, list_devices, lookup_color, device_events, refresh_freeclip_connections, probe_supported, set_supported,
             preview_mode,
+            autostart_status, set_autostart,
             read_device,
             set_eq,
             probe_features, probe_studio, set_studio, read_studio_setting, manage_studio_peer,refresh_studio_connections,
@@ -341,6 +351,6 @@ fn main() {
                 let _ = w.hide();
             }
         })
-        .run(tauri::generate_context!())
+        .run(context)
         .expect("应用启动失败");
 }

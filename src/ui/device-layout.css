@@ -1,0 +1,256 @@
+/* HarmonyOS PC-inspired desktop composition. Metrics are application adaptations.
+   Loaded last by both entry points; native caption geometry remains in style.css. */
+.shell:not(.compact) main {
+  container-type:inline-size;
+  container-name:device-page;
+  padding-inline:var(--page-inset);
+}
+.shell:not(.compact) main>header { margin-bottom:20px; }
+.shell:not(.compact) main>header h1 { font-size:24px; font-weight:600; letter-spacing:0; }
+.shell:not(.compact) aside.device-sidebar {
+  --sidebar-copy-width:calc(var(--sidebar-width) - 122px);
+  width:var(--sidebar-width); min-width:var(--sidebar-width);
+  padding:8px 12px 16px; border-right:0; overflow:hidden; scrollbar-gutter:auto; gap:0;
+  transition:width var(--motion-state) var(--motion-ease),min-width var(--motion-state) var(--motion-ease),padding-inline var(--motion-state) var(--motion-ease);
+}
+.shell:not(.compact) .device-sidebar .brand {
+  height:40px; min-height:40px; margin-bottom:24px;
+  padding-inline:12px; font-size:19px; gap:10px; overflow:hidden;
+  transition:padding-inline var(--motion-state) var(--motion-ease),margin-inline var(--motion-state) var(--motion-ease);
+}
+:root[data-native-frame=true] .shell:not(.compact) .device-sidebar .brand {
+  margin-inline:-12px; padding-inline:24px;
+}
+.sidebar-library { display:flex; flex-direction:column; flex:1; min-height:0; }
+.sidebar-devices {
+  overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin;
+  min-height:0; padding:0 2px 8px;
+}
+.sidebar-label {
+  justify-content:flex-start; min-height:32px; padding:4px 12px;
+  margin-bottom:8px; font-size:12px; font-weight:500;
+  color:var(--muted); background:transparent; flex-shrink:0;
+}
+.sidebar-label>.ui-icon { display:none; }
+.sidebar-empty { padding:8px 12px; font-size:12px; line-height:20px; color:var(--muted); }
+.sidebar-utility {
+  margin-top:auto; padding:12px 2px 0;
+  border-top:1px solid var(--line); flex-shrink:0;
+}
+.shell:not(.compact) .device-sidebar .nav {
+  display:grid; grid-template-columns:40px var(--sidebar-copy-width); justify-content:start;
+  width:100%; min-height:44px; margin:0 0 4px; padding:10px 12px; gap:12px;
+  border-radius:14px; font-size:14px; font-weight:400; line-height:1.4; overflow:hidden;
+  transition:padding-inline var(--motion-state) var(--motion-ease),gap var(--motion-state) var(--motion-ease),background-color var(--motion-state),color var(--motion-state),box-shadow var(--motion-state);
+}
+.shell:not(.compact) .device-sidebar .nav.active {
+  background:var(--selected); color:var(--text); font-weight:600;
+}
+.shell:not(.compact) .device-sidebar .nav.active .ui-icon { color:var(--blue)!important; }
+.shell:not(.compact) .device-sidebar .sidebar-utility .nav>.ui-icon {
+  width:28px; height:28px; padding:5px; border-radius:50%;
+  background:var(--blue)!important; color:var(--on-blue)!important; justify-self:center;
+}
+.shell:not(.compact) .device-sidebar .sidebar-utility #about>.ui-icon { background:var(--category-purple)!important; }
+.shell:not(.compact) .device-sidebar #settings { margin-top:0; }
+.shell:not(.compact) .device-sidebar .nav-device {
+  height:76px; min-height:76px; align-items:center; text-align:left;
+}
+.sidebar-product {
+  display:grid; place-items:center; flex:0 0 40px; width:40px; height:44px;
+}
+.shell:not(.compact) .sidebar-product .product {
+  width:40px; height:40px; margin:0; gap:2px; object-fit:contain;
+}
+.sidebar-device-copy { display:block; min-width:0; width:var(--sidebar-copy-width); }
+.sidebar-device-copy>span {
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+  overflow:hidden; overflow-wrap:anywhere; line-height:18px;
+}
+.sidebar-device-copy small {
+  display:flex; align-items:center; gap:6px; margin-top:3px;
+  color:var(--muted); font-size:11px; line-height:14px; font-weight:400;
+}
+.sidebar-device-copy .status-dot { width:5px; height:5px; margin:0; }
+.device-tools { display:flex; justify-content:flex-end; min-width:0; margin:0; }
+.shell:not(.compact) main>header>.device-tools { flex:0 1 264px; margin-left:auto; }
+.shell:not(.compact) main>header>.header-actions:empty { display:none; }
+.shell:not(.compact) main>header>div:first-child { flex-shrink:0; }
+.shell:not(.compact) .device-tools #setting-search {
+  width:264px; max-width:100%; height:36px; margin:0;
+  border:1px solid var(--line); border-radius:var(--radius-pill);
+  background-color:var(--card); font-size:13px;
+}
+.shell:not(.compact) .device-tools #setting-search:focus { border-color:var(--blue); }
+.shell:not(.compact) .device-content.device-modules {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:24px; align-items:start;
+}
+.device-modules>.summary-card,.device-modules>.compatibility-status { grid-column:1/-1; }
+.shell:not(.compact) .device-modules>.summary-card {
+  margin:0; padding:4px var(--settings-inset); border-radius:var(--radius-card);
+}
+.shell:not(.compact) .device-summary { padding:16px 0; gap:18px; min-height:104px; }
+.shell:not(.compact) .device-summary .product { width:72px; height:72px; }
+.shell:not(.compact) .device-summary .line-copy h2 { font-size:19px; line-height:28px; }
+.device-summary .line-copy>.muted { display:block; margin-top:6px; font-size:12px; }
+.device-summary .status-dot { margin:0 6px 1px 0; width:6px; height:6px; }
+.shell:not(.compact) .summary-card .battery-line { min-height:80px; padding:16px 0; }
+.summary-card .battery-line>.feature-label { font-size:13px; color:var(--muted); }
+.summary-card .battery-line .batteries { gap:12px; }
+.summary-card .battery-line .batteries strong { font-size:22px; font-weight:500; }
+.summary-card .battery-line .batteries i { height:4px; margin-inline:12px; }
+.device-module { min-width:0; scroll-margin-top:64px; }
+.shell:not(.compact) .module-title {
+  display:flex; align-items:center; gap:8px;
+  font-size:14px; font-weight:500; line-height:24px;
+  margin:0 4px 10px; color:var(--muted);
+}
+.module-title>.ui-icon { width:20px; height:20px; color:var(--muted); }
+.module-body { display:grid; gap:12px; min-width:0; }
+.shell:not(.compact) .module-body>.card { margin:0; min-width:0; border-radius:var(--radius-card); }
+.shell:not(.compact) .module-subtitle {
+  display:flex; align-items:center; gap:8px;
+  font-size:13px; font-weight:500; line-height:20px;
+  color:var(--muted); margin:4px 0 8px;
+}
+.module-subtitle>.ui-icon { display:none; }
+/* A single module already has a heading. Preserve headers carrying real actions. */
+.module-body>.card:only-child>.module-subtitle,
+.module-body>.card:only-child :is(.section-heading,.connections-heading):has(>.module-subtitle:only-child) { display:none; }
+.shell:not(.compact) #module-information .setting-line { min-height:52px; font-size:14px; }
+.shell:not(.compact) #module-information .muted { font-size:13px; }
+.module-body .peer-list { padding-block:8px 12px; }
+.module-body button.peer-tile { background:var(--canvas); border:1px solid transparent; box-shadow:none; }
+.module-body button.peer-tile.connected { background:var(--selected); }
+.device-module[hidden],.module-body>.card[hidden],.module-body .peer-tile[hidden],.module-body .noise-control[hidden] { display:none!important; }
+.setting-search-empty {
+  padding:32px 24px; border-radius:var(--radius-card); background:var(--card);
+  text-align:center; color:var(--muted); font-size:14px; grid-column:1/-1;
+}
+/* Preferences and about use the same grouped surfaces as device settings. */
+.shell:not(.compact) :is(.preferences-page,.about-page)>.card {
+  margin-bottom:20px; border-radius:var(--radius-card);
+}
+.shell:not(.compact) .preferences-page>.card { padding:12px var(--settings-inset); }
+.shell:not(.compact) .preferences-page>.card>h2 { padding-top:0; min-height:36px; font-size:var(--settings-title); }
+.shell:not(.compact) .about-page .about-card { padding:32px var(--settings-inset); gap:20px; }
+.about-page .about-card h2 { font-size:24px; font-weight:600; }
+.shell:not(.compact) .about-page .system-card { padding:20px var(--settings-inset)!important; }
+.shell:not(.compact) .about-page .system-card button { width:auto; min-width:144px; min-height:36px; }
+.shell:not(.compact) .catalog-grid { gap:12px; }
+/* Compact center keeps the same vocabulary and the native host's corner radius. */
+.compact .connected-product,.compact .quick-battery,.compact .supported-group,
+.compact .compatibility-status,.compact .known-product { border-radius:var(--radius-card); }
+.compact .connected-product { min-height:96px; padding:18px 16px; border:0; }
+.compact .connected-product>span { line-height:22px; }
+.compact .quick-battery { padding:16px; }
+.compact .quick-battery .batteries>div>span { font-size:12px; }
+.compact .quick-battery .batteries strong { font-size:23px; }
+.compact .quick-sound .section-heading { padding-inline:4px; }
+.compact .quick-sound h2 { font-size:14px; }
+
+/* The sidebar disclosure stays below the native 40px caption hit region. */
+.sidebar-navigation { display:flex; flex-direction:column; flex:1; min-height:0; }
+.sidebar-toolbar { position:relative; height:32px; margin-bottom:8px; flex:none; }
+.sidebar-toolbar .sidebar-label { margin:0; max-width:calc(100% - 40px); }
+.sidebar-toggle {
+  position:absolute; inset-block-start:0; inset-inline-end:0;
+  width:32px; height:32px; min-height:32px; padding:6px; border-radius:10px; background:transparent; color:var(--muted);
+  transition:inset-inline-end var(--motion-state) var(--motion-ease),background-color var(--motion-feedback),color var(--motion-feedback),box-shadow var(--motion-feedback);
+}
+.sidebar-toggle-chevron { transform-origin:15px 12px; transition:transform var(--motion-state) var(--motion-ease); }
+/* Keep text at its expanded width while its viewport closes. Rows retain their
+   height, so two-line names cannot reflow and move the device list mid-motion. */
+.device-sidebar :is(.brand>span,.sidebar-device-copy,.sidebar-nav-text,.sidebar-empty,.sidebar-label) {
+  opacity:1; visibility:visible;
+  transition:opacity var(--motion-feedback) var(--motion-ease) 40ms,visibility 0s;
+}
+.device-sidebar :is(.brand>span,.sidebar-nav-text) { white-space:nowrap; }
+.device-sidebar .brand>span { flex:none; }
+.sidebar-empty { width:calc(var(--sidebar-width) - 24px); }
+.shell:not(.compact) aside.device-sidebar.sidebar-collapsed { width:80px; min-width:80px; padding-inline:8px; }
+.shell:not(.compact) .device-sidebar.sidebar-collapsed .brand { padding-inline:18px; }
+:root[data-native-frame=true] .shell:not(.compact) .device-sidebar.sidebar-collapsed .brand { margin-inline:-8px; padding-inline:26px; }
+.device-sidebar.sidebar-collapsed :is(.brand>span,.sidebar-device-copy,.sidebar-nav-text,.sidebar-empty,.sidebar-label) {
+  opacity:0; visibility:hidden; pointer-events:none;
+  transition:opacity var(--motion-feedback) var(--motion-ease),visibility 0s var(--motion-feedback);
+}
+.sidebar-collapsed .sidebar-toggle { inset-inline-end:16px; }
+.sidebar-collapsed .sidebar-toggle-chevron { transform:rotate(180deg); }
+.shell:not(.compact) .device-sidebar.sidebar-collapsed .nav { padding-inline:max(0px,calc((100% - 42px)/2)); gap:0; }
+.sidebar-product { position:relative; }
+.nav-device:has(.status-dot.on) .sidebar-product::after {
+  content:''; position:absolute; width:7px; height:7px; right:0; bottom:2px;
+  border:2px solid var(--card); border-radius:50%; background:var(--confirm); box-sizing:content-box;
+  opacity:0; transition:opacity var(--motion-feedback) var(--motion-ease);
+}
+.sidebar-collapsed .nav-device:has(.status-dot.on) .sidebar-product::after { opacity:1; }
+
+/* Native DWM material now continues under the entire desktop content. The
+   header's web backdrop only softens content scrolling behind its text. */
+:root[data-mica=true] .shell:not(.compact) main { background:transparent; }
+:root[data-mica=true] .shell:not(.compact) main>header {
+  background:color-mix(in srgb,var(--canvas) 68%,transparent);
+  backdrop-filter:blur(20px); border-radius:0 0 12px 12px;
+}
+:root[data-mica=true] .shell:not(.compact) main .card { background:var(--mica-card); }
+:root[data-mica=true] .shell:not(.compact) .device-tools #setting-search { background-color:var(--mica-card); }
+:root[data-mica=true] .shell:not(.compact) .module-body button.peer-tile { background:color-mix(in srgb,var(--canvas) 70%,transparent); }
+:root[data-mica=true] .shell:not(.compact) .module-body button.peer-tile.connected { background:var(--selected); }
+.preferences-search-empty { padding:24px; text-align:center; color:var(--muted); }
+.preferences-search-empty[hidden] { display:none; }
+
+/* Drag markers do not participate in layout or displace neighboring rows. */
+[data-sort-device] { position:relative; touch-action:pan-y; }
+[data-sort-device] :is(img,svg) { -webkit-user-drag:none; }
+.is-sorting [data-sort-device] { cursor:grabbing; }
+[data-sort-device].is-sort-source { opacity:.55; }
+[data-sort-device].is-sort-target-before::before,
+[data-sort-device].is-sort-target-after::before {
+  content:''; position:absolute; left:8px; right:8px; height:2px;
+  background:var(--blue); border-radius:2px; pointer-events:none;
+}
+[data-sort-device].is-sort-target-before::before { top:0; }
+[data-sort-device].is-sort-target-after::before { bottom:0; }
+.sidebar-devices,.known-products { overflow-anchor:none; }
+.is-sorting { scroll-behavior:auto; }
+@container device-page (min-width:680px) {
+  .shell:not(.compact) .summary-card:has(.battery-line) {
+    display:grid; grid-template-columns:minmax(220px,.95fr) minmax(260px,1fr);
+    align-items:center; column-gap:24px;
+  }
+  .shell:not(.compact) .summary-card:has(.battery-line) .device-summary { border-bottom:0; }
+  .shell:not(.compact) .summary-card .battery-line {
+    border-bottom:0; border-left:1px solid var(--line); padding-left:24px;
+  }
+  .summary-card .battery-line>.feature-label { display:none; }
+  .summary-card .battery-line>.batteries { max-width:none; }
+}
+@container device-page (min-width:880px) {
+  .shell:not(.compact) .device-content.device-modules { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:20px; }
+  .device-module:is(#module-connections,#module-information) { grid-column:1/-1; }
+  .module-body .feature-row { flex-wrap:wrap; gap:8px 12px; }
+  .shell .module-body .card .feature-row>.select-control { margin-left:auto; max-width:100%; }
+}
+@media(max-width:800px) {
+  .shell:not(.compact) { --page-inset:20px; --settings-inset:20px; --sidebar-width:200px; }
+  .shell:not(.compact) aside.device-sidebar { padding-inline:10px; --sidebar-copy-width:calc(var(--sidebar-width) - 106px); }
+  .shell:not(.compact) .device-sidebar .nav { padding:10px 8px; gap:8px; }
+  .shell:not(.compact) .device-summary { gap:12px; }
+  .shell:not(.compact) .device-summary .product { width:56px; height:56px; }
+  .shell:not(.compact) .device-summary .line-copy h2 { font-size:17px; line-height:24px; }
+  :root[data-native-frame=true] .shell:not(.compact) .device-sidebar .brand { margin-inline:-10px; padding-inline:22px; }
+}
+@media(forced-colors:active) {
+  .shell:not(.compact) .device-sidebar .nav.active { outline:2px solid Highlight; outline-offset:-2px; }
+  .module-body button.peer-tile { border-color:ButtonText; }
+  .module-body button.peer-tile.connected { outline:2px solid Highlight; outline-offset:-2px; }
+  :root[data-mica=true] .shell:not(.compact) main { background:Canvas; }
+  :root[data-mica=true] .shell:not(.compact) main .card,
+  :root[data-mica=true] .shell:not(.compact) main>header { background:Canvas; backdrop-filter:none; }
+}
+@media(prefers-reduced-transparency:reduce) {
+  :root[data-mica=true] .shell:not(.compact) main { background:var(--canvas); }
+  :root[data-mica=true] .shell:not(.compact) main .card { background:var(--card); }
+  :root[data-mica=true] .shell:not(.compact) main>header { background:var(--canvas); backdrop-filter:none; }
+}
