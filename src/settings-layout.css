@@ -9,7 +9,7 @@
 .shell .card .feature-row:last-child{border-bottom:0}
 .shell .card .feature-row>.muted{font-size:var(--settings-body);line-height:var(--settings-line);margin:0;text-align:right;max-width:58%;overflow-wrap:anywhere}
 .shell .card .feature-label{gap:12px;line-height:var(--settings-line);min-width:0}
-.shell .card .feature-label>span{font-weight:500}
+.shell .card .feature-label>span{font-weight:400}
 .shell .card .feature-label small{font-weight:400;font-size:var(--settings-caption);line-height:20px}
 .shell .card .feature-label>.ui-icon{width:22px;height:22px;flex:none}
 .shell .card.feature-card>p.muted{font-size:var(--settings-caption);line-height:20px;margin:4px 0 12px}
@@ -29,7 +29,7 @@
 
 /* One text hierarchy for device settings, preferences and detail sheets. */
 .shell .setting-line:not(.device-summary):not(.battery-line){min-height:var(--settings-row);font-size:var(--settings-body);line-height:var(--settings-line)}
-.shell .setting-line .line-copy>span{font-weight:500}
+.shell .setting-line .line-copy>span{font-weight:400}
 .shell :is(.feature-label,.line-copy) .setting-description{display:block;margin-top:4px;color:var(--muted);font-size:var(--settings-caption);font-weight:400;line-height:20px;overflow-wrap:anywhere}
 .shell .card .feature-row>.select-control{flex-shrink:0;max-width:50%}
 .shell .notification-permission{padding:12px 0 16px;border-bottom:1px solid var(--line)}

@@ -73,7 +73,7 @@ export function enhanceSelects(root:ParentNode=document):void {
     const item=document.createElement('div');item.id=`${menu!.id}-${index}`;
     item.setAttribute('role','option');item.setAttribute('aria-selected',String(option.selected));
     item.setAttribute('aria-disabled',String(isDisabled(option)));item.textContent=option.textContent;
-    item.addEventListener('pointerdown',event=>{event.preventDefault();choose(index)});
+    item.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();choose(index)});
     item.addEventListener('pointermove',()=>{if(!isDisabled(option)){active=index;highlight(false)}});
     menu!.append(item);
    });
@@ -83,6 +83,7 @@ export function enhanceSelects(root:ParentNode=document):void {
     const rect=wrap.getBoundingClientRect();
     // Measure the rendered text, then fit the menu to the space on one side.
     // A long list must scroll instead of covering its own trigger.
+    menu.removeAttribute('data-scrollable');
     const limit=Math.max(0,innerWidth-24);
     menu.style.minWidth=`${Math.min(Math.max(rect.width,select.closest('.noise-heading')?160:224),limit)}px`;
     menu.style.maxWidth=`${Math.min(Math.max(rect.width,320),limit)}px`;
@@ -90,6 +91,8 @@ export function enhanceSelects(root:ParentNode=document):void {
     const below=Math.max(0,innerHeight-rect.bottom-20),aboveSpace=Math.max(0,rect.top-20);
     const above=menu.offsetHeight>below&&aboveSpace>below;
     menu.style.maxHeight=`${Math.min(320,above?aboveSpace:below)}px`;
+    // Reserve symmetric rails only when this placement actually needs scrolling.
+    menu.toggleAttribute('data-scrollable',menu.scrollHeight>menu.clientHeight);
     const width=menu.offsetWidth,height=menu.offsetHeight;
     menu.dataset.side=above?'above':'below';
     menu.style.left=`${Math.max(12,Math.min(rect.left,innerWidth-width-12))}px`;
@@ -118,7 +121,7 @@ export function enhanceSelects(root:ParentNode=document):void {
   };
   bindings.set(select,{sync});sync();select.addEventListener('change',sync);
   select.setAttribute('aria-haspopup','listbox');select.setAttribute('aria-expanded','false');
-  select.addEventListener('pointerdown',event=>{event.preventDefault();select.focus();if(opened)closeMenu();else open(false)});
+  select.addEventListener('pointerdown',event=>{if(event.button!==0)return;event.preventDefault();select.focus();if(opened)closeMenu();else open(false)});
   select.addEventListener('keydown',event=>{
    if(select.disabled)return;
    if(event.key==='Tab'){closeMenu();return;}

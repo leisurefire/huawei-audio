@@ -1,5 +1,5 @@
 /* Shared peer details and confirmation surface, including read-only devices. */
-dialog#peer-dialog{--sheet-inset:24px;--sheet-gap:24px;position:fixed;inset:auto 0 var(--sheet-gap);margin:0 auto;padding:0;width:min(480px,calc(100vw - 2 * var(--sheet-gap)));max-width:none;max-height:calc(100dvh - 2 * var(--sheet-gap));overflow:hidden;scrollbar-gutter:auto;border:1px solid var(--floating-border);border-radius:24px;background:var(--sheet);color:var(--text);box-shadow:var(--dialog-shadow)}
+dialog#peer-dialog{--sheet-inset:24px;--sheet-gap:24px;position:fixed;inset:auto 0 var(--sheet-gap);margin:0 auto;padding:0;width:min(480px,calc(100vw - 2 * var(--sheet-gap)));max-width:none;max-height:calc(100dvh - 2 * var(--sheet-gap));overflow:hidden;scrollbar-gutter:auto;border:1px solid var(--floating-border);border-radius:28px;background:var(--sheet);color:var(--text);box-shadow:var(--dialog-shadow)}
 dialog#peer-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
 #peer-dialog::backdrop{background:var(--overlay-backdrop);backdrop-filter:blur(3px)}
 .sheet-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin:0;padding:var(--sheet-inset);padding-bottom:16px}
@@ -9,14 +9,16 @@ button.round-close .ui-icon{width:20px;height:20px}
 .sheet-body{min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:12px;padding:0 var(--sheet-inset) var(--sheet-inset)}
 .sheet-body>p{font-size:13px;line-height:22px;margin:0;overflow-wrap:anywhere}
 .peer-sheet-status{display:flex;align-items:center;gap:12px;color:var(--muted);margin-bottom:16px;font-size:13px;line-height:20px}
-.sheet-options{background:var(--card);border-radius:var(--radius-card);padding:0 16px}
+.sheet-options{background:var(--card);border-radius:var(--radius-card);padding:0 16px;box-shadow:var(--shadow)}
 .sheet-options .feature-row{min-height:var(--settings-row);padding:12px 0;gap:12px;font-size:var(--settings-body);line-height:22px}
 .sheet-options .feature-row:last-child{border:0}
 .sheet-options .feature-row>span:first-child{font-weight:500}
 .sheet-options .switch-control{margin-left:auto}
 .sheet-options .switch-status{font-size:var(--settings-caption);font-weight:400}
-.sheet-actions{display:flex;flex-direction:column;gap:12px;margin-top:24px}
-.sheet-actions button{width:100%;min-height:44px;border-radius:22px;font-size:15px;font-weight:500;gap:8px;justify-content:center;white-space:normal;overflow-wrap:anywhere}
+.sheet-actions{display:flex;flex-direction:column;gap:10px;margin-top:24px}
+.sheet-actions button{width:100%;min-height:44px;border-radius:999px;font-size:15px;font-weight:500;gap:8px;justify-content:center;white-space:normal;overflow-wrap:anywhere}
 .sheet-actions .ui-icon{width:18px;height:18px}
 button.danger{color:var(--error);background:var(--control)}
 @media(max-width:600px),(max-height:560px){dialog#peer-dialog{--sheet-inset:20px;--sheet-gap:12px}}
+@media(forced-colors:active){dialog#peer-dialog,.sheet-options{background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none}#peer-dialog::backdrop{backdrop-filter:none!important}}
+@media(prefers-reduced-transparency:reduce){#peer-dialog::backdrop{backdrop-filter:none!important}}

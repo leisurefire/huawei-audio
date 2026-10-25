@@ -6,14 +6,15 @@
   /* Huawei general semantic palette (not the wearable table); see docs/DARK-THEME.md. */
   --canvas: #f1f3f5;
   --card: #ffffff;
-  --control: #00000019;
-  --hover: #00000026;
+  --control: #0000000a;
+  --switch-off: #0000001a;
+  --hover: #00000014;
   --text: #000000e5;
   --muted: #00000099;
-  --line: #00000033;
+  --line: #00000014;
   --blue: #0a59f7;
   --on-blue: #ffffff;
-  --selected: #0a59f733;
+  --selected: #0a59f71a;
   --selected-text: var(--blue);
   --loading-color: #666666; --loading-opacity: .9;
   --confirm: #64bb5c; --alert: #ed6f21; --critical: #e84026;
@@ -24,16 +25,17 @@
   --warning-bg: color-mix(in srgb,var(--alert) 10%,transparent);
   --error: #a02e2e;
   --error-bg: color-mix(in srgb,var(--critical) 10%,transparent);
-  --radius-card: 16px;
-  --radius-control: 8px;
+  --radius-card: 20px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
   --gap: 16px;
-  --shadow: 0 2px 8px #1b254605;
-  --floating-border: #00000026; --menu-shadow: 0 8px 28px #0000001c;
+  --shadow: 0 2px 8px #1b254603;
+  --floating-border: #0000000f; --menu-shadow: 0 10px 36px #0000001f;
   --dialog-shadow: 0 20px 80px #0003; --overlay-backdrop: #00000040;
-  --sidebar: #e5e5ea99;
+  --sidebar: #e8eaefb3;
   --raised: var(--card); --sheet: var(--canvas);
   --floating-surface: #ffffffd9; --material-blur: 24px;
-  --mica-card: rgba(255,255,255,.85); --product-outline: none;
+  --mica-card: rgba(255,255,255,.78); --product-outline: none;
   --state-hover: #0000000c;
   --state-pressed: #00000019;
   --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-opacity='.6' stroke-width='1.7'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
@@ -44,19 +46,19 @@
 :root[data-theme=dark] {
   color-scheme: dark;
   /* Huawei desktop window example + semantic color table; see docs/DARK-THEME.md. */
-  --canvas: #000000; --card: #202224; --control: #ffffff19; --hover: #ffffff26;
-  --text: #ffffffe5; --muted: #ffffff99; --line: #ffffff33;
+  --canvas: #000000; --card: #202224; --control: #ffffff0f; --hover: #ffffff1a; --switch-off: #ffffff33;
+  --text: #ffffffe5; --muted: #ffffff99; --line: #ffffff14;
   --blue: #317af7; --on-blue: #ffffff;
   --selected: #317af733; --selected-text: #ffffffe5;
   --loading-color: #ffffff; --loading-opacity: .6;
   --confirm: #5ba854; --alert: #db6b42; --critical: #d94838;
   --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.7'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --sidebar: #292b2e; --raised: #2e3033; --sheet: #191a1c;
+  --sidebar: #25272a; --raised: #2e3033; --sheet: #191a1c;
   --floating-surface: #2e3033e6;
-  --floating-border: #ffffff26; --menu-shadow: 0 12px 36px #0006;
+  --floating-border: #ffffff14; --menu-shadow: 0 12px 36px #0006;
   --dialog-shadow: 0 20px 80px #0008; --overlay-backdrop: #0008;
-  --mica-card: #202224e0; --product-outline: drop-shadow(0 0 1px #ffffff);
+  --mica-card: #202224c7; --product-outline: drop-shadow(0 0 1px #ffffff);
   --state-hover: #ffffff0c; --state-pressed: #ffffff19;
   --success: #70bd69; --success-bg: #5ba85426;
   --warning: #e7a16d; --warning-bg: #db6b4226; --error: #ffaaa1; --error-bg: #d9483826;
@@ -65,25 +67,26 @@
   :root[data-theme=system] {
   color-scheme: dark;
   /* Huawei desktop window example + semantic color table; see docs/DARK-THEME.md. */
-  --canvas: #000000; --card: #202224; --control: #ffffff19; --hover: #ffffff26;
-  --text: #ffffffe5; --muted: #ffffff99; --line: #ffffff33;
+  --canvas: #000000; --card: #202224; --control: #ffffff0f; --hover: #ffffff1a; --switch-off: #ffffff33;
+  --text: #ffffffe5; --muted: #ffffff99; --line: #ffffff14;
   --blue: #317af7; --on-blue: #ffffff;
   --selected: #317af733; --selected-text: #ffffffe5;
   --loading-color: #ffffff; --loading-opacity: .6;
   --confirm: #5ba854; --alert: #db6b42; --critical: #d94838;
   --search-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.7'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.5 15.5 5 5'/%3E%3C/svg%3E");
   --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-  --sidebar: #292b2e; --raised: #2e3033; --sheet: #191a1c;
+  --sidebar: #25272a; --raised: #2e3033; --sheet: #191a1c;
   --floating-surface: #2e3033e6;
-  --floating-border: #ffffff26; --menu-shadow: 0 12px 36px #0006;
+  --floating-border: #ffffff14; --menu-shadow: 0 12px 36px #0006;
   --dialog-shadow: 0 20px 80px #0008; --overlay-backdrop: #0008;
-  --mica-card: #202224e0; --product-outline: drop-shadow(0 0 1px #ffffff);
+  --mica-card: #202224c7; --product-outline: drop-shadow(0 0 1px #ffffff);
   --state-hover: #ffffff0c; --state-pressed: #ffffff19;
   --success: #70bd69; --success-bg: #5ba85426;
   --warning: #e7a16d; --warning-bg: #db6b4226; --error: #ffaaa1; --error-bg: #d9483826;
   }
 }
 
-:root{--focus-ring:var(--blue);--disabled-opacity:.4;--control-height:36px;--switch-width:38px;--switch-height:22px;--switch-knob:16px}
+:root{--focus-ring:var(--blue);--disabled-opacity:.4;--control-height:36px;--switch-width:40px;--switch-height:24px;--switch-knob:18px}
 
-:root{--settings-title:15px;--settings-body:15px;--settings-caption:12px;--settings-line:22px;--settings-inset:20px;--settings-row:52px}
+/* Desktop adaptation values, not published HarmonyOS dimensions. */
+:root{--settings-title:16px;--settings-body:14px;--settings-caption:12px;--settings-line:22px;--settings-inset:24px;--settings-row:60px;--page-inset:28px;--sidebar-width:256px}

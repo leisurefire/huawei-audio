@@ -1,12 +1,13 @@
-/* Desktop component state layer. Existing palette/layout tokens remain authoritative. */
-button{position:relative;isolation:isolate}
+/* Harmony desktop adaptation. Geometry is shared with the product token layer;
+   these dimensions are application choices, not published Huawei metrics. */
+button{position:relative;isolation:isolate;border-radius:999px;font-weight:500}
 button::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:transparent}
 button:is(:hover,[data-preview-state=hover]):not(:disabled)::after{background:var(--state-hover)}
 button:is(:active,[data-preview-state=pressed]):not(:disabled)::after{background:var(--state-pressed)}
 button:is(:focus-visible,[data-preview-state=focus]),input:is(:focus-visible,[data-preview-state=focus]),.select-control:has(select:focus-visible),.select-control[data-preview-state=focus]{outline:2px solid var(--focus-ring);outline-offset:3px}
 button:disabled,input:disabled,.select-control.is-disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
 button[aria-pressed=true]:not(.quick-tile):not(.nav):not([data-eq]):not([data-device]){color:var(--selected-text);background:var(--selected)}
-#setting-search,.search-control{appearance:none;height:40px;border:1px solid transparent;border-radius:8px;font:inherit;color:var(--text);background-color:var(--control);padding:0 14px}
+#setting-search,.search-control{appearance:none;height:var(--control-height);border:1px solid transparent;border-radius:999px;font:inherit;color:var(--text);background-color:var(--control);padding:0 14px;transition:background-color .16s,border-color .16s}
 #setting-search{padding-left:38px}
 :is(#setting-search,.search-control)::placeholder{color:var(--muted);opacity:1}
 :is(#setting-search,.search-control):is(:hover,[data-preview-state=hover]):not(:disabled){background-color:color-mix(in srgb,var(--control) 75%,var(--hover))}
@@ -17,11 +18,11 @@ input[type=range]{appearance:none;height:20px;width:220px;max-width:100%;margin:
 input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border:3px solid var(--blue);border-radius:50%;background:var(--on-blue);box-shadow:0 0 0 1px #00000008}
 input[type=range]:is(:hover,[data-preview-state=hover]):not(:disabled){box-shadow:0 0 0 3px var(--state-hover)}
 input[type=range]:is(:active,[data-preview-state=pressed]):not(:disabled)::-webkit-slider-thumb{border-width:4px;box-shadow:0 0 0 3px var(--state-pressed)}
-.segmented{display:flex;gap:2px;padding:3px;background:var(--control);border-radius:22px}
-.segmented button{flex:1;min-height:32px;border-radius:20px;background:transparent;padding:6px 14px}
-.segmented button[aria-pressed=true]{background:var(--card)!important;color:var(--text)!important;box-shadow:0 1px 3px #0002}
+.segmented{display:flex;gap:2px;padding:3px;background:var(--control);border-radius:999px}
+.segmented button{flex:1;min-width:0;min-height:32px;border-radius:999px;background:transparent;padding:6px 14px;line-height:20px;overflow-wrap:anywhere}
+.segmented button[aria-pressed=true]{background:var(--raised)!important;color:var(--text)!important;box-shadow:0 1px 4px #00000012}
 .setting-line,.feature-row,.row{border-color:var(--line)}
-.setting-line:focus-within,.feature-row:focus-within,.row:focus-within{border-radius:8px}
+.setting-line:focus-within,.feature-row:focus-within,.row:focus-within{border-radius:var(--radius-control)}
 .banner,.error{display:block;border:1px solid transparent;font-size:13px;line-height:1.5}
 .empty{color:var(--text)}.empty>.ui-icon{width:48px;height:48px;color:var(--muted);margin:8px auto 20px}.empty p{max-width:440px;margin:12px auto 20px}
 @media(forced-colors:active){button,input,.select-control,:is(.select-menu,.select-menu-exit){border:1px solid ButtonText}:is(.select-menu,.select-menu-exit) [aria-selected=true],input:checked{outline:2px solid Highlight}}
@@ -44,9 +45,9 @@ input[type=range]:is(:active,[data-preview-state=pressed]):not(:disabled)::-webk
 .noise-heading>.feature-row>.feature-label{display:none}
 
 .noise-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding:20px 10px 4px}
-.noise-modes>button{flex-direction:column;gap:10px;padding:6px 8px;border:0;background:transparent;color:var(--muted);border-radius:18px;min-width:0;font-size:14px}
+.noise-modes>button{flex-direction:column;gap:10px;padding:6px 8px;border:0;background:transparent;color:var(--muted);border-radius:18px;min-width:0;font-size:14px;font-weight:400}
 .noise-modes>button[aria-pressed=true]{background:transparent!important;color:var(--blue)!important}
-.noise-disc{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--canvas);transition:background .15s,color .15s}
+.noise-disc{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--control);transition:background .15s,color .15s}
 .noise-disc>.ui-icon{width:30px;height:30px}
 .noise-modes>button[aria-pressed=true]>.noise-disc{background:var(--blue);color:var(--on-blue)}
 @media(max-width:420px){.noise-modes{gap:6px;padding-inline:0}.noise-disc{width:50px;height:50px}}
@@ -76,3 +77,6 @@ input[type=range]:is(:active,[data-preview-state=pressed]):not(:disabled)::-webk
 
 .nav::after{inset:0;border:0}
 .nav:focus-visible{outline-offset:-3px}
+/* Selected device names keep the same metrics so wrapping cannot grow a row. */
+.nav-device .sidebar-device-copy>span{font-weight:500}
+.known-product:focus-visible{outline-offset:-3px}

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {selectControl,switchControl} from '../src/ui/controls.ts';
 import {settingRow} from '../src/ui/setting-row.ts';
-import {settingControl} from '../src/setting-control.ts';
+import {settingControl,numericSelectControl} from '../src/setting-control.ts';
 import {peerDialog} from '../src/ui/peer-dialog.ts';
 
 test('component text and attribute values cannot inject device-supplied markup',()=>{
@@ -26,4 +26,15 @@ test('binary controls preserve protocol polarity and unknown or partial capabili
  assert.match(settingControl('feature','auto_pause','佩戴检测',1,{1:'开启'},false),/ disabled/);
  const quality=settingControl('supported','quality','音质偏好',1,{0:'连接优先',1:'音质优先'},false);
  assert.match(quality,/<select/);assert.doesNotMatch(quality,/role="switch"/);
+});
+
+test('preset menus distinguish unread values from default and unrecognized device values',()=>{
+ const options={1:'默认',9:'低音增强'};
+ const unread=numericSelectControl({id:'eq-select',label:'音效',value:null,options,disabled:true});
+ assert.match(unread,/<option value="" selected>未读取<\/option>/);
+ assert.doesNotMatch(unread,/>默认<|data-eq=/);
+ const unrecognized=numericSelectControl({id:'eq-select',label:'音效',value:42,options,disabled:true});
+ assert.match(unrecognized,/<option value="42" selected>设备值 42（未识别）<\/option>/);
+ const known=numericSelectControl({id:'eq-select',label:'音效',value:9,options});
+ assert.match(known,/<option value="9" selected>低音增强<\/option>/);
 });

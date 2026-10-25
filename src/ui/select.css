@@ -1,16 +1,20 @@
 /* Shared native-select facade and top-layer menu, for product and review pages. */
-.select-control{position:relative;display:inline-flex;align-items:center;min-height:var(--control-height);min-width:72px;width:max-content;max-width:min(260px,60%);border-radius:var(--radius-control);background:var(--control);vertical-align:middle;flex-shrink:1;color:var(--text)}
+.select-control{position:relative;display:inline-flex;align-items:center;min-height:var(--control-height);min-width:72px;width:max-content;max-width:min(260px,60%);border-radius:999px;background:var(--control);vertical-align:middle;flex-shrink:1;color:var(--text)}
 .select-control>select,.shell:not(.compact) .select-control>select,.feature-row .select-control>select{position:absolute;inset:0;width:100%;height:100%;min-width:0;max-width:none;margin:0;padding:0;opacity:0;cursor:pointer}
-.select-value{display:block;width:100%;padding:8px 28px 8px 10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--settings-body);line-height:20px;font-weight:500;text-align:right;color:var(--text);pointer-events:none}
+.select-value{display:block;width:100%;min-width:0;padding:8px 30px 8px 14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--settings-body);line-height:20px;font-weight:400;text-align:right;color:var(--text);pointer-events:none}
 .select-control.is-disabled .select-value{color:var(--muted)}
-.select-control::after{content:'';position:absolute;right:8px;top:50%;width:8px;height:8px;border:0;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);color:var(--muted);pointer-events:none;transition:transform .16s}
+.select-control::after{content:'';position:absolute;right:13px;top:50%;width:7px;height:7px;border:0;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-70%) rotate(45deg);color:var(--muted);pointer-events:none;transition:transform .16s}
 .select-control:has([aria-expanded=true])::after{transform:translateY(-25%) rotate(225deg)}
-.shell:not(.compact) .select-control{background:transparent}
+.shell:not(.compact) .select-control{background:color-mix(in srgb,var(--control) 60%,transparent)}
 .select-control::before{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:transparent}
 .select-control:is(:hover,[data-preview-state=hover]):not(.is-disabled)::before{background:var(--state-hover)}
 .select-control:is(:active,[data-preview-state=pressed]):not(.is-disabled)::before,.select-control:has([aria-expanded=true])::before{background:var(--state-pressed)}
-:is(.select-menu,.select-menu-exit){position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--floating-border);border-radius:12px;background:var(--raised);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px;font:var(--settings-body) var(--font-ui);z-index:1000}
-:is(.select-menu,.select-menu-exit) [role=option]{position:relative;padding:10px 36px 10px 12px;min-height:40px;border-radius:var(--radius-control);line-height:20px;cursor:pointer;overflow-wrap:anywhere}
+:is(.select-menu,.select-menu-exit){position:fixed;inset:auto;margin:0;padding:6px;border:1px solid var(--floating-border);border-radius:18px;background:var(--raised);color:var(--text);box-shadow:var(--menu-shadow);overflow-y:auto;overscroll-behavior:contain;scroll-padding:6px;font:var(--settings-body) var(--font-ui);z-index:1000}
+/* Short menus need no scrollbar rail. Long menus reserve equal space on both
+   sides so the option surface remains centered, including during dismissal. */
+:is(.select-menu,.select-menu-exit):not([data-scrollable]){scrollbar-gutter:auto}
+:is(.select-menu,.select-menu-exit)[data-scrollable]{scrollbar-gutter:stable both-edges}
+:is(.select-menu,.select-menu-exit) [role=option]{position:relative;padding:10px 36px 10px 14px;min-height:40px;border-radius:12px;line-height:20px;cursor:pointer;overflow-wrap:anywhere}
 :is(.select-menu,.select-menu-exit) [role=option]+[role=option]{margin-top:2px}
 :is(.select-menu,.select-menu-exit) [aria-selected=true]{background:var(--selected);color:var(--selected-text);font-weight:500}
 :is(.select-menu,.select-menu-exit) [aria-selected=true]::after{content:'';position:absolute;right:12px;top:14px;width:12px;height:7px;border-bottom:2px solid currentColor;border-left:2px solid currentColor;transform:rotate(-45deg)}
@@ -19,7 +23,7 @@
 :is(.select-menu,.select-menu-exit) [aria-selected=true].is-active{background:var(--selected)}
 :is(.select-menu,.select-menu-exit) [aria-disabled=true]{opacity:var(--disabled-opacity);cursor:not-allowed}
 :is(.select-menu,.select-menu-exit) [role=option]:active:not([aria-disabled=true]){background:var(--state-pressed)}
-.noise-heading .select-control{min-width:72px;max-width:210px;background:transparent}
+.noise-heading .select-control{min-width:72px;max-width:210px}
 @media(max-width:420px){.noise-heading .select-control{max-width:190px}}
 @media(prefers-reduced-motion:reduce){.select-control::after{transition:none}}
 /* Web content behind a popover participates in this material; desktop windows do not. */
@@ -27,3 +31,8 @@
  :is(.select-menu,.select-menu-exit){background:var(--floating-surface);backdrop-filter:blur(var(--material-blur)) saturate(1.1)}
 }
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){:is(.select-menu,.select-menu-exit){background:var(--raised);backdrop-filter:none}}
+@media(forced-colors:active){
+ .select-control,.shell:not(.compact) .select-control,:is(.select-menu,.select-menu-exit){background:Canvas;color:CanvasText}
+ .select-control::after{color:ButtonText}
+ :is(.select-menu,.select-menu-exit) [aria-selected=true],:is(.select-menu,.select-menu-exit) [aria-selected=true].is-active{background:Highlight;color:HighlightText}
+}

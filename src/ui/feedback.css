@@ -3,12 +3,12 @@
 .banner,.notification-permission[data-tone=warning]{--feedback-accent:var(--alert);--feedback-bg:var(--warning-bg)}
 .error,.notification-permission[data-tone=error]{--feedback-accent:var(--critical);--feedback-bg:var(--error-bg)}
 .notification-permission[data-tone=success]{--feedback-accent:var(--confirm);--feedback-bg:var(--success-bg)}
-.banner,.error{color:var(--text);background:var(--feedback-bg);overflow-wrap:anywhere}
+.banner,.error{color:var(--text);background:var(--feedback-bg);border-radius:var(--radius-control);padding:12px 16px;overflow-wrap:anywhere}
 .feedback-icon{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;flex:none;margin-inline-end:8px;color:var(--feedback-accent,var(--muted))}
 .feedback-icon>.ui-icon{width:18px;height:18px}
 .notification-permission>strong{color:var(--text)}
 .notification-permission:has(.star-ring) .feedback-icon{display:none}
 .notification-permission strong:has(.star-ring){gap:8px}
-.notification-permission[data-tone=warning],.notification-permission[data-tone=error]{background:var(--feedback-bg);border-radius:var(--radius-control);padding-inline:12px}
+.shell .notification-permission[data-tone=warning],.shell .notification-permission[data-tone=error]{background:var(--feedback-bg);border-radius:var(--radius-control);padding:14px 16px;border-bottom:0}
 .banner[data-tone=neutral]{color:var(--muted)}
-@media(forced-colors:active){.banner,.error,.notification-permission{background:Canvas;color:CanvasText;border:1px solid CanvasText}.feedback-icon{color:CanvasText}}
+@media(forced-colors:active){.banner,.error,.notification-permission,.shell .notification-permission[data-tone]{background:Canvas;color:CanvasText;border:1px solid CanvasText}.feedback-icon{color:CanvasText}}
