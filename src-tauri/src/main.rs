@@ -5,6 +5,15 @@ mod reconnect;
 #[tauri::command]
 fn center_ready()->center::State{center::state()}
 #[tauri::command]
+fn center_composition(window:tauri::WebviewWindow)->bool{window.hwnd().map(earpan_composition::available).unwrap_or(false)}
+#[tauri::command]
+fn center_drag_regions(window:tauri::WebviewWindow,regions:Vec<[f32;4]>){if window.label()=="center"{if let Ok(hwnd)=window.hwnd(){earpan_composition::drag_regions(hwnd,regions)}}}
+#[tauri::command]
+fn center_appearance(app:tauri::AppHandle,solid:bool){
+ let dark=preview_theme().map(|t|t=="dark").unwrap_or_else(||app.get_webview_window("center").and_then(|w|w.theme().ok())==Some(tauri::Theme::Dark));
+ center::appearance(&app,dark,solid);
+}
+#[tauri::command]
 fn close_center(app:tauri::AppHandle){center::dismiss(&app)}
 #[tauri::command]
 fn finish_center_close(app:tauri::AppHandle,generation:u64){center::hide(&app,generation)}
@@ -54,6 +63,7 @@ use tauri::{
 
 static EXIT: AtomicBool = AtomicBool::new(false);
 pub static UI_PREVIEW:AtomicBool=AtomicBool::new(false);
+fn preview_theme()->Option<String>{if !UI_PREVIEW.load(Ordering::Relaxed){return None}std::env::args().find_map(|a|a.strip_prefix("--preview-theme=").map(str::to_owned)).filter(|t|t=="light"||t=="dark")}
 #[tauri::command]
 fn preview_mode()->bool{UI_PREVIEW.load(Ordering::Relaxed)}
 #[tauri::command]
@@ -66,7 +76,8 @@ async fn set_feature(id:String,key:String,value:u8)->Result<freeclip::Setting,St
 async fn manage_peer(id:String,address:String,action:String)->Result<Vec<freeclip::Peer>,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;freeclip::manage_peer(&id,&address,&action)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]
 fn set_native_theme(window: tauri::WebviewWindow) -> Result<bool, String> {
-    let theme = "system";
+    let preview_theme=preview_theme();
+    let theme = preview_theme.as_deref().unwrap_or("system");
     let t = match theme {
         "dark" => Some(tauri::Theme::Dark),
         "light" => Some(tauri::Theme::Light),
@@ -137,8 +148,8 @@ fn show_window(app: tauri::AppHandle, label: String) -> Result<(), String> {
     }
     if label=="center" {return center::show(&app)}
     let w = app.get_webview_window(&label).ok_or("窗口不存在")?;
-    w.show().map_err(|e| e.to_string())?;
-    w.unminimize().map_err(|e| e.to_string())?;
+    if !w.is_visible().map_err(|e|e.to_string())? {w.show().map_err(|e| e.to_string())?;}
+    if w.is_minimized().map_err(|e|e.to_string())? {w.unminimize().map_err(|e| e.to_string())?;}
     w.set_focus().map_err(|e| e.to_string())
 }
 #[tauri::command]
@@ -170,8 +181,8 @@ fn update_notification(id:String,battery:Vec<Option<u8>>,kind:Option<String>)->R
 fn show(app: &tauri::AppHandle, label: &str) {
     if label=="center"{let _=center::show(app);return}
     if let Some(w) = app.get_webview_window(label) {
-        let _ = w.show();
-        let _ = w.unminimize();
+        if !w.is_visible().unwrap_or(false) {let _ = w.show();}
+        if w.is_minimized().unwrap_or(false) {let _ = w.unminimize();}
         let _ = w.set_focus();
     }
 }
@@ -194,6 +205,7 @@ fn main() {
     if std::env::args().any(|a|["--diagnose","--probe-features","--observe-events","--studio-diagnose","--studio-observe","--studio-explore","--diagnose-color","--diagnose-connections","--diagnose-supported"].contains(&a.as_str())){transport_trace::start()}
     let _notification_runtime=notifications::initialize();
     UI_PREVIEW.store(std::env::args().any(|a|a=="--ui-preview"),Ordering::Relaxed);
+    if UI_PREVIEW.load(Ordering::Relaxed)&&std::env::args().any(|a|a=="--preview-slow-motion"){earpan_composition::set_preview_motion_scale(12);}
     if UI_PREVIEW.load(Ordering::Relaxed)&&std::env::args().any(|a|["--register-notifications","--unregister-notifications","--observe-events","--probe-features","--diagnose","--studio-diagnose","--studio-observe","--studio-explore","--diagnose-color","--diagnose-connections","--diagnose-supported"].contains(&a.as_str())){eprintln!("Preview mode forbids external diagnostics and registration");std::process::exit(1)}
     if std::env::args().any(|a|a=="--diagnose-supported") {
         let args=std::env::args().skip_while(|a|a!="--diagnose-supported").skip(1).collect::<Vec<_>>();
@@ -255,7 +267,7 @@ fn main() {
         }))};
     builder
         .invoke_handler(tauri::generate_handler![
-            center_ready, close_center, finish_center_close, connect_device, list_devices, lookup_color, device_events, refresh_freeclip_connections, probe_supported, set_supported,
+            center_ready, center_composition, center_drag_regions, center_appearance, close_center, finish_center_close, connect_device, list_devices, lookup_color, device_events, refresh_freeclip_connections, probe_supported, set_supported,
             preview_mode,
             read_device,
             set_eq,
@@ -270,6 +282,12 @@ fn main() {
             set_native_theme
         ])
         .setup(|app| {
+            center::install(app.handle());
+            if UI_PREVIEW.load(Ordering::Relaxed){
+                if let Some(kind)=std::env::args().find_map(|a|a.strip_prefix("--preview-device=").map(str::to_owned)).filter(|kind|catalog::by_kind(kind).is_some()){
+                    for label in ["main","center"]{if let Some(w)=app.get_webview_window(label){let mut url=w.url()?;url.query_pairs_mut().append_pair("device",&kind);if let Some(theme)=preview_theme(){url.query_pairs_mut().append_pair("previewTheme",&theme);}w.navigate(url)?;}}
+                }
+            }
             frame::install(&app.get_webview_window("main").unwrap())?;
             notifications::start_activation(app.handle().clone());
             if std::env::args().any(|a|a=="--toast-activate"){let _=app.get_webview_window("main").unwrap().hide();}
@@ -293,11 +311,11 @@ fn main() {
                         event,
                         tauri::tray::TrayIconEvent::Click {
                             button: tauri::tray::MouseButton::Left,
-                            button_state: tauri::tray::MouseButtonState::Up,
+                            button_state: tauri::tray::MouseButtonState::Down,
                             ..
                         }
                     ) {
-                        show(tray.app_handle(), "center")
+                        center::toggle(tray.app_handle())
                     }
                 })
                 .build(app)?;

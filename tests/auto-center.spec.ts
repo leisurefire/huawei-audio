@@ -2,15 +2,16 @@ import {test,expect,type Page} from '@playwright/test';
 import {demoStudio} from '../src/studio';
 const clip={id:'AABBCCDDEEFF',name:'HUAWEI FreeClip',kind:'freeclip',connected:false};
 const studio={id:'112233445566',name:'HUAWEI FreeBuds Studio',kind:'studio',connected:true};
-async function setup(page:Page,rows=[clip,studio],panel=true){
+async function setup(page:Page,rows=[clip,studio],panel=true,composition=false){
  await page.clock.install();
- await page.addInitScript(({rows,snapshot})=>{
+ await page.addInitScript(({rows,snapshot,composition})=>{
   const w=window as any;let serial=0;const callbacks=new Map<number,Function>(),listeners=new Map<string,number>();
   w.rows=rows;w.calls=[];w.snapshot=snapshot;w.state={visible:true,edge:'bottom',generation:1};
   w.emit=(name:string,payload:any)=>callbacks.get(listeners.get(name)!)?.({payload});
   w.__TAURI_INTERNALS__={transformCallback:(fn:Function)=>{callbacks.set(++serial,fn);return serial},invoke:async(cmd:string,args:any)=>{
    w.calls.push({cmd,args});
    if(cmd==='preview_mode')return false;
+   if(cmd==='center_composition')return composition;
    if(cmd==='plugin:event|listen'){listeners.set(args.event,args.handler);return 1}
    if(cmd==='list_devices')return structuredClone(w.rows);
    if(cmd==='device_events')return {events:[],cursor:0};
@@ -24,10 +25,50 @@ async function setup(page:Page,rows=[clip,studio],panel=true){
    if(cmd==='read_device')throw '模拟读取失败';
    return 1;
   }};
- },{rows,snapshot:demoStudio()});
+ },{rows,snapshot:demoStudio(),composition});
  await page.goto(panel?'/?panel=1':'/');
  await expect(page.locator('.shell')).toBeVisible();
 }
+test('composition host owns outer motion and transparent surface; reopening restores input',async({page})=>{
+ await setup(page,undefined,true,true);
+ await expect(page.locator('html')).toHaveAttribute('data-composition-center','true');
+ expect(await page.locator('#app').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+ expect(await page.locator('.compact').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+ expect(await page.locator('#app').evaluate(el=>el.getAnimations().length)).toBe(0);
+ await page.evaluate(()=>(window as any).emit('center-close',(window as any).state));
+ await expect(page.locator('#app')).toHaveAttribute('inert','');
+ await page.evaluate(()=>(window as any).emit('center-open',{edge:'bottom',generation:2}));
+ expect(await page.locator('#app').evaluate(el=>(el as HTMLElement).inert)).toBe(false);
+ expect(await page.evaluate(()=>(window as any).calls.some((c:any)=>c.cmd==='finish_center_close'))).toBe(false);
+});
+
+for(const colorScheme of ['light','dark'] as const)test(`native ${colorScheme} surface keeps one clip and no opaque CSS frame during open/close`,async({page})=>{
+ await page.emulateMedia({colorScheme});await setup(page,undefined,true,true);
+ for(const visible of [true,false,true]){
+  await page.evaluate(visible=>{const w=window as any;w.emit(visible?'center-open':'center-close',{edge:'bottom',generation:3})},visible);
+  const surfaces=await page.locator('#app,.shell.compact,.compact main').evaluateAll(elements=>elements.map(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,radius:s.borderRadius,shadow:s.boxShadow}}));
+  expect(surfaces.every(s=>s.background==='rgba(0, 0, 0, 0)')).toBe(true);
+  expect(surfaces.slice(0,2).every(s=>s.radius==='0px'&&s.shadow==='none')).toBe(true);
+ }
+});
+
+test('material preference persists and requests solid native fallback',async({page})=>{
+ await setup(page,undefined,false);await page.locator('#settings').click();
+ await page.locator('#center-material').evaluate(el=>{(el as HTMLSelectElement).value='solid';el.dispatchEvent(new Event('change',{bubbles:true}))});
+ await expect.poll(()=>page.evaluate(()=>localStorage.getItem('center-material'))).toBe('solid');
+ await expect.poll(()=>page.evaluate(()=>(window as any).calls.some((c:any)=>c.cmd==='center_appearance'&&c.args.solid===true))).toBe(true);
+});
+
+test('native drag region covers the action-free header and disappears when it scrolls out',async({page})=>{
+ await page.setViewportSize({width:420,height:600});await setup(page,undefined,true,true);await page.clock.runFor(80);
+ const region=await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='center_drag_regions').at(-1)?.args.regions[0]);
+ const header=await page.locator('main>header').boundingBox();
+ const actions=await page.locator('main>header>.header-actions').boundingBox();
+ expect(region).toBeTruthy();expect(region[2]).toBeGreaterThan(0);expect(region[0]+region[2]).toBeCloseTo((actions?.x??header!.x+header!.width)-8,0);
+ await page.locator('main').evaluate(el=>{el.scrollTop=500;el.dispatchEvent(new Event('scroll'))});await page.clock.runFor(80);
+ expect(await page.evaluate(()=>(window as any).calls.filter((c:any)=>c.cmd==='center_drag_regions').at(-1)?.args.regions)).toEqual([]);
+});
+
 test('panel shows connected products only; history needs a real earlier connection and reconnect waits for confirmation',async({page})=>{
  await setup(page);await expect(page.locator('[data-device]')).toHaveCount(0);await expect(page.locator('.device-tile')).toContainText('Studio');
  await expect(page.locator('#catalog-toggle,#quick-theme,#read,#scan,#studio-probe')).toHaveCount(0);

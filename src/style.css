@@ -336,6 +336,9 @@ button.peer-tile:focus-visible{outline-offset:-3px}.peer-tile strong{font-size:1
 /* Only the visible surface scales; the native host has no stationary frame. */
 :root[data-panel=true],:root[data-panel=true] body{background:transparent;overflow:hidden}
 :root[data-panel=true] #app{height:100dvh;overflow:hidden;border-radius:22px;background:var(--canvas)}
+:root[data-panel=true][data-composition-center=true] #app{border-radius:0;background:transparent;box-shadow:none}
+:root[data-panel=true][data-composition-center=true] .shell.compact{border-radius:0}
+:root[data-composition-center=true] .compact,:root[data-composition-center=true] .compact main{background:transparent}
 .shell.compact{height:100dvh;min-height:0;border:0;border-radius:22px;overflow:hidden}
 .shell.compact main{height:100%;overflow-y:auto;overscroll-behavior:contain}
 .compact .quick-grid{grid-template-columns:1fr}

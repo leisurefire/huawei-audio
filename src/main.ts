@@ -32,10 +32,18 @@ const params=new URLSearchParams(location.search),panel=params.has('panel'),noti
 const native='__TAURI_INTERNALS__' in window,demo=native?await invoke<boolean>('preview_mode'):params.has('demo');
 document.documentElement.dataset.panel=String(panel);
 if(panel&&native)root.style.visibility='hidden';
+const compositionCenter=panel&&native?(await invoke<boolean>('center_composition'))===true:false;
+document.documentElement.dataset.compositionCenter=String(compositionCenter);
+let dragRegionFrame=0;
+function syncCenterDrag(){
+ if(!compositionCenter||dragRegionFrame)return;
+ dragRegionFrame=requestAnimationFrame(()=>{dragRegionFrame=0;const header=root.querySelector('main>header'),actions=header?.querySelector('.header-actions');const r=header?.getBoundingClientRect(),a=actions?.getBoundingClientRect();const y=Math.max(0,r?.top??0),bottom=Math.min(innerHeight,r?.bottom??0);const regions=r&&bottom>y?[[Math.max(0,r.left),y,Math.max(0,(a?.left??r.right)-8-Math.max(0,r.left)),bottom-y]]:[];void invoke('center_drag_regions',{regions})});
+}
+if(compositionCenter){window.addEventListener('resize',syncCenterDrag);document.addEventListener('scroll',syncCenterDrag,true);new ResizeObserver(syncCenterDrag).observe(root)}
 const centerMotion=panel?createCenterMotion(root,generation=>{if(native)void invoke('finish_center_close',{generation})}):null;
 if(panel&&native){
- await listen<{edge:Edge;generation:number}>('center-open',({payload:s})=>{centerMotion!.open(s.edge,s.generation)});
- await listen<{edge:Edge;generation:number}>('center-close',({payload:s})=>centerMotion!.close(s.edge,s.generation));
+ await listen<{edge:Edge;generation:number}>('center-open',({payload:s})=>{if(compositionCenter){root.style.visibility='visible';root.inert=false;syncCenterDrag()}else centerMotion!.open(s.edge,s.generation)});
+ await listen<{edge:Edge;generation:number}>('center-close',({payload:s})=>{if(compositionCenter)root.inert=true;else centerMotion!.close(s.edge,s.generation)});
 }
 document.documentElement.dataset.nativeFrame=String(native&&!panel&&!noticeWindow);
 let generation=0,activeNav='device-page';
@@ -188,7 +196,7 @@ async function featureAction(key?:string,value?:number,address?:string,action?:s
 
 const icon=(studio=false,r?:Reading,d=current())=>productImage(d?.kind??studio,(r??readings.get(d?.id??''))?.appearance,d?.name);
 
-function applyTheme(){document.documentElement.dataset.theme='system';if(native)void invoke<boolean>('set_native_theme',{theme:prefs.theme}).then(ok=>{document.documentElement.dataset.mica=String(ok)}).catch(()=>{document.documentElement.dataset.mica='false'})}
+function applyTheme(){const previewTheme=demo?params.get('previewTheme'):null;document.documentElement.dataset.theme=previewTheme==='light'||previewTheme==='dark'?previewTheme:'system';if(native){void invoke<boolean>('set_native_theme',{theme:prefs.theme}).then(ok=>{document.documentElement.dataset.mica=String(ok);return invoke('center_appearance',{solid:localStorage.getItem('center-material')==='solid'})}).catch(()=>{document.documentElement.dataset.mica='false'})}}
 function save(){localStorage.setItem('preferences',JSON.stringify(prefs));applyTheme();}
 function current(){const rows=visibleDevices();return rows.find(d=>d.id===selected)??rows.find(d=>d.connected)??rows[0];}
 const pendingConnectionNotices=new Map<string,string>();
@@ -350,6 +358,7 @@ function render(){queueMicrotask(()=>{void ensureInitial()});const view=captureV
  ${notice?`<div class="toast" role="status"><strong>${esc(notice.title)}</strong><p>${esc(notice.detail)}</p><button id="dismiss">关闭通知</button></div>`:''}
 `;
  desktopLayout(d,r);quickLayout(d,r);extendedLayout(d,r);
+ if(settings&&!panel)root.querySelector('main>header')?.insertAdjacentHTML('afterend',`<section class="card feature-card" aria-labelledby="appearance-title"><h2 id="appearance-title">控制中心外观</h2>${settingRow({label:'背景材质',description:'显示异常时可切换为纯色',icon:'theme',controlId:'center-material',content:selectControl({id:'center-material',label:'背景材质',describedBy:'center-material-description',value:localStorage.getItem('center-material')==='solid'?'solid':'native',options:[{value:'native',label:'原生磨砂'},{value:'solid',label:'纯色背景'}]})})}</section>`);
  if(d?.connected&&busy&&pendingControl)markSettingPending(root.querySelector('#'+pendingControl.id)?.closest('.feature-row,.setting-line')??null);
  if(d&&batterySlots(d.kind).length===1){const ring=root.querySelector('.device-content .battery-ring'),tile=root.querySelector(panel?'.device-tile':'.device-summary');if(ring&&tile){tile.append(ring);tile.classList.add('has-battery-ring');root.querySelector(panel?'.quick-battery':'.battery-line')?.remove();}}
  root.querySelectorAll('.quick-battery>.muted').forEach(n=>n.remove());
@@ -387,6 +396,7 @@ async function scan():Promise<boolean>{
 }
 async function read(preset?:number){const d=current();if(!d||busy||(preset===undefined&&refreshBusy)||(preset!==undefined&&d.kind!=='freeclip'))return;const started=generation,foreground=preset!==undefined;if(foreground){busy=true;pendingEq=preset!;}else refreshBusy=true;error='';render();try{const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:preset??1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>(preset===undefined?'read_device':'set_eq',{id:d.id,preset});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){readings.set(d.id,r);updateNotice(d.id,r);if(!panel&&!noticeWindow)tracker.battery(d,r,prefs).forEach(announce);}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(foreground){const previous=readings.get(d.id);if(previous)readings.set(d.id,{...previous,eq:null,presets:[]});}error=String(e);}finally{if(foreground){busy=false;pendingEq=null;}else refreshBusy=false;render()}}
 function bind(){
+ syncCenterDrag();
  document.querySelectorAll<HTMLButtonElement>('[data-reconnect]').forEach(b=>b.onclick=()=>void reconnectDevice(b.dataset.reconnect!));
  const closePeer=()=>{const id=activePeer;const finish=()=>{activePeer='';deletePeer=false;render();document.getElementById('peer-card-'+id)?.focus({preventScroll:true})};const dialog=document.querySelector<HTMLDialogElement>('#peer-dialog');if(dialog)exitSurface(dialog,finish);else finish()};
  document.querySelectorAll<HTMLButtonElement>('[data-open-peer]').forEach(b=>b.onclick=()=>{activePeer=b.dataset.openPeer!;deletePeer=false;render()});
@@ -410,6 +420,8 @@ function bind(){
  document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{const key=input.dataset.notificationPreference as NotificationPreference;prefs[key]=input.checked;save();render()});
  on('exit-options',openClose);on('close',()=>{if(native)void invoke(panel?'close_center':'hide_window')});on('cancel-close',cancelClose);on('hide',()=>{closeDialog=false;render();if(native)void invoke('hide_window')});on('quit',()=>{if(native)void invoke('quit');else {closeDialog=false;error='浏览器预览不会退出桌面应用';render()}});
  on('dismiss',()=>{notice=null;render();if(native&&noticeWindow)void invoke('hide_window')});
+ const material=document.querySelector<HTMLSelectElement>('#center-material');
+ if(material)material.onchange=()=>{localStorage.setItem('center-material',material.value);applyTheme()};
  document.getElementById('theme')?.addEventListener('change',e=>{prefs.theme=(e.target as HTMLSelectElement).value as typeof prefs.theme;save()});
  (['connected','disconnected','low'] as const).forEach(k=>document.getElementById('pref-'+k)?.addEventListener('change',e=>{prefs[k]=(e.target as HTMLInputElement).checked;save()}));
  on('simulate-connect',()=>ingest(devices.map(x=>x.id===current()?.id?{...x,connected:!x.connected}:x)));on('simulate-low',()=>{const d=current();if(d){const r={...(isExtended(d.kind)?demoSupportedReading(d.kind):{model:d.kind==='studio'?'BTFM0001':'BTFT0017',firmware:'演示',eq:null,presets:[]}),battery:[15,15,18,null],sampled:Date.now()} as Reading;readings.set(d.id,r);tracker.battery(d,r,prefs).forEach(announce);render()}});on('simulate-fail',()=>{const d=current();if(d)readings.delete(d.id);error='模拟：蓝牙读取超时。连接状态未被改写，请重试。';render()});
@@ -417,7 +429,7 @@ function bind(){
 window.addEventListener('storage',()=>{if(panel&&native&&!demo)selected=localStorage.getItem(selectedProductKey)??selected;history=loadHistory(localStorage.getItem(historyKey));peerRecords=loadRecords(localStorage.getItem(peerStorageKey));prefs=preferences(localStorage.getItem('preferences'));applyTheme();render()});
 document.addEventListener('keydown',e=>{if(closeDialog&&e.key==='Escape'){e.preventDefault();cancelClose()}if(closeDialog&&e.key==='Tab'){const buttons=[...document.querySelectorAll<HTMLButtonElement>('#exit-dialog button')];const first=buttons[0],last=buttons.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus({preventScroll:true})}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus({preventScroll:true})}}});
 applyTheme();render();
-if(panel&&native){const s=await invoke<{visible:boolean;edge:Edge;generation:number}>('center_ready');if(s.visible)centerMotion!.open(s.edge,s.generation)}
+if(panel&&native){const s=await invoke<{visible:boolean;edge:Edge;generation:number}>('center_ready');if(s.visible){if(compositionCenter){root.style.visibility='visible';root.inert=false}else centerMotion!.open(s.edge,s.generation)}}
 if(demo&&isDeviceKind(params.get('device'))){const kind=params.get('device')! as Device['kind'];ingest(deviceProfiles.map(p=>({id:'demo-'+p.kind,name:p.names[0],kind:p.kind,connected:p.kind===kind})));selected='demo-'+kind;render()};
 if(native&&!demo){
  await listen<{id:string;sampled:number;connections:Pick<StudioSnapshot,'peers'|'peers_error'|'peers_complete'|'peers_notice'|'dual_enabled'|'dual_error'>}>('peer_snapshot',({payload:p})=>{

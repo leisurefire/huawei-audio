@@ -854,6 +854,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0881ea181b1df73ff77ffaaf9c7544ecc11e82fba9b5f27b262a3c73a332555"
 
 [[package]]
+name = "earpan-composition"
+version = "0.1.0"
+dependencies = [
+ "webview2-com",
+ "windows",
+ "windows-numerics",
+]
+
+[[package]]
 name = "embed-resource"
 version = "3.0.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1501,6 +1510,7 @@ checksum = "6dbf3de79e51f3d586ab4cb9d5c3e2c14aa28ed23d180cf89b4df0454a69cc87"
 name = "huawei-audio"
 version = "0.1.0"
 dependencies = [
+ "earpan-composition",
  "serde",
  "serde_json",
  "tauri",
@@ -4635,8 +4645,6 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 [[package]]
 name = "wry"
 version = "0.57.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a819957a01b3119af85e638a38d242af76dbc87d130dca67bfd0441072e21ff0"
 dependencies = [
  "base64 0.22.1",
  "block2",
@@ -4646,6 +4654,7 @@ dependencies = [
  "dom_query",
  "dpi",
  "dunce",
+ "earpan-composition",
  "gdkx11",
  "gtk",
  "http",
