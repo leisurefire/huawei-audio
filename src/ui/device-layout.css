@@ -153,6 +153,8 @@
 .shell:not(.compact) .preferences-page>.desktop-scroll>.card>h2 { padding-top:0; min-height:36px; font-size:var(--settings-title); }
 .shell:not(.compact) .about-page .about-card { padding:32px var(--settings-inset); gap:20px; }
 .about-page .about-card h2 { font-size:24px; font-weight:600; }
+.diagnostic-path{overflow-wrap:anywhere;font-size:12px}
+.diagnostic-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
 .shell:not(.compact) .about-page .system-card { padding:20px var(--settings-inset)!important; }
 .shell:not(.compact) .about-page .system-card button { width:auto; min-width:144px; min-height:36px; }
 .shell:not(.compact) .catalog-grid { gap:12px; }

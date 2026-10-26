@@ -13,7 +13,7 @@ impl Operation {
    if handle.is_null(){return Err(format!("无法建立控制操作保护 (Windows {})",GetLastError()))}
    match WaitForSingleObject(handle,0){
     WAIT_OBJECT_0|WAIT_ABANDONED=>Ok(Self{handle,_same_thread:PhantomData}),
-    WAIT_TIMEOUT=>{CloseHandle(handle);Err("另一个耳畔读取、观察或控制操作正在进行；本次未连接耳机，请稍后重试".into())},
+    WAIT_TIMEOUT=>{CloseHandle(handle);crate::diagnostics::record("control_operation_busy",serde_json::json!({"connected":false}));Err("另一个耳畔读取、观察或控制操作正在进行；本次未连接耳机，请稍后重试".into())},
     _=>{let code=GetLastError();CloseHandle(handle);Err(format!("控制操作保护失败 (Windows {code})"))}
    }
   }

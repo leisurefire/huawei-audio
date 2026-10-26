@@ -2,6 +2,7 @@ import './ui/styles.css';
 import './ui/text-interaction.ts';
 import {version as appVersion} from '../src-tauri/tauri.conf.json';
 import {renderStartupSettings,type StartupState} from './startup-settings.ts';
+import {renderDiagnostics,type DiagnosticStatus,type DiagnosticView} from './diagnostics.ts';
 import {starRing,loadingStatus,markSettingPending} from './ui/loading.ts';
 import {settingRow} from './ui/setting-row.ts';
 import {settingIcon} from './ui/setting-icons.ts';
@@ -61,6 +62,15 @@ let prefs=preferences(localStorage.getItem('preferences')),devices:Device[]=[],s
 const sidebarCollapsedKey='sidebar-collapsed-v1';
 let sidebarCollapsed=localStorage.getItem(sidebarCollapsedKey)==='true',settingSearch='';
 let refreshBusy=false;
+let diagnosticView:DiagnosticView={status:null,busy:false,error:''};
+async function diagnosticAction(action:'refresh'|'set'|'open',enabled?:boolean){
+ if(!native||demo||diagnosticView.busy)return;
+ diagnosticView.busy=true;diagnosticView.error='';render();
+ try{
+  if(action==='open')await invoke('open_diagnostic_directory');
+  diagnosticView.status=await invoke<DiagnosticStatus>(action==='set'?'set_diagnostic_logging':'diagnostic_status',action==='set'?{enabled}:{});
+ }catch(e){diagnosticView.error=String(e)}finally{diagnosticView.busy=false;render()}
+}
 let pendingEq:number|null=null;
 const isIoDeferred=(e:unknown)=>/EARPAN_IO_DEFERRED|设备操作正在进行|另一个耳畔读取、观察或控制操作正在进行/.test(String(e));
 const deferredReads=new Map<string,ReturnType<typeof setTimeout>>();
@@ -273,6 +283,21 @@ function extendedLayout(d:Device|undefined,r:Reading|undefined){
  }
  host.innerHTML=`${deviceSummary(d,r,demo)}${cards}${deviceInformation(d,r)}`;
 }
+async function probeClip2Extra(key:string){
+ const d=current(),before=d?supported.get(d.id):undefined;
+ if(d?.kind!=='freeclip2'||!d.connected||!before?.identity_verified||busy||refreshBusy||!['spatial','head_motion','noisy_volume'].includes(key))return;
+ const g=generation;refreshBusy=true;error='';render();
+ try{
+  const update=demo?demoClip2Extra(key):await invoke<SupportedUpdate>('probe_clip2_extra',{id:d.id,key});
+  if(update.state.key!==key)throw Error('测试功能回读不匹配');
+  if(g===generation&&devices.find(x=>x.id===d.id)?.connected){supported.set(d.id,mergeSupportedUpdate(supported.get(d.id)??before,update));}
+ }catch(e){if(g===generation){error=String(e);const snapshot=supported.get(d.id)??before;supported.set(d.id,mergeSupportedUpdate(snapshot,{state:{key,fields:{},error:String(e)},controls:[],sampled:Date.now()}));}}
+ finally{refreshBusy=false;render()}
+}
+function demoClip2Extra(key:string):SupportedUpdate{
+ const entries:[string,number,number[]][]=key==='spatial'?[['spatial_mode',0,[0,1,2]],['spatial_scene',0,[0,1,2,3]]]:key==='head_motion'?[['head_motion_enabled',0,[0,1]],['head_motion_nod',1,[0,1,2]],['head_motion_shake',2,[0,1,2]]]:[['noisy_volume',0,[0,1]]];
+ return {state:{key,fields:key==='spatial'?{1:[24],2:[0],3:[0]}:key==='head_motion'?{1:[11],2:[0],3:[1],4:[2]}:{1:[0]},error:null},controls:entries.map(([key,value,options])=>({key,value,options})),sampled:Date.now()};
+}
 async function supportedAction(key?:string,value?:number){
  const d=current();if(!d?.connected||!isExtended(d.kind)||busy||(!key&&refreshBusy))return;
  const before=supported.get(d.id),control=key?before?.controls.find(c=>c.key===key):undefined;
@@ -288,6 +313,8 @@ async function supportedAction(key?:string,value?:number){
     else if(key==='anc_level')state.fields[1]=[value!,before!.controls.find(c=>c.key==='anc_mode')?.value??0];
     else if(key.startsWith('double_')||key.startsWith('triple_'))state.fields[key.endsWith('_left')?1:2]=[value!];
     else if(key==='swipe')state.fields={1:[value!],2:[value!]};
+    else if(key.startsWith('spatial_'))state.fields[key==='spatial_mode'?2:3]=[value!];
+    else if(key.startsWith('head_motion_'))state.fields[key==='head_motion_enabled'?2:key==='head_motion_nod'?3:4]=[value!];
     else state.fields[['eq','latency','quality'].includes(key)?2:1]=[value!];
     const controls=before!.controls.filter(c=>sourceKey(c.key)===state.key&&!(key==='anc_mode'&&c.key==='anc_level')).map(c=>c.key===key?{...c,value:value!}:c);
     if(key==='anc_mode'&&value!==0){const p=profileFor(d.kind)!,options=Object.keys(value===2?p.awareness_levels??{}:p.anc_levels??{}).map(Number);if(options.length){state.fields[1][0]=options[0];controls.push({key:'anc_level',value:options[0],options})}}
@@ -397,7 +424,7 @@ function render(){queueMicrotask(()=>{void ensureInitial()});const view=captureV
  ${scanError?`<div class="error" id="scan-error" role="alert">${esc(scanError)} <button id="clear-scan-error">知道了</button></div>`:''}
  ${error?`<div class="error" id="device-error" role="alert">${esc(error)} <button id="clear-error">知道了</button></div>`:''}
  ${notificationError?`<div class="error" id="notification-error" role="status">系统通知不可用：${esc(notificationError)} <button id="clear-notification-error">知道了</button></div>`:''}
- ${about?`<section class="card about-card"><img src="/app-icon.png" alt="" width="64" height="64"><div><h2>耳畔</h2><p class="muted">版本 <span id="app-version">${esc(appVersion)}</span></p></div></section><section class="card system-card" aria-labelledby="app-updates-title"><h2 id="app-updates-title">软件更新</h2><p class="muted" id="app-updates-status">更新功能准备中</p><button id="check-app-updates" disabled aria-describedby="app-updates-status">检查更新</button></section>${catalogPanel()}`:settings?`${renderStartupSettings(startupState,native&&!demo)}${renderNotificationSettings(prefs,notificationEnvironment,notificationSettings)}`:`<div class="device-content">${d?'':'<section class="card empty"><div class="empty-device-icon" data-glyph="bluetooth"></div><h2>等待你的音频设备</h2><p>请在 Windows 蓝牙设置中连接受支持的耳机或眼镜。</p></section>'}
+ ${about?`<section class="card about-card"><img src="/app-icon.png" alt="" width="64" height="64"><div><h2>耳畔</h2><p class="muted">版本 <span id="app-version">${esc(appVersion)}</span></p></div></section><section class="card system-card" aria-labelledby="app-updates-title"><h2 id="app-updates-title">软件更新</h2><p class="muted" id="app-updates-status">更新功能准备中</p><button id="check-app-updates" disabled aria-describedby="app-updates-status">检查更新</button></section>${renderDiagnostics(diagnosticView,native&&!demo)}${catalogPanel()}`:settings?`${renderStartupSettings(startupState,native&&!demo)}${renderNotificationSettings(prefs,notificationEnvironment,notificationSettings)}`:`<div class="device-content">${d?'':'<section class="card empty"><div class="empty-device-icon" data-glyph="bluetooth"></div><h2>等待你的音频设备</h2><p>请在 Windows 蓝牙设置中连接受支持的耳机或眼镜。</p></section>'}
  </div>${demo?'<section class="demo-controls"><button id="simulate-connect">模拟连接 / 断开</button><button id="simulate-low">模拟低电量</button><button id="simulate-fail">模拟读取失败</button></section>':''}`}
  <div id="device-order-status" class="visually-hidden" role="status" aria-live="polite"></div></main></div>
  ${notice?`<div class="toast" role="status"><strong>${esc(notice.title)}</strong><p>${esc(notice.detail)}</p><button id="dismiss">关闭通知</button></div>`:''}
@@ -440,6 +467,10 @@ async function scan():Promise<boolean>{
 }
 async function read(preset?:number){const d=current();if(!d||busy||(preset===undefined&&refreshBusy)||(preset!==undefined&&d.kind!=='freeclip'))return;const started=generation,foreground=preset!==undefined;if(foreground){busy=true;pendingEq=preset!;}else refreshBusy=true;error='';render();try{const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:preset??1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>(preset===undefined?'read_device':'set_eq',{id:d.id,preset});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){readings.set(d.id,r);updateNotice(d.id,r);if(!panel&&!noticeWindow)tracker.battery(d,r,prefs).forEach(announce);}}catch(e){if(isIoDeferred(e)){if(foreground)error='设备暂忙，本次未修改，请稍后再试';else deferInitial(d.id);return}if(foreground){const previous=readings.get(d.id);if(previous)readings.set(d.id,{...previous,eq:null,presets:[]});}error=String(e);}finally{if(foreground){busy=false;pendingEq=null;}else refreshBusy=false;render()}}
 function bind(){
+ document.querySelectorAll<HTMLButtonElement>('[data-clip2-probe]').forEach(button=>button.onclick=()=>void probeClip2Extra(button.dataset.clip2Probe!));
+ on('diagnostics-refresh',()=>void diagnosticAction('refresh'));
+ on('diagnostics-open',()=>void diagnosticAction('open'));
+ const diagnosticSwitch=document.getElementById('diagnostics-enabled') as HTMLInputElement|null;if(diagnosticSwitch)diagnosticSwitch.onchange=()=>void diagnosticAction('set',diagnosticSwitch.checked);
  syncCenterDrag();
  for(const id of ['sidebar-devices','recent-devices']){const list=document.getElementById(id);if(list)bindDeviceReorder(list,reorderDevice);}
  document.querySelectorAll('[data-sort-device]').forEach(item=>item.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown'));
@@ -461,7 +492,7 @@ function bind(){
  on('clear-notification-error',()=>{notificationError='';render()});on('clear-scan-error',()=>{scanError='';render()});on('clear-error',()=>{error='';render()});
  document.querySelectorAll<HTMLButtonElement>('[data-catalog-device]').forEach(b=>b.onclick=()=>{settingSearch='';about=false;settings=false;selectProduct(b.dataset.catalogDevice!);pageScroller()?.scrollTo({top:0});document.getElementById('read')?.focus({preventScroll:true})});
  document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach(b=>b.onclick=()=>{if(!about&&!settings&&selected===b.dataset.device)return;settingSearch='';about=false;settings=false;selectProduct(b.dataset.device!);pageScroller()?.scrollTo({top:0,behavior:'instant'});[...document.querySelectorAll<HTMLButtonElement>('[data-device]')].find(item=>item.dataset.device===b.dataset.device)?.focus({preventScroll:true})});
- on('about',()=>{if(about)return;settingSearch='';about=true;settings=false;catalogOpen=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});on('settings',()=>{if(settings)return;settingSearch='';about=false;settings=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'});void notificationAction('refresh');void syncStartup()});on('device-page',()=>{if(!about&&!settings)return;settingSearch='';about=false;settings=false;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});
+ on('about',()=>{if(about)return;settingSearch='';about=true;settings=false;catalogOpen=true;render();void diagnosticAction('refresh');pageScroller()?.scrollTo({top:0,behavior:'instant'})});on('settings',()=>{if(settings)return;settingSearch='';about=false;settings=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'});void notificationAction('refresh');void syncStartup()});on('device-page',()=>{if(!about&&!settings)return;settingSearch='';about=false;settings=false;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});
  for(const action of ['refresh','test','open-settings'] as const)on('notification-'+action,()=>{void notificationAction(action)});
  document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{const key=input.dataset.notificationPreference as NotificationPreference;prefs[key]=input.checked;save();render()});
  on('startup-retry',()=>{void syncStartup()});

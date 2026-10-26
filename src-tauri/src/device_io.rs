@@ -130,7 +130,15 @@ impl Gate {
                 return value.clone();
             }
         }
+        let started=Instant::now();
         let result = operation();
+        // Queue keys end in a Bluetooth address; log only the fixed operation prefix.
+        let operation=match key.split(':').next().unwrap_or("") {
+            "battery"=>"battery", "reading"=>"reading", "probe_supported"=>"probe_supported",
+            "probe_features"=>"probe_features", "probe_studio"=>"probe_studio",
+            "refresh_freeclip_connections"=>"freeclip_connections", "refresh_studio_connections"=>"studio_connections", _=>"other",
+        };
+        crate::diagnostics::record("device_read",serde_json::json!({"operation":operation,"elapsedMs":started.elapsed().as_millis(),"success":result.is_ok(),"failure":result.as_ref().err().map(|e|crate::diagnostics::failure(e))}));
         if !key.starts_with("battery:") {
             self.checkpoint()?;
         }

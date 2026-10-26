@@ -6,7 +6,7 @@ export function numericSelectControl(props:Omit<SelectProps,'value'|'options'>&{
  return selectControl({...props,value:value??'',options:value==null?[{value:'',label:'未读取'}]:Object.entries({...options,...(value in options?{}:{[value]:`设备值 ${value}（未识别）`})}).map(([value,label])=>({value,label}))});
 }
 // Explicit binary semantics: a pair of arbitrary choices is still a menu.
-const binaryKeys=new Set(['auto_pause','dual_enabled','dual','low_latency','latency','swipe']);
+const binaryKeys=new Set(['auto_pause','dual_enabled','dual','low_latency','latency','swipe','head_motion_enabled','noisy_volume']);
 export function settingControl(group:string,key:string,label:string,value:number|null|undefined,options:Record<number,string>,disabled:boolean,description?:string){
  const entries=Object.entries(options),binary=binaryKeys.has(key),off=key==='swipe'?255:0,on=key==='swipe'?0:1;
  const known=value===off||value===on;

@@ -4,6 +4,17 @@ import {deviceProfiles,batterySlots,isDeviceKind,isExtended} from '../src/catalo
 import {capability} from '../src/model.ts';
 import {productImage} from '../src/appearance.ts';
 import {demoSupported,supportedOptionLabel,stateValue,supportedCards,mergeSupportedUpdate,invalidateSupportedControl,latestSupportedReading,supportedPeerSheet} from '../src/supported.ts';
+test('FreeClip 2 extras are opt-in, preserve mode semantics and invalidate the entire shared state',()=>{
+ const s=demoSupported('freeclip2');
+ assert.ok(!s.controls.some(c=>c.key.startsWith('spatial_')));
+ assert.ok(supportedCards('freeclip2',s,false,true,'').includes('data-clip2-probe="spatial"'));
+ assert.ok(!supportedCards('freeclip2collector',demoSupported('freeclip2collector'),false,true,'').includes('data-clip2-probe'));
+ assert.equal(supportedOptionLabel('freeclip2','spatial_mode',1),'头部跟踪');assert.equal(supportedOptionLabel('freeclip2','spatial_mode',2),'固定');
+ const update={state:{key:'spatial',fields:{1:[24],2:[1],3:[0]},error:null},controls:[{key:'spatial_mode',value:1,options:[0,1,2]},{key:'spatial_scene',value:0,options:[0,1,2,3]}],sampled:1};
+ const after=mergeSupportedUpdate(s,update);assert.ok(supportedCards('freeclip2',after,false,true,'').includes('id="supported-spatial_mode"'));
+ const failed=invalidateSupportedControl(after,'spatial_mode','unknown');assert.ok(!failed.controls.some(c=>c.key.startsWith('spatial_')));assert.equal(failed.states.find(x=>x.key==='spatial')?.error,'unknown');
+ assert.match(supportedCards('freeclip2',{...s,identity_verified:false},false,true,''),/data-clip2-probe="spatial" disabled/);
+});
 
 test('catalog identities and aliases remain unique and every extended model has an explicit form',()=>{
  assert.equal(new Set(deviceProfiles.map(p=>p.kind)).size,deviceProfiles.length);

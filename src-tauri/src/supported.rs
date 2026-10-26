@@ -43,9 +43,12 @@ fn identity(p:&Profile, f:&Fields)->Result<(String,String,Option<crate::appearan
 fn identity_session(id:&str)->Result<(&'static Profile,Session,Reading,bool),String> {
     let device=bluetooth::devices()?.into_iter().find(|d|d.id==id&&d.connected).ok_or("请先在 Windows 蓝牙设置中连接设备")?;
     let p=catalog::by_kind(&device.kind).filter(|p|p.extended()).ok_or("此入口仅用于扩展机型")?;
+    crate::diagnostics::record("device_profile",serde_json::json!({"kind":p.kind,"channel":p.port,"windowsConnected":device.connected}));
     let s=Session::open_profile(id,p.port,p.settle_ms)?;
     let f=s.read([1,7],&[2,7,10,15,25])?;
-    let (model,firmware,appearance,verified)=identity(p,&f)?;
+    let result=identity(p,&f);
+    crate::diagnostics::record("device_identity",serde_json::json!({"kind":p.kind,"accepted":result.is_ok(),"verified":result.as_ref().map(|v|v.3).unwrap_or(false)}));
+    let (model,firmware,appearance,verified)=result?;
     let reading=Reading{model,firmware,appearance,battery:[None;4],charging:None,eq:None,presets:vec![],sampled:crate::events::now()};
     Ok((p,s,reading,verified))
 }
@@ -108,6 +111,9 @@ fn reported_options(map:&BTreeMap<u8,String>,f:&Fields,required:bool)->Vec<u8>{
 }
 fn controls(p:&Profile,state:&State,verified:bool)->Vec<Control>{
     let f=&state.fields;let verified=verified&&state.error.is_none();
+    if crate::clip2::SOURCES.contains(&state.key.as_str()) {
+        return crate::clip2::values(&state.key,f).into_iter().map(|(key,value,options)|control(key,value,options,verified&&p.kind=="freeclip2")).collect();
+    }
     match state.key.as_str(){
         "anc"=>{
             let pair=anc(f);let mode=pair.map(|v|v.0);let level=pair.map(|v|v.1);
@@ -130,19 +136,35 @@ fn controls(p:&Profile,state:&State,verified:bool)->Vec<Control>{
         _=>vec![],
     }
 }
-fn state_key(key:&str)->Option<&'static str>{Some(match key{
+fn state_key(key:&str)->Option<&'static str>{if let Some(source)=crate::clip2::source(key){return Some(source)}Some(match key{
     "anc_mode"|"anc_level"=>"anc", "eq"=>"eq", "auto_pause"=>"auto_pause", "dual"=>"dual",
     "latency"=>"latency", "quality"=>"quality", "double_left"|"double_right"=>"double",
     "triple_left"|"triple_right"=>"triple", "swipe"=>"swipe", _=>return None,
 })}
+fn supports(p:&Profile,source:&str)->bool{p.has(source)||(p.kind=="freeclip2"&&crate::clip2::SOURCES.contains(&source))}
+fn read_state(s:&Session,source:&str)->Result<Fields,String>{
+    if crate::clip2::SOURCES.contains(&source){return crate::clip2::read(s,source)}
+    let(cmd,tags)=query(source).ok_or("未知读取命令")?;s.read(cmd,tags)
+}
+pub fn probe_clip2_extra(id:&str,key:&str)->Result<Update,String>{
+    if !crate::clip2::SOURCES.contains(&key){return Err("未知测试功能".into())}
+    let(p,s,_,verified)=identity_session(id)?;
+    if p.kind!="freeclip2"||!verified{return Err("此测试仅支持产品身份已确认的标准版 FreeClip 2".into())}
+    let result=read_state(&s,key);
+    let state=match result {Ok(fields)=>State{key:key.into(),fields,error:None},Err(error)=>State{key:key.into(),fields:Fields::new(),error:Some(error)}};
+    let controls=controls(p,&state,verified);
+    crate::diagnostics::record("clip2_feature_read",serde_json::json!({"feature":key,"success":state.error.is_none(),"controls":controls,"failure":state.error.as_ref().map(|e|crate::diagnostics::failure(e))}));
+    Ok(Update{state,controls,sampled:crate::events::now()})
+}
 fn plan(p:&Profile,before:&State,verified:bool,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Result<Option<Vec<u8>>,String>{
     if !verified{return Err("产品身份尚未确认，仅可读取；本次未发送写入".into())}
-    if state_key(key)!=Some(before.key.as_str())||!p.has(&before.key){return Err("此机型未收录该控制；本次未发送写入".into())}
+    if state_key(key)!=Some(before.key.as_str())||!supports(p,&before.key){return Err("此机型未收录该控制；本次未发送写入".into())}
     let current=controls(p,before,true).into_iter().find(|c|c.key==key).ok_or("此控制尚未确认可写")?;
     if current.value!=Some(expected){return Err("设备状态已变化，请先刷新；本次未发送写入".into())}
     if !current.options.contains(&expected)||!current.options.contains(&value){return Err("原值或目标未被当前设备及机型证据确认；本次未发送写入".into())}
     if key=="anc_level"&&anc(&before.fields).map(|v|Some(v.0))!=Some(expected_mode){return Err("降噪模式已变化或未确认，请刷新后再修改档位；本次未发送写入".into())}
     if value==expected{return Ok(None)}
+    if crate::clip2::source(key).is_some(){return crate::clip2::write(key,value).map(Some)}
     let (cmd,fields)=match key{
         "anc_mode"=>{
             let level=match value{0=>0,1=>p.anc_default.ok_or("降噪默认档位未确认")?,2=>p.awareness_default.ok_or("通透默认档位未确认")?,_=>return Err("未知降噪模式".into())};
@@ -172,11 +194,17 @@ fn same_identity(before:&Reading,after:&Reading)->bool{
     before.model==after.model&&before.firmware==after.firmware&&before.appearance==after.appearance
 }
 pub fn set(id:&str,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Result<Update,String>{
+    let started=std::time::Instant::now();
+    let result=set_inner(id,key,value,expected,expected_mode);
+    // Only known setting identifiers and numeric enums, never device identifiers.
+    crate::diagnostics::record("setting_result",serde_json::json!({"setting":if state_key(key).is_some(){key}else{"unknown"},"target":value,"expected":expected,"elapsedMs":started.elapsed().as_millis(),"success":result.is_ok(),"failure":result.as_ref().err().map(|e|crate::diagnostics::failure(e))}));
+    result
+}
+fn set_inner(id:&str,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Result<Update,String>{
     let source=state_key(key).ok_or("未知设置")?;
     let(p,s,before_identity,verified)=identity_session(id)?;
-    if !verified||!p.has(source){return Err("身份或机型能力尚未确认，仅可读取".into())}
-    let(cmd,tags)=query(source).ok_or("未知读取命令")?;
-    let before=State{key:source.into(),fields:s.read(cmd,tags)?,error:None};
+    if !verified||!supports(p,source){return Err("身份或机型能力尚未确认，仅可读取".into())}
+    let before=State{key:source.into(),fields:read_state(&s,source)?,error:None};
     let Some(frame)=plan(p,&before,verified,key,value,expected,expected_mode)? else{
         return Ok(Update{controls:controls(p,&before,true),state:before,sampled:crate::events::now()})
     };
@@ -185,7 +213,8 @@ pub fn set(id:&str,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Resu
         if !after_verified||after_profile.kind!=p.kind||!same_identity(&before_identity,&after_identity){
             return Err("回读时设备身份发生变化".into())
         }
-        let state=State{key:source.into(),fields:after_session.read(cmd,tags)?,error:None};
+        let state=State{key:source.into(),fields:read_state(&after_session,source)?,error:None};
+        if crate::clip2::SOURCES.contains(&source){crate::diagnostics::record("clip2_setting_readback",serde_json::json!({"setting":key,"controls":controls(p,&state,true)}));}
         Ok(Update{controls:controls(p,&state,true),state,sampled:crate::events::now()})
     },|after|{
         after.controls.iter().any(|c|c.key==key&&c.value==Some(value)&&c.options.contains(&value))
@@ -220,6 +249,18 @@ pub fn set(id:&str,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Resu
     }
     fn state(key:&str,fields:Fields)->State{State{key:key.into(),fields,error:None}}
     fn p(kind:&str)->&'static Profile{catalog::by_kind(kind).unwrap()}
+    #[test]fn clip2_extensions_require_exact_product_fresh_complete_state_and_known_enums(){
+        let spatial=state("spatial",[(1,vec![24]),(2,vec![0]),(3,vec![0])].into());
+        for kind in ["freeclip","freeclip2collector","buds7i"]{assert!(plan(p(kind),&spatial,true,"spatial_mode",1,0,None).is_err());}
+        assert!(plan(p("freeclip2"),&spatial,false,"spatial_mode",1,0,None).is_err());
+        assert!(plan(p("freeclip2"),&spatial,true,"spatial_mode",2,1,None).is_err());
+        assert!(plan(p("freeclip2"),&spatial,true,"spatial_mode",3,0,None).is_err());
+        assert_eq!(plan(p("freeclip2"),&spatial,true,"spatial_mode",1,0,None).unwrap().unwrap(),crate::clip2::write("spatial_mode",1).unwrap());
+        assert!(plan(p("freeclip2"),&spatial,true,"spatial_mode",0,0,None).unwrap().is_none());
+        let failed=State{error:Some("read failed".into()),..spatial};assert!(plan(p("freeclip2"),&failed,true,"spatial_mode",1,0,None).is_err());
+        let ack=state("head_motion",[(0x7f,vec![0])].into());assert!(plan(p("freeclip2"),&ack,true,"head_motion_enabled",1,0,None).is_err());
+        for source in crate::clip2::SOURCES{assert!(!p("freeclip2").has(source),"new probes must stay manually requested");}
+    }
     #[test] fn product_identity_is_required_and_partial_or_generic_codes_never_unlock(){
         assert!(identity(p("buds7"),&info("BTFTTEST","000174")).unwrap().3);
         let mut partial=info("BTFTTEST","000174");partial.remove(&25);

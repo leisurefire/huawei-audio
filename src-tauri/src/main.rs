@@ -27,6 +27,11 @@ async fn connect_device(id:String)->Result<(),String>{if UI_PREVIEW.load(Orderin
 
 mod catalog;
 mod supported;
+mod clip2;
+#[tauri::command]
+async fn probe_clip2_extra(id:String,key:String)->Result<supported::Update,String>{
+ tauri::async_runtime::spawn_blocking(move||device_io::read(format!("clip2_extra:{key}:{id}"),||{let _operation=control::Operation::acquire()?;supported::probe_clip2_extra(&id,&key)})).await.map_err(|e|e.to_string())?
+}
 #[tauri::command]
 async fn probe_supported(id:String)->Result<supported::Snapshot,String>{
  tauri::async_runtime::spawn_blocking(move||device_io::read(format!("probe_supported:{id}"),||{let _operation=control::Operation::acquire()?;supported::probe(&id)})).await.map_err(|e|e.to_string())?
@@ -52,6 +57,13 @@ async fn lookup_color(kind:String,identity:appearance::Identity)->Result<String,
 mod control;
 mod device_io;
 mod transport_trace;
+mod diagnostics;
+#[tauri::command]
+fn diagnostic_status()->Result<diagnostics::Status,String>{diagnostics::status()}
+#[tauri::command]
+fn set_diagnostic_logging(enabled:bool)->Result<diagnostics::Status,String>{diagnostics::set(enabled)}
+#[tauri::command]
+fn open_diagnostic_directory()->Result<(),String>{diagnostics::open_directory()}
 mod freeclip;
 mod studio;
 mod protocol;
@@ -277,7 +289,7 @@ fn main() {
     builder
         .invoke_handler(tauri::generate_handler![
             center_ready, center_composition, center_drag_regions, center_appearance, close_center, finish_center_close, connect_device, list_devices, lookup_color, device_events, refresh_freeclip_connections, probe_supported, set_supported,
-            preview_mode,
+            preview_mode, diagnostic_status, set_diagnostic_logging, open_diagnostic_directory, probe_clip2_extra,
             autostart_status, set_autostart,
             read_device,
             set_eq,
@@ -292,6 +304,7 @@ fn main() {
             set_native_theme
         ])
         .setup(|app| {
+            diagnostics::init();
             center::install(app.handle());
             if UI_PREVIEW.load(Ordering::Relaxed){
                 if let Some(kind)=std::env::args().find_map(|a|a.strip_prefix("--preview-device=").map(str::to_owned)).filter(|kind|catalog::by_kind(kind).is_some()){
@@ -331,8 +344,11 @@ fn main() {
                 .build(app)?;
             let handle = app.handle().clone();
             std::thread::spawn(move || {
+                let mut previous_inventory=serde_json::Value::Null;
                 while !EXIT.load(Ordering::Relaxed) {
                     let result = bluetooth::devices();
+                    let inventory=match &result{Ok(ds)=>serde_json::json!({"success":true,"devices":ds.iter().map(|d|serde_json::json!({"kind":d.kind,"connected":d.connected})).collect::<Vec<_>>()}),Err(e)=>serde_json::json!({"success":false,"failure":diagnostics::failure(e)})};
+                    if inventory!=previous_inventory{diagnostics::record("bluetooth_inventory",inventory.clone());previous_inventory=inventory;}
                     if let Ok(ds)=&result{device_io::retain_connected(&ds.iter().filter(|d|d.connected).map(|d|d.id.as_str()).collect::<Vec<_>>());}
                     let _ = handle.emit("devices", result);
                     std::thread::sleep(std::time::Duration::from_secs(5));

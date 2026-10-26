@@ -84,6 +84,7 @@ pub fn devices() -> Result<Vec<Device>, String> {
     }
 }
 fn discovery_error(stage:&str,code:u32)->String {
+    crate::diagnostics::record("bluetooth_discovery_error",serde_json::json!({"stage":stage,"windowsError":code}));
     if code==ERROR_ACCESS_DENIED {
         format!("Windows 拒绝访问蓝牙；请检查系统访问限制（{stage}，{code}）")
     }else {
@@ -97,7 +98,7 @@ fn control_lease(path:&std::path::Path)->Result<std::fs::File,String>{
  std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).share_mode(0).open(path)
  .map_err(|e|format!("耳机控制通道正在使用或不可访问；请等待当前读取/观察结束 ({e})"))
 }
-pub(crate) struct Session(SOCKET,Option<std::fs::File>,std::cell::Cell<bool>,String,std::cell::RefCell<Option<String>>);
+pub(crate) struct Session(SOCKET,Option<std::fs::File>,std::cell::Cell<bool>,String,std::cell::RefCell<Option<String>>,u64);
 impl Drop for Session {
     fn drop(&mut self) {
         unsafe {
@@ -105,11 +106,21 @@ impl Drop for Session {
             WSACleanup();
         }
         self.1.take();
+        crate::diagnostics::record("rfcomm_closed",serde_json::json!({"session":self.5}));
         crate::transport_trace::record("closed","RFCOMM session released".into());
     }
 }
 fn err() -> String {
-    format!("蓝牙通信失败 ({})", unsafe { WSAGetLastError() })
+    let code=unsafe { WSAGetLastError() };
+    crate::diagnostics::record("winsock_error",serde_json::json!({"wsa":code}));
+    connect_error(code)
+}
+fn connect_error(code:i32)->String {
+    match code {
+        10048=>"蓝牙控制通道被占用 (WSA 10048)；请退出其他耳机控制程序，稍候重试；仍失败可重新连接系统蓝牙".into(),
+        10061=>"蓝牙控制连接被拒绝 (WSA 10061)".into(),
+        _=>format!("蓝牙控制通道失败 (WSA {code})"),
+    }
 }
 impl Session {
     pub(crate) fn authorize_events(&self, model: &str) { *self.4.borrow_mut() = Some(model.into()); }
@@ -117,25 +128,37 @@ impl Session {
         Self::open_profile(id,1,0)
     }
     pub(crate) fn open_profile(id: &str, port: u32, settle_ms: u64) -> Result<Self, String> {
+        static NEXT:std::sync::atomic::AtomicU64=std::sync::atomic::AtomicU64::new(1);
+        let session=NEXT.fetch_add(1,std::sync::atomic::Ordering::Relaxed);let start=Instant::now();let mut stage="checkpoint";
+        crate::diagnostics::record("rfcomm_connect_start",serde_json::json!({"session":session,"channel":port,"settleMs":settle_ms}));
+        let result=Self::open_inner(id,port,settle_ms,session,&mut stage);
+        crate::diagnostics::record("rfcomm_connect_result",serde_json::json!({"session":session,"channel":port,"stage":stage,"elapsedMs":start.elapsed().as_millis(),"success":result.is_ok(),"failure":result.as_ref().err().map(|e|crate::diagnostics::failure(e))}));
+        result
+    }
+    fn open_inner(id: &str, port: u32, settle_ms: u64,session:u64,stage:&mut &'static str) -> Result<Self, String> {
         crate::device_io::checkpoint()?;
         if crate::UI_PREVIEW.load(std::sync::atomic::Ordering::Relaxed){return Err("预览模式禁止真实耳机通信".into())}
         if ![0,1,16].contains(&port)||settle_ms>2000{return Err("无效的设备通道配置".into())}
+        *stage="control_lease";
         let lease=control_lease(&std::env::temp_dir().join("earpan-control-channel.lock"))?;
         crate::transport_trace::record("connecting",format!("RFCOMM channel {port}; nonblocking connect deadline 4s"));
         unsafe {
             let addr = u64::from_str_radix(id, 16).map_err(|_| "无效设备标识")?;
             let mut data = std::mem::zeroed();
+            *stage="winsock_startup";
             let startup=WSAStartup(0x202, &mut data);
             if startup != 0 {
                 return Err(format!("Winsock 初始化失败 ({startup})"));
             }
+            *stage="socket";
             let s = socket(32, SOCK_STREAM, 3);
             if s == INVALID_SOCKET {
                 let error=err();
                 WSACleanup();
                 return Err(error);
             }
-            let this = Self(s,Some(lease),std::cell::Cell::new(true),id.into(),std::cell::RefCell::new(None));
+            let this = Self(s,Some(lease),std::cell::Cell::new(true),id.into(),std::cell::RefCell::new(None),session);
+            *stage="nonblocking_mode";
             let mut nonblock = 1;
             if ioctlsocket(s, FIONBIO, &mut nonblock) != 0 {
                 return Err(err());
@@ -146,6 +169,7 @@ impl Session {
                 serviceClassId: windows_sys::core::GUID::from_u128(if port==0{0x00001101_0000_1000_8000_00805f9b34fb}else{0}),
                 port,
             };
+            *stage="connect";
             if connect(
                 s,
                 (&a as *const SOCKADDR_BTH).cast(),
@@ -165,9 +189,11 @@ impl Session {
                     tv_sec: 4,
                     tv_usec: 0,
                 };
+                *stage="connect_wait";
                 let ready=select(0, std::ptr::null_mut(), &mut set, &mut errors, &tv);
                 if ready<0{return Err(format!("连接就绪检查失败；{}",err()))}
                 if ready==0{return Err("RFCOMM 连接等待超过4秒；尚未发送身份查询".into())}
+                *stage="connect_so_error";
                 let mut code = 0i32;
                 let mut len = 4;
                 if getsockopt(
@@ -177,20 +203,23 @@ impl Session {
                     (&mut code as *mut i32).cast(),
                     &mut len,
                 ) != 0{return Err(format!("连接状态读取失败；{}",err()))}
-                if code!=0{return Err(format!("RFCOMM 连接被拒绝或失败 (WSA {code})"))}
+                if code!=0{return Err(connect_error(code))}
                 if errors.fd_count>0{return Err("RFCOMM 连接异常就绪，SO_ERROR未提供错误码".into())}
             }
+            *stage="blocking_mode";
             nonblock = 0;
             if ioctlsocket(s, FIONBIO, &mut nonblock) != 0 {
                 return Err(err());
             }
             if settle_ms>0 { std::thread::sleep(Duration::from_millis(settle_ms)); }
+            *stage="connected";
             crate::transport_trace::record("connected",format!("RFCOMM channel {port}"));Ok(this)
         }
     }
     pub(crate) fn send(&self, f: &[u8]) -> Result<(), String> {
         if !self.2.get(){return Err("控制会话已失效，必须重新建立连接".into())}
         let result=self.send_inner(f);if result.is_err(){self.2.set(false)}
+        crate::diagnostics::record("rfcomm_send",serde_json::json!({"session":self.5,"command":f.get(4..6),"bytes":f.len(),"success":result.is_ok(),"failure":result.as_ref().err().map(|e|crate::diagnostics::failure(e))}));
         crate::transport_trace::record("send",format!("command {:?}, {} bytes, {}",f.get(4..6),f.len(),result.as_ref().err().map(String::as_str).unwrap_or("sent")));result
     }
     fn send_inner(&self, f:&[u8])->Result<(),String>{
@@ -251,15 +280,19 @@ impl Session {
         Ok(b)
     }
     pub(crate) fn response(&self, cmd: [u8; 2]) -> Result<Fields, String> {
+        self.response_where(cmd, |_| true)
+    }
+    pub(crate) fn response_where(&self,cmd:[u8;2],accept:impl Fn(&Fields)->bool)->Result<Fields,String>{
         if !self.2.get(){return Err("控制会话已失效，必须重新建立连接".into())}
-        let start=Instant::now();let result=self.response_inner(cmd);if result.is_err(){self.2.set(false)}
+        let start=Instant::now();let result=self.response_inner(cmd,accept);if result.is_err(){self.2.set(false)}
+        crate::diagnostics::record("rfcomm_response",serde_json::json!({"session":self.5,"command":cmd,"elapsedMs":start.elapsed().as_millis(),"success":result.is_ok(),"failure":result.as_ref().err().map(|e|crate::diagnostics::failure(e))}));
         crate::transport_trace::record("response",format!("{:02X}{:02X}, {}ms, {}",cmd[0],cmd[1],start.elapsed().as_millis(),result.as_ref().err().map(String::as_str).unwrap_or("matched")));result
     }
-    fn response_inner(&self, cmd:[u8;2])->Result<Fields,String>{
+    fn response_inner(&self, cmd:[u8;2],accept:impl Fn(&Fields)->bool)->Result<Fields,String>{
         let end = Instant::now() + Duration::from_secs(5);
         for _ in 0..20 {
             let (c,v)=self.next(end)?;
-            if c == cmd {
+            if c == cmd && accept(&v) {
                 return Ok(v);
             }
             crate::transport_trace::record("unrelated-frame",format!("{:02X}{:02X}; ignored while awaiting {:02X}{:02X}",c[0],c[1],cmd[0],cmd[1]));
@@ -381,8 +414,14 @@ mod event_tests {
   let client=TcpStream::connect(listener.local_addr().unwrap()).unwrap();
   let (peer,_)=listener.accept().unwrap();
   unsafe{let mut data=std::mem::zeroed();assert_eq!(WSAStartup(0x202,&mut data),0)}
-  (Session(client.into_raw_socket() as SOCKET,None,std::cell::Cell::new(true),"transport-fixture".into(),std::cell::RefCell::new(None)),peer)
+  (Session(client.into_raw_socket() as SOCKET,None,std::cell::Cell::new(true),"transport-fixture".into(),std::cell::RefCell::new(None),0),peer)
  }
+ #[test]fn shared_command_ack_and_other_subfeature_do_not_satisfy_readback(){
+  let(s,mut peer)=pair();
+  for fields in [vec![(0x7f,vec![0])],vec![(1,vec![11]),(2,vec![1]),(3,vec![1]),(4,vec![2])],vec![(1,vec![24]),(2,vec![2]),(3,vec![1])]] {peer.write_all(&protocol::frame([0x2b,0xb4],&fields)).unwrap();}
+  let state=s.response_where([0x2b,0xb4],|f|crate::clip2::accepts("spatial",f)).unwrap();assert_eq!(state[&1],vec![24]);assert_eq!(state[&2],vec![2]);
+ }
+ #[test]fn occupied_channel_has_actionable_distinct_error(){assert!(connect_error(10048).contains("被占用"));assert!(!connect_error(10048).contains("被拒绝"));assert!(connect_error(10061).contains("被拒绝"));}
  #[test]fn idle_observation_is_empty_not_failure(){let(s,_peer)=pair();assert!(s.next_event(Instant::now()+Duration::from_millis(60)).unwrap().is_none());}
  #[test]fn interleaved_events_are_captured_only_after_identity_and_do_not_replace_reply(){
   let(s,mut peer)=pair();let cursor=crate::events::since(None).cursor;
