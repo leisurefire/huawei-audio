@@ -4,8 +4,26 @@
   container-type:inline-size;
   container-name:device-page;
   padding-inline:var(--page-inset);
+  padding-bottom:0;
+  display:flex;
+  flex-direction:column;
+  scrollbar-gutter:auto;
 }
-.shell:not(.compact) main>header { margin-bottom:20px; }
+/* Keep scrolling pixels below the caption. A web backdrop filter cannot sample
+   native Mica and can turn into a black slab in a transparent WebView. */
+.shell:not(.compact) main,
+:root[data-native-frame=true] .shell:not(.compact) main { overflow:hidden; }
+.shell:not(.compact) main>header,
+:root[data-native-frame=true] .shell:not(.compact) main>header {
+  position:relative; top:auto; flex:0 0 42px; margin-bottom:0;
+  background:transparent; backdrop-filter:none; border-radius:0;
+}
+.desktop-scroll {
+  flex:1; min-height:0; overflow:auto; overscroll-behavior:contain;
+  margin-inline:calc(-1 * var(--page-inset));
+  padding:20px var(--page-inset) 24px;
+  scrollbar-gutter:stable both-edges; scroll-padding-block:20px;
+}
 .shell:not(.compact) main>header h1 { font-size:24px; font-weight:600; letter-spacing:0; }
 .shell:not(.compact) aside.device-sidebar {
   --sidebar-copy-width:calc(var(--sidebar-width) - 122px);
@@ -128,11 +146,11 @@
   text-align:center; color:var(--muted); font-size:14px; grid-column:1/-1;
 }
 /* Preferences and about use the same grouped surfaces as device settings. */
-.shell:not(.compact) :is(.preferences-page,.about-page)>.card {
+.shell:not(.compact) :is(.preferences-page,.about-page)>.desktop-scroll>.card {
   margin-bottom:20px; border-radius:var(--radius-card);
 }
-.shell:not(.compact) .preferences-page>.card { padding:12px var(--settings-inset); }
-.shell:not(.compact) .preferences-page>.card>h2 { padding-top:0; min-height:36px; font-size:var(--settings-title); }
+.shell:not(.compact) .preferences-page>.desktop-scroll>.card { padding:12px var(--settings-inset); }
+.shell:not(.compact) .preferences-page>.desktop-scroll>.card>h2 { padding-top:0; min-height:36px; font-size:var(--settings-title); }
 .shell:not(.compact) .about-page .about-card { padding:32px var(--settings-inset); gap:20px; }
 .about-page .about-card h2 { font-size:24px; font-weight:600; }
 .shell:not(.compact) .about-page .system-card { padding:20px var(--settings-inset)!important; }
@@ -186,13 +204,8 @@
 }
 .sidebar-collapsed .nav-device:has(.status-dot.on) .sidebar-product::after { opacity:1; }
 
-/* Native DWM material now continues under the entire desktop content. The
-   header's web backdrop only softens content scrolling behind its text. */
+/* Native DWM material continues under the caption and desktop content. */
 :root[data-mica=true] .shell:not(.compact) main { background:transparent; }
-:root[data-mica=true] .shell:not(.compact) main>header {
-  background:color-mix(in srgb,var(--canvas) 68%,transparent);
-  backdrop-filter:blur(20px); border-radius:0 0 12px 12px;
-}
 :root[data-mica=true] .shell:not(.compact) main .card { background:var(--mica-card); }
 :root[data-mica=true] .shell:not(.compact) .device-tools #setting-search { background-color:var(--mica-card); }
 :root[data-mica=true] .shell:not(.compact) .module-body button.peer-tile { background:color-mix(in srgb,var(--canvas) 70%,transparent); }

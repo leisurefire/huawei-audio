@@ -6,7 +6,7 @@ export function filterSettings(root:ParentNode,query:string):void {
  if(!page){filterDeviceModules(root,query);return;}
  const q=query.trim().toLocaleLowerCase();
  const matches=(value:string|null|undefined)=>!q||(value??'').toLocaleLowerCase().includes(q);
- const cards=[...page.querySelectorAll<HTMLElement>(':scope>.card')];
+ const cards=[...page.querySelectorAll<HTMLElement>(':scope>.desktop-scroll>.card')];
  for(const card of cards){
   const rows=[...card.querySelectorAll<HTMLElement>('.feature-row,.setting-line')];
   const groupMatch=matches(card.querySelector('h2')?.textContent)
