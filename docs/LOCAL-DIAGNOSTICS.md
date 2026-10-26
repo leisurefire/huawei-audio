@@ -13,6 +13,8 @@
 
 此码是 `WSAEADDRINUSE`。微软的 Bluetooth connect 文档解释为请求的端口/通道正在使用，不能仅凭此码断言耳机拒绝连接或判定具体占用者。界面已改为“蓝牙控制通道被占用”。
 
+2026-10-26 用户反馈确认了一种具体冲突场景：**华为电脑管家与耳畔同时运行时，FreeClip 2 的控制通道被占用并报 WSA 10048**。遇到该情况，先退出华为电脑管家，等待片刻后重试耳畔；仍失败再排查其他耳机控制程序或重新连接系统蓝牙。应用提示中也已注明电脑管家。此记录来自用户反馈，并不表示每个 10048 都由电脑管家引起；耳畔不会自动关闭电脑管家。
+
 让复现者先开启日志，再重现错误并记下时间，然后关闭日志，使用“打开日志目录”取出上述文件。重点看同一 run/session 的 `rfcomm_connect_start`、`rfcomm_connect_result`（stage、wsa、耗时）、`rfcomm_closed` 以及 `control_operation_busy`。失败可能在查询身份之前发生，此时没有硬件功能测试结果。
 
 来源：[Microsoft Bluetooth and connect](https://learn.microsoft.com/en-us/windows/win32/bluetooth/bluetooth-and-connect)。机械测试覆盖默认关闭、重启恢复、关闭停止写入、轮转上限/JSON 完整性、存储异常与敏感错误脱敏。视觉交互和其他用户的硬件复现需另行验收。

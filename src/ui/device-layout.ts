@@ -20,7 +20,7 @@ export function groupDeviceModules(root:HTMLElement):void {
   {id:'sound',title:'声音与音效',icon:'volume',selector:'#studio-sound,#supported-sound',extra:sound},
   {id:'interaction',title:'手势与佩戴',icon:'tap',selector:'#studio-interaction,#studio-wearing,#supported-gestures,#freeclip-interaction'},
   {id:'connections',title:'连接管理',icon:'multipoint',selector:'#studio-connections,#device-connections,#supported-connectivity'},
-  {id:'clip2-extras',title:'测试功能',icon:'settings',selector:'#supported-clip2-extras'},
+  {id:'clip2-extras',title:'扩展功能',icon:'settings',selector:'#supported-clip2-extras'},
   {id:'information',title:'设备信息',icon:'info',selector:'.info-rows'},
  ];
  host.querySelectorAll(':scope>.group-label').forEach(label=>label.remove());

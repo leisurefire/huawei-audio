@@ -4,6 +4,8 @@ export type DeviceForm='buds'|'clip'|'hook'|'neckband'|'headband'|'glasses';
 export type DeviceProfile={kind:DeviceKind;display_name?:string;names:string[];port:number;form:DeviceForm;model:string|null;settle_ms:number;features:string[];resource_ids:string[];source:string;anc_modes?:Record<string,string>;anc_levels?:Record<string,string>;awareness_levels?:Record<string,string>;eq_presets?:Record<string,string>;double_actions?:Record<string,string>;triple_actions?:Record<string,string>;swipe_actions?:Record<string,string>};
 export const deviceProfiles=rows as unknown as readonly DeviceProfile[];
 export function profileFor(kind:string|undefined){return deviceProfiles.find(p=>p.kind===kind)}
+/** User-reported model acceptance, separate from live identity/write authorization. */
+export function acceptanceFor(kind:string|undefined){return kind==='freeclip2'?{label:'已通过用户实机验收',detail:'2026-10-26 用户反馈：基本功能与颜色识别正常。',connectionNote:'华为电脑管家同时运行可能占用蓝牙控制通道（WSA 10048）；遇到此问题请先退出电脑管家，再重试。'}:null}
 export function formFor(kind:string|undefined):DeviceForm{return profileFor(kind)?.form??'buds'}
 export function isExtended(kind:string|undefined){return kind!=='freeclip'&&kind!=='studio'&&!!profileFor(kind)}
 export function isDeviceKind(kind:string|null):kind is DeviceKind{return !!kind&&!!profileFor(kind)}
