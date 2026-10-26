@@ -44,3 +44,25 @@
 OpenFreebuds 最新提交为 `0b4f14c0b500d491f0fb4ea38f2984ec334e3649`，其父提交就是本项目已引用的 `59b77e33`，新增提交说明为 FreeBuds Pro 4 文档，未发现该更新带来的 FreeClip 2 新能力。
 
 同一 HuaweiPods 控制器还有防掉落提醒、自适应音量和充电盒提示音写入帧；本次未核对到相配的完整查询与状态确认流程，因此暂未加入。账号服务、固件升级、提示音文件传输不在本次范围。
+
+## 三个暂缓项的进一步核查（2026-10-26）
+
+结论：已有项目提供这三个开关及已捕获的写入帧，不能说无人实现；在下面核查的项目中，尚未找到这三个功能全部完成“读取实际状态 → 写入 → 回读校验 → 实机确认”的证据。
+
+| 项目/固定版本 | 实现证据 | 仍缺的确认 |
+| --- | --- | --- |
+| HuaweiPods `115f0801` | 三个 BooleanFeature 的开启/关闭帧及单测；UI 三个开关；典藏版采集文档记载既有写入 | UI 初始状态使用 SharedPreferences，本地记忆不能代替耳机当前状态；控制器对这三项没有相配的查询/解析/回读链路 |
+| HuaweiPods-ColorOS `47bb4e77` | 同样有三个写入开关，当前仓库已迁到 ByteJuno | 同样从本地偏好恢复开关；头动和大音量有独立实际状态查询，但不能据此推定这三项也有 |
+| OpenFreebuds `0b4f14c0` | FreeClip 2 配置中存在基础设置处理器 | 自适应音量与掉落提醒仍注释为需要 SPP 研究，未挂载充电盒提示音处理器 |
+| fxxkHilife `b13f7d76` | 检查了命令目录及其保留的 OpenFreebuds FreeClip 2 参考配置 | 未发现这三项的完整实现；此结论限于核查范围，不能证明所有项目均未完成 |
+
+可继续研究已有写入协议，但不能凭相似命令编号猜查询帧，也不能把“命令发送完成”显示为“设备状态已确认”。如果后续取得实际回包或官方查询实现，可以补齐后再开放；本测试包没有这些三个设置入口。
+
+来源：
+
+- [HuaweiPods UI 开关及本地偏好](https://github.com/Nshpiter/HuaweiPods/blob/115f080100c07fb51174b3238473c512a2c6d3b8/app/src/main/java/moe/chenxy/huaweipods/ui/components/FreeClip2Controls.kt)
+- [HuaweiPods 固定帧测试](https://github.com/Nshpiter/HuaweiPods/blob/115f080100c07fb51174b3238473c512a2c6d3b8/app/src/test/java/moe/chenxy/huaweipods/pods/HuaweiFreeClip2ControllerTest.kt)
+- [典藏版采集及验证边界](https://github.com/Nshpiter/HuaweiPods/blob/115f080100c07fb51174b3238473c512a2c6d3b8/docs/FREECLIP2_COLLECTOR_ADAPTATION.md)
+- [ColorOS 控制器](https://github.com/ByteJuno/HuaweiPods-ColorOS/blob/47bb4e779c8e67fe68cb4656517ee67658038bbe/app/src/main/java/moe/chenxy/huaweipods/pods/HuaweiFreeClip2Controller.kt) / [UI 状态来源](https://github.com/ByteJuno/HuaweiPods-ColorOS/blob/47bb4e779c8e67fe68cb4656517ee67658038bbe/app/src/main/java/moe/chenxy/huaweipods/ui/components/FreeClip2Controls.kt)
+- [OpenFreebuds FreeClip 2 配置](https://github.com/melianmiko/OpenFreebuds/blob/0b4f14c0b500d491f0fb4ea38f2984ec334e3649/openfreebuds/driver/huawei/driver/per_model/free_clip_2.py)
+- [fxxkHilife 命令目录](https://github.com/ct-yx/fxxkHilife/blob/b13f7d7666faa361d4e50c84be5a8c4f99914010/app/src/main/java/com/freebuds/controller/adapter/huawei/protocol/HuaweiCommandCatalog.kt)
