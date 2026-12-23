@@ -54,7 +54,7 @@ input[type=range]:is(:active,[data-preview-state=pressed]):not(:disabled)::-webk
 
 .connections-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}.connections-heading h2{margin:0!important}.connections-heading button{width:32px;height:32px;min-height:32px;padding:6px;border-radius:50%;background:transparent;color:var(--muted)}
 
-.brand-icon{width:28px;height:28px;flex:none;object-fit:contain}
+.brand-icon{width:32px;height:32px;flex:none;object-fit:contain}
 
 /* Circular actions share the same hit feedback and theme foreground. */
 .noise-modes>button::after{inset:6px auto auto 50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%}

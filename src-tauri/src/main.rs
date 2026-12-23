@@ -68,6 +68,7 @@ mod freeclip;
 mod studio;
 mod protocol;
 mod frame;
+mod tray_appearance;
 mod notifications;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
@@ -318,8 +319,9 @@ fn main() {
             let center = MenuItem::with_id(app, "center", "控制中心", true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", "退出耳畔", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&main, &center, &exit])?;
-            TrayIconBuilder::with_id("earpan-tray")
-                .icon(tauri::image::Image::from_bytes(include_bytes!("../icons/32x32.png"))?)
+            let mut light_taskbar = tray_appearance::light_taskbar();
+            let tray = TrayIconBuilder::with_id("earpan-tray")
+                .icon(tray_appearance::icon(light_taskbar)?)
                 .tooltip("耳畔 · 蓝牙音频助手")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
@@ -346,6 +348,12 @@ fn main() {
             std::thread::spawn(move || {
                 let mut previous_inventory=serde_json::Value::Null;
                 while !EXIT.load(Ordering::Relaxed) {
+                    let light = tray_appearance::light_taskbar();
+                    if light != light_taskbar {
+                        if let Ok(icon) = tray_appearance::icon(light) {
+                            if tray.set_icon(Some(icon)).is_ok() { light_taskbar = light; }
+                        }
+                    }
                     let result = bluetooth::devices();
                     let inventory=match &result{Ok(ds)=>serde_json::json!({"success":true,"devices":ds.iter().map(|d|serde_json::json!({"kind":d.kind,"connected":d.connected})).collect::<Vec<_>>()}),Err(e)=>serde_json::json!({"success":false,"failure":diagnostics::failure(e)})};
                     if inventory!=previous_inventory{diagnostics::record("bluetooth_inventory",inventory.clone());previous_inventory=inventory;}

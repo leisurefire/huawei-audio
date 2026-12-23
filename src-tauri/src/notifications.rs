@@ -26,17 +26,27 @@ pub fn prepare(n:&Notice,image:&str)->std::result::Result<Prepared,String>{
  Ok(Prepared{xml,tag:tag(&n.device_id),group,silent:true,battery:if n.kind=="disconnected"{String::new()}else{battery_notice(&n.device_kind,&n.battery)}})
 }
 fn resolved_exe()->std::io::Result<std::path::PathBuf>{std::fs::canonicalize(std::env::current_exe()?)}
+// NSIS installs this resource beside the executable. The toast header reads
+// IconUri from the AUMID registration, independently of appLogoOverride (device art).
+fn notification_icon()->std::io::Result<std::path::PathBuf>{
+ let exe=resolved_exe()?;Ok(exe.with_file_name("notification-icon.png"))
+}
+fn icon_matches(path:&std::path::Path)->bool{
+ std::fs::read(path).is_ok_and(|bytes|bytes==include_bytes!("../../public/notification-icon.png"))
+}
 // Canonical paths are useful for identity comparison, but IShellLink rejects
 // verbatim \\?\ paths. Keep a normal Win32 path in shell links and COM commands.
 fn shell_path(path:&std::path::Path)->String{let path=path.to_string_lossy();if let Some(unc)=path.strip_prefix(r"\\?\UNC\"){format!(r"\\{unc}")}else{path.strip_prefix(r"\\?\").unwrap_or(&path).to_owned()}}
+// A negative Shell icon index selects the executable resource by ID.
+const SHORTCUT_ICON_INDEX:i32=-(tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID as i32);
 fn same_executable(path:&str)->bool{std::fs::canonicalize(path).ok().zip(resolved_exe().ok()).is_some_and(|(a,b)|a==b)}
 fn server_command()->std::result::Result<String,String>{Ok(format!("\"{}\" --toast-activate",shell_path(&resolved_exe().map_err(|e|e.to_string())?)))}
 fn server_matches(command:&str)->bool{command.strip_suffix(" --toast-activate").and_then(|v|v.strip_prefix('"')).and_then(|v|v.strip_suffix('"')).is_some_and(same_executable)}
 fn com_path_matches()->bool{let hk=winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);hk.open_subkey(format!("Software\\Classes\\CLSID\\{CLSID_TEXT}\\LocalServer32")).and_then(|k|k.get_value::<String,_>("")).ok().is_some_and(|actual|server_matches(&actual))}
 #[derive(Default,Serialize)]
 #[serde(rename_all="camelCase")]
-pub struct Registration{com_path_matches:bool,app_id_matches:bool,shortcut_exists:bool,shortcut_target_matches:bool,shortcut_app_id_matches:bool,shortcut_clsid_matches:bool,shortcut_app_id_type:Option<u16>,shortcut_clsid_type:Option<u16>,errors:Vec<String>}
-impl Registration{fn complete(&self)->bool{self.com_path_matches&&self.app_id_matches&&self.shortcut_exists&&self.shortcut_target_matches&&self.shortcut_app_id_matches&&self.shortcut_clsid_matches}}
+pub struct Registration{com_path_matches:bool,app_id_matches:bool,icon_matches:bool,shortcut_exists:bool,shortcut_target_matches:bool,shortcut_icon_matches:bool,shortcut_app_id_matches:bool,shortcut_clsid_matches:bool,shortcut_app_id_type:Option<u16>,shortcut_clsid_type:Option<u16>,errors:Vec<String>}
+impl Registration{fn complete(&self)->bool{self.com_path_matches&&self.app_id_matches&&self.icon_matches&&self.shortcut_exists&&self.shortcut_target_matches&&self.shortcut_icon_matches&&self.shortcut_app_id_matches&&self.shortcut_clsid_matches}}
 fn property_string(value:&windows::Win32::System::Com::StructuredStorage::PROPVARIANT)->Option<String>{
  use windows::Win32::System::Variant::*;
  unsafe{match value.vt(){VT_LPWSTR=>value.Anonymous.Anonymous.Anonymous.pwszVal.to_string().ok(),VT_BSTR=>Some(value.Anonymous.Anonymous.Anonymous.bstrVal.to_string()),_=>None}}
@@ -47,6 +57,7 @@ fn inspect_shortcut(path:&std::path::Path,r:&mut Registration)->Result<()>{
  unsafe{
   let link:IShellLinkW=CoCreateInstance(&ShellLink,None,CLSCTX_INPROC_SERVER)?;let file:IPersistFile=link.cast()?;file.Load(&HSTRING::from(path.to_string_lossy().as_ref()),STGM_READ)?;
   let mut target=[0u16;32768];link.GetPath(&mut target,std::ptr::null_mut(),0)?;let target=String::from_utf16_lossy(&target[..target.iter().position(|x|*x==0).unwrap_or(target.len())]);r.shortcut_target_matches=same_executable(&target);
+  let mut icon=[0u16;32768];let mut index=0;link.GetIconLocation(&mut icon,&mut index)?;let icon=String::from_utf16_lossy(&icon[..icon.iter().position(|x|*x==0).unwrap_or(icon.len())]);r.shortcut_icon_matches=(index==SHORTCUT_ICON_INDEX||index==0)&&same_executable(&icon);
   let props:IPropertyStore=link.cast()?;let id=props.GetValue(&PKEY_AppUserModel_ID)?;r.shortcut_app_id_type=Some(id.vt().0);r.shortcut_app_id_matches=property_string(&id).as_deref()==Some(APP_ID);
   let clsid=props.GetValue(&PKEY_AppUserModel_ToastActivatorCLSID)?;r.shortcut_clsid_type=Some(clsid.vt().0);r.shortcut_clsid_matches=clsid.vt()==VT_CLSID&&!clsid.Anonymous.Anonymous.Anonymous.puuid.is_null()&&*clsid.Anonymous.Anonymous.Anonymous.puuid==CLSID;
  }Ok(())
@@ -56,7 +67,10 @@ fn registration()->Registration{
  let hk=winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);
  let key=hk.open_subkey(format!("Software\\Classes\\AppUserModelId\\{APP_ID}"));
  let mut shortcut=None;
- if let Ok(k)=key{r.app_id_matches=k.get_value::<String,_>("CustomActivator").ok().as_deref()==Some(CLSID_TEXT)&&k.get_value::<String,_>("DisplayName").ok().as_deref()==Some("耳畔");shortcut=k.get_value::<String,_>("ShortcutPath").ok();}
+ if let Ok(k)=key{
+  r.app_id_matches=k.get_value::<String,_>("CustomActivator").ok().as_deref()==Some(CLSID_TEXT)&&k.get_value::<String,_>("DisplayName").ok().as_deref()==Some("耳畔");shortcut=k.get_value::<String,_>("ShortcutPath").ok();
+  r.icon_matches=k.get_value::<String,_>("IconUri").ok().zip(notification_icon().ok()).is_some_and(|(actual,expected)|actual==shell_path(&expected)&&icon_matches(&expected));
+ }
  let shortcut=shortcut.map(std::path::PathBuf::from).or_else(||std::env::var_os("APPDATA").map(|p|std::path::PathBuf::from(p).join("Microsoft/Windows/Start Menu/Programs/耳畔.lnk")));
  if let Some(path)=shortcut{r.shortcut_exists=path.is_file();if r.shortcut_exists{if let Err(e)=inspect_shortcut(&path,&mut r){r.errors.push(e.to_string())}}}
  r
@@ -193,12 +207,14 @@ pub fn start_activation(app:tauri::AppHandle){
 fn write_shortcut(shortcut:&std::path::Path)->std::result::Result<(),String>{
  use windows::Win32::{UI::Shell::{IShellLinkW,ShellLink,PropertiesSystem::IPropertyStore},Storage::EnhancedStorage::*,System::{Com::StructuredStorage::PROPVARIANT,Variant::*}};
  let exe=resolved_exe().map_err(|e|e.to_string())?;
- (||->Result<()>{unsafe{let _com=ComGuard::init()?;let link:IShellLinkW=CoCreateInstance(&ShellLink,None,CLSCTX_INPROC_SERVER)?;let ep=HSTRING::from(shell_path(&exe));link.SetPath(&ep).map_err(|e|Error::new(e.code(),format!("设置快捷方式目标：{e}")))?;let props:IPropertyStore=link.cast()?;let mut id:Vec<u16>=APP_ID.encode_utf16().chain(Some(0)).collect();// Borrowed pointers: never let PROPVARIANT free Rust-owned storage.
+ (||->Result<()>{unsafe{let _com=ComGuard::init()?;let link:IShellLinkW=CoCreateInstance(&ShellLink,None,CLSCTX_INPROC_SERVER)?;let ep=HSTRING::from(shell_path(&exe));link.SetIconLocation(&ep,SHORTCUT_ICON_INDEX)?;link.SetPath(&ep).map_err(|e|Error::new(e.code(),format!("设置快捷方式目标：{e}")))?;let props:IPropertyStore=link.cast()?;let mut id:Vec<u16>=APP_ID.encode_utf16().chain(Some(0)).collect();// Borrowed pointers: never let PROPVARIANT free Rust-owned storage.
 let mut v=std::mem::ManuallyDrop::new(PROPVARIANT::default());(*v.Anonymous.Anonymous).vt=VT_LPWSTR;(*v.Anonymous.Anonymous).Anonymous.pwszVal=PWSTR(id.as_mut_ptr());props.SetValue(&PKEY_AppUserModel_ID,&*v).map_err(|e|Error::new(e.code(),format!("写入快捷方式 AUMID：{e}")))?;(*v.Anonymous.Anonymous).vt=VT_CLSID;let mut clsid=CLSID;(*v.Anonymous.Anonymous).Anonymous.puuid=&mut clsid;props.SetValue(&PKEY_AppUserModel_ToastActivatorCLSID,&*v).map_err(|e|Error::new(e.code(),format!("写入快捷方式 CLSID：{e}")))?;props.Commit().map_err(|e|Error::new(e.code(),format!("提交快捷方式属性：{e}")))?;let file:IPersistFile=link.cast()?;file.Save(&HSTRING::from(shortcut.to_string_lossy().as_ref()),true).map_err(|e|Error::new(e.code(),format!("保存通知快捷方式：{e}")))?;Ok(())}})().map_err(|e|e.to_string())
 }
 pub fn register(shortcut:&std::path::Path)->std::result::Result<(),String>{
+ let icon=notification_icon().map_err(|e|e.to_string())?;
+ if !icon_matches(&icon){return Err("通知应用图标缺失或与当前版本不符，请重新安装耳畔".into())}
  write_shortcut(shortcut)?;
- let hk=winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);let (key,_)=hk.create_subkey(format!("Software\\Classes\\CLSID\\{CLSID_TEXT}\\LocalServer32")).map_err(|e|e.to_string())?;key.set_value("",&server_command()?).map_err(|e|e.to_string())?;let (key,_)=hk.create_subkey(format!("Software\\Classes\\AppUserModelId\\{APP_ID}")).map_err(|e|e.to_string())?;key.set_value("DisplayName",&"耳畔").map_err(|e|e.to_string())?;key.set_value("CustomActivator",&CLSID_TEXT).map_err(|e|e.to_string())?;key.set_value("ShortcutPath",&shortcut.to_string_lossy().as_ref()).map_err(|e|e.to_string())?;if !registered(){return Err("通知注册写入后的一致性检查失败".into())}Ok(())
+ let hk=winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);let (key,_)=hk.create_subkey(format!("Software\\Classes\\CLSID\\{CLSID_TEXT}\\LocalServer32")).map_err(|e|e.to_string())?;key.set_value("",&server_command()?).map_err(|e|e.to_string())?;let (key,_)=hk.create_subkey(format!("Software\\Classes\\AppUserModelId\\{APP_ID}")).map_err(|e|e.to_string())?;key.set_value("DisplayName",&"耳畔").map_err(|e|e.to_string())?;key.set_value("IconUri",&shell_path(&icon)).map_err(|e|e.to_string())?;key.set_value("IconBackgroundColor",&"00000000").map_err(|e|e.to_string())?;key.set_value("CustomActivator",&CLSID_TEXT).map_err(|e|e.to_string())?;key.set_value("ShortcutPath",&shortcut.to_string_lossy().as_ref()).map_err(|e|e.to_string())?;if !registered(){return Err("通知注册写入后的一致性检查失败".into())}Ok(())
 }
 pub fn unregister()->std::result::Result<(),String>{if !com_path_matches(){return Ok(())}let hk=winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER);for p in [format!("Software\\Classes\\AppUserModelId\\{APP_ID}"),format!("Software\\Classes\\CLSID\\{CLSID_TEXT}")]{if let Err(e)=hk.delete_subkey_all(p){if e.kind()!=std::io::ErrorKind::NotFound{return Err(e.to_string())}}}Ok(())}
 #[cfg(test)]mod tests{use super::*;
@@ -209,7 +225,7 @@ pub fn unregister()->std::result::Result<(),String>{if !com_path_matches(){retur
  #[ignore="requires an explicit governed scratch directory; writes only one local .lnk, never registers or sends"]
  fn persisted_shortcut_retains_both_identity_properties(){
   let dir=std::path::PathBuf::from(std::env::var_os("EARPAN_NOTIFICATION_FIXTURE_DIR").expect("set EARPan test scratch directory"));assert!(dir.is_absolute()&&dir.is_dir());let path=dir.join("notification-fixture.lnk");assert!(!path.exists(),"preserve an existing fixture");
-  write_shortcut(&path).unwrap();let mut r=Registration::default();inspect_shortcut(&path,&mut r).unwrap();assert!(r.shortcut_target_matches);assert!(r.shortcut_app_id_matches);assert!(r.shortcut_clsid_matches);println!("{}",serde_json::to_string(&r).unwrap());
+  write_shortcut(&path).unwrap();let mut r=Registration::default();inspect_shortcut(&path,&mut r).unwrap();assert!(r.shortcut_target_matches);assert!(r.shortcut_icon_matches);assert!(r.shortcut_app_id_matches);assert!(r.shortcut_clsid_matches);println!("{}",serde_json::to_string(&r).unwrap());
  }
  #[test]fn shortcut_app_id_accepts_both_shell_string_representations(){
  use windows::Win32::System::{Com::StructuredStorage::PROPVARIANT,Variant::*};
@@ -254,7 +270,7 @@ pub fn unregister()->std::result::Result<(),String>{if !com_path_matches(){retur
  for state in [NotificationSetting::DisabledForApplication,NotificationSetting::DisabledForUser,NotificationSetting::DisabledByGroupPolicy,NotificationSetting::DisabledByManifest]{assert!(check_permission(Ok(state)).is_err());}
  assert!(check_permission(Err(Error::from(E_ACCESSDENIED))).is_err());
 }
- #[test]fn incomplete_identity_is_never_available(){let mut r=Registration::default();assert!(!r.complete());r.com_path_matches=true;assert!(!r.complete());r.app_id_matches=true;r.shortcut_exists=true;r.shortcut_target_matches=true;r.shortcut_app_id_matches=true;assert!(!r.complete());r.shortcut_clsid_matches=true;assert!(r.complete());r.shortcut_target_matches=false;assert!(!r.complete());}
+ #[test]fn incomplete_identity_is_never_available(){let mut r=Registration::default();assert!(!r.complete());r.com_path_matches=true;assert!(!r.complete());r.app_id_matches=true;r.shortcut_exists=true;r.shortcut_target_matches=true;r.shortcut_app_id_matches=true;assert!(!r.complete());r.shortcut_clsid_matches=true;assert!(!r.complete());r.shortcut_icon_matches=true;assert!(!r.complete());r.icon_matches=true;assert!(r.complete());r.icon_matches=false;assert!(!r.complete());r.icon_matches=true;r.shortcut_target_matches=false;assert!(!r.complete());}
  #[test]fn update_results_are_not_conflated(){assert_eq!(update_status(NotificationUpdateResult::Succeeded),"updated");assert_eq!(update_status(NotificationUpdateResult::NotificationNotFound),"not-found");assert_eq!(update_status(NotificationUpdateResult::Failed),"failed");assert_eq!(update_status(NotificationUpdateResult(99)),"failed");}
  #[test]fn duplicate_events_are_coalesced_but_reconnect_can_popup(){let recent=(Instant::now(),"same".to_string());assert_eq!(duplicate_policy(Some(&recent),"same"),(true,true));assert_eq!(duplicate_policy(Some(&recent),"reconnect"),(false,false));let old=(Instant::now()-Duration::from_secs(31),"same".to_string());assert_eq!(duplicate_policy(Some(&old),"same"),(false,false));assert_eq!(duplicate_policy(None,"same"),(false,false));}
  #[test]fn xml_is_silent_escaped_and_action_scoped(){let n=Notice{kind:"connected".into(),title:"A<&".into(),detail:"FreeClip".into(),device_id:"local".into(),device_kind:"freeclip".into(),device_name:"HUAWEI FreeClip".into(),event_id:"fixture-1".into(),appearance:None,battery:vec![None,Some(40),Some(255),Some(5)]};let p=prepare(&n,"file:///product.png").unwrap();let _com=ComGuard::init().unwrap();let doc=XmlDocument::new().unwrap();doc.LoadXml(&HSTRING::from(&p.xml)).unwrap();let toast=ToastNotification::CreateToastNotification(&doc).unwrap();toast.SetData(&data(&p.battery).unwrap()).unwrap();assert!(p.xml.contains("<audio silent=\"true\"/>"));assert!(p.xml.contains("A&lt;&amp;"));assert!(!p.xml.contains("protocol"));assert_eq!(p.battery,"🔋 左耳 40% · 充电盒 5%");assert_eq!(p.tag.len(),16);assert_eq!(p.tag,tag("local"));assert_ne!(p.tag,tag("another"));}

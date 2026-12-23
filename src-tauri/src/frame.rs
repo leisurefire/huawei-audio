@@ -12,7 +12,13 @@ unsafe fn caption_button_at(hwnd:HWND,x:i32,y:i32)->Option<u32>{
  }
  None
 }
-unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:WPARAM,l:LPARAM,_id:usize,_data:usize)->LRESULT{
+unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:WPARAM,l:LPARAM,_id:usize,taskbar_icon:usize)->LRESULT{
+ if msg==WM_NCDESTROY {
+  RemoveWindowSubclass(hwnd,Some(proc),1);
+  let result=DefSubclassProc(hwnd,msg,w,l);
+  if taskbar_icon!=0 { DestroyIcon(taskbar_icon as HICON); }
+  return result
+ }
  if msg==WM_NCCALCSIZE&&w!=0{
   let p=&mut *(l as *mut NCCALCSIZE_PARAMS);
   if IsZoomed(hwnd)!=0{let dpi=GetDpiForWindow(hwnd);let border=GetSystemMetricsForDpi(SM_CXSIZEFRAME,dpi)+GetSystemMetricsForDpi(SM_CXPADDEDBORDER,dpi);p.rgrc[0].left+=border;p.rgrc[0].top+=border;p.rgrc[0].right-=border;p.rgrc[0].bottom-=border;}
@@ -28,7 +34,6 @@ unsafe extern "system" fn proc(hwnd:HWND,msg:u32,w:WPARAM,l:LPARAM,_id:usize,_da
   if IsZoomed(hwnd)==0{let left=x<border;let right=x>=width-border;let top=y<border;let bottom=y>=height-border;let hit=match(left,right,top,bottom){(true,_,true,_)=>HTTOPLEFT,(_,true,true,_)=>HTTOPRIGHT,(true,_,_,true)=>HTBOTTOMLEFT,(_,true,_,true)=>HTBOTTOMRIGHT,(true,_,_,_)=>HTLEFT,(_,true,_,_)=>HTRIGHT,(_,_,true,_)=>HTTOP,(_,_,_,true)=>HTBOTTOM,_=>HTCLIENT};if hit!=HTCLIENT{return hit as _}}
   if y<((40*dpi)/96)as i32{return HTCAPTION as _}
  }
- if msg==WM_NCDESTROY{RemoveWindowSubclass(hwnd,Some(proc),1);}
  DefSubclassProc(hwnd,msg,w,l)
 }
 // A CSS notch only hides pixels. Clip the native WRY host as well so Windows
@@ -55,7 +60,16 @@ unsafe extern "system" fn host_proc(hwnd:HWND,msg:u32,w:WPARAM,l:LPARAM,_id:usiz
 pub fn install(window:&tauri::WebviewWindow)->Result<(),String>{
  let hwnd=window.hwnd().map_err(|e|e.to_string())?.0 as HWND;
  unsafe{
-  if SetWindowSubclass(hwnd,Some(proc),1,0)==0{return Err("无法安装原生窗口边框处理".into())}
+  // Keep the largest native ICO layer available to Explorer across display scales.
+  // Tauri already provides the separate small caption icon.
+  let instance=GetWindowLongPtrW(hwnd,GWLP_HINSTANCE) as HINSTANCE;
+  let resource=tauri::utils::platform::WINDOWS_APP_ICON_RESOURCE_ID as usize as *const u16;
+  let icon=LoadImageW(instance,resource,IMAGE_ICON,256,256,0) as HICON;
+  if SetWindowSubclass(hwnd,Some(proc),1,icon as usize)==0 {
+   if !icon.is_null() { DestroyIcon(icon); }
+   return Err("无法安装原生窗口边框处理".into())
+  }
+  if !icon.is_null() { SendMessageW(hwnd,WM_SETICON,ICON_BIG as WPARAM,icon as LPARAM); }
   let class:Vec<u16>="WRY_WEBVIEW".encode_utf16().chain(Some(0)).collect();
   let host=FindWindowExW(hwnd,std::ptr::null_mut(),class.as_ptr(),std::ptr::null());
   if host.is_null()||SetWindowSubclass(host,Some(host_proc),2,0)==0{return Err("无法定位 WebView 原生容器，停止使用重叠标题栏".into())}

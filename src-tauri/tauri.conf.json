@@ -64,6 +64,9 @@
       "icons/icon.ico"
     ],
     "useLocalToolsDir": true,
+    "resources": {
+      "../public/notification-icon.png": "notification-icon.png"
+    },
     "windows": {
       "nsis": {
         "installerIcon": "icons/icon.ico",
