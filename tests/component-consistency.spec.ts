@@ -27,7 +27,7 @@ for(const theme of ['light','dark'] as const)test(`shared loading, feedback and 
  expect(await warning.locator('.feedback-icon').evaluate(e=>getComputedStyle(e).color)).toBe(theme==='dark'?'rgb(219, 107, 66)':'rgb(237, 111, 33)');
  expect(await error.locator('.feedback-icon').evaluate(e=>getComputedStyle(e).color)).toBe(theme==='dark'?'rgb(217, 72, 56)':'rgb(232, 64, 38)');
  await page.locator('#content').screenshot({path:info.outputPath(`feedback-${theme}.png`)});
- const select=page.locator('#review-sound');await select.click();
+ const select=page.locator('#review-sound-trigger');await select.click();
  const menu=page.locator('[popover].select-menu');await expect(menu).toBeVisible();
  await menu.evaluate(e=>e.getAnimations().forEach(a=>a.finish()));
  const bounds=await menu.boundingBox(),anchor=await select.boundingBox();

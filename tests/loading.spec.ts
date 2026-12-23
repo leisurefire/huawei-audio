@@ -1,3 +1,4 @@
+import {chooseSelectValue} from './select-helpers';
 import {test,expect,type Page} from '@playwright/test';
 import {demoFeatures} from '../src/features';
 import {demoStudio} from '../src/studio';
@@ -46,7 +47,7 @@ async function setup(page:Page,kind='freeclip',held:string[]=[],panel=false){
    if(cmd==='probe_features')return {...structuredClone(features),peers:structuredClone(peers)};
    if(cmd==='probe_studio')return {...structuredClone(studio),reading,peers:structuredClone(peers)};
    if(cmd==='probe_supported')return structuredClone(supported);
-   if(cmd==='set_eq'){reading.eq=args.preset;return structuredClone(reading)}
+   if(cmd==='set_eq'){reading.eq=args.preset;return {eq:reading.eq,presets:reading.presets}}
    if(cmd==='manage_peer'||cmd==='manage_studio_peer'){
     if(args.action==='auto_off')peers[0].auto_connect=0;
     if(args.action==='preferred')peers[0].preferred=1;
@@ -89,7 +90,7 @@ for(const panel of [false,true])for(const fail of [false,true])test(`EQ loading 
  // Compare layout height, independent of the native panel's entrance transform.
  const before=panel?await page.locator('[data-eq="9"]').evaluate(e=>(e as HTMLElement).offsetHeight):null;
  await page.evaluate(()=>(window as any).holds.add('set_eq'));
- if(panel)await page.locator('[data-eq="9"]').click();else await page.locator('#eq-select').selectOption('9');
+ if(panel)await page.locator('[data-eq="9"]').click();else await chooseSelectValue(page,'eq-select','9');
  const loading=page.locator(panel?'[data-eq="9"] .star-ring':'.setting-line:has(#eq-select) .setting-loading .star-ring');
  await expect(loading).toHaveCount(1);await expect(loading).toBeVisible();
  await page.locator('#app').evaluate(e=>e.getAnimations().forEach(a=>a.finish()));

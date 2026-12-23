@@ -12,9 +12,9 @@ pub struct Notice{pub kind:String,pub title:String,pub detail:String,#[serde(def
 fn esc(s:&str)->String{s.replace('&',"&amp;").replace('<',"&lt;").replace('>',"&gt;").replace('"',"&quot;").replace('\'',"&apos;")}
 fn battery_notice(kind:&str,v:&[Option<u8>])->String{
  let slots:&[(usize,&str)]=match crate::catalog::by_kind(kind).map(|p|p.form.as_str()){
-  Some("headband"|"neckband")=>&[(0,"耳机")],Some("glasses")=>&[(1,"左镜腿"),(2,"右镜腿")],_=>&[(1,"左耳"),(2,"右耳"),(3,"充电盒")],
+  Some("headband"|"neckband")=>&[(0,"catalog.1bc009fa87")],Some("glasses")=>&[(1,"catalog.ef646657bb"),(2,"catalog.f4b34216c6")],_=>&[(1,"catalog.d0b4e02237"),(2,"catalog.ebb778c56e"),(3,"catalog.1bcdbd79bf")],
  };
- let parts:Vec<String>=slots.iter().filter_map(|(i,label)|v.get(*i).copied().flatten().filter(|n|*n<=100).map(|n|format!("{label} {n}%"))).collect();
+ let parts:Vec<String>=slots.iter().filter_map(|(i,label)|v.get(*i).copied().flatten().filter(|n|*n<=100).map(|n|format!("{} {n}%",crate::i18n::text(label)))).collect();
  if parts.is_empty(){String::new()}else{format!("🔋 {}",parts.join(" · "))}
 }
 fn content_key(bytes:&[u8])->String{let mut h=0xcbf29ce484222325u64;for b in bytes{h=(h^*b as u64).wrapping_mul(0x100000001b3)}format!("{h:016x}")}
@@ -22,7 +22,7 @@ fn tag(id:&str)->String{content_key(id.as_bytes())}
 pub fn prepare(n:&Notice,image:&str)->std::result::Result<Prepared,String>{
  if !["connected","disconnected","low"].contains(&n.kind.as_str())||n.device_id.is_empty(){return Err("无效通知事件".into())}
  let group=if n.kind=="low"{"battery"}else{"connection"}.to_string();
- let xml=format!("<toast launch=\"open-center\" activationType=\"foreground\" duration=\"short\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text><text>{{battery}}</text><image placement=\"appLogoOverride\" src=\"{}\"/></binding></visual><actions><action content=\"打开控制中心\" arguments=\"open-center\" activationType=\"foreground\"/></actions><audio silent=\"true\"/></toast>",esc(&n.title),esc(&n.detail),esc(image));
+ let xml=format!("<toast launch=\"open-center\" activationType=\"foreground\" duration=\"short\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text><text>{{battery}}</text><image placement=\"appLogoOverride\" src=\"{}\"/></binding></visual><actions><action content=\"{}\" arguments=\"open-center\" activationType=\"foreground\"/></actions><audio silent=\"true\"/></toast>",esc(&n.title),esc(&n.detail),esc(image),esc(crate::i18n::text("native.toast.open")));
  Ok(Prepared{xml,tag:tag(&n.device_id),group,silent:true,battery:if n.kind=="disconnected"{String::new()}else{battery_notice(&n.device_kind,&n.battery)}})
 }
 fn resolved_exe()->std::io::Result<std::path::PathBuf>{std::fs::canonicalize(std::env::current_exe()?)}
@@ -139,7 +139,7 @@ fn require_registered()->std::result::Result<(),String>{
  Ok(())
 }
 fn prepare_test(image:&str)->Prepared{
- Prepared{xml:format!("<toast launch=\"open-center\" activationType=\"foreground\" duration=\"short\"><visual><binding template=\"ToastGeneric\"><text>耳畔通知测试</text><text>这是你主动发送的静音测试通知。点击可打开控制中心。</text><image placement=\"appLogoOverride\" src=\"{}\"/></binding></visual><actions><action content=\"打开控制中心\" arguments=\"open-center\" activationType=\"foreground\"/></actions><audio silent=\"true\"/></toast>",esc(image)),tag:"notificationtest".into(),group:"test".into(),silent:true,battery:String::new()}
+ Prepared{xml:format!("<toast launch=\"open-center\" activationType=\"foreground\" duration=\"short\"><visual><binding template=\"ToastGeneric\"><text>{}</text><text>{}</text><image placement=\"appLogoOverride\" src=\"{}\"/></binding></visual><actions><action content=\"{}\" arguments=\"open-center\" activationType=\"foreground\"/></actions><audio silent=\"true\"/></toast>",esc(crate::i18n::text("native.toast.testTitle")),esc(crate::i18n::text("native.toast.testBody")),esc(image),esc(crate::i18n::text("native.toast.open"))),tag:"notificationtest".into(),group:"test".into(),silent:true,battery:String::new()}
 }
 // Called only by the explicit user-facing test button. Status queries never call Show.
 pub fn test(app:&tauri::AppHandle)->std::result::Result<String,String>{

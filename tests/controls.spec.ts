@@ -1,3 +1,4 @@
+import {chooseSelectValue} from './select-helpers';
 import {test,expect} from '@playwright/test';
 test.beforeEach(async({page})=>{await page.clock.install()});
 import {demoFeatures} from '../src/features';
@@ -32,7 +33,7 @@ test('write uncertainty invalidates only affected setting and peer snapshot; rea
   }};
  },demoFeatures());
  await page.goto('/');await expect(page.locator('#feature-double_left')).toBeEnabled();await page.clock.fastForward(60001);
- await page.locator('#feature-double_left').selectOption('2');
+ await chooseSelectValue(page,'feature-double_left','2');
  await expect(page.getByRole('alert')).toContainText('结果未知');await expect(page.locator('#feature-double_left')).toBeDisabled();await expect(page.locator('#feature-triple_left')).toBeEnabled();
  await page.clock.fastForward(60001);await expect(page.locator('#feature-double_left')).toBeEnabled();
  await page.locator('#peer-card-001122334455').click();await page.locator('#peer-001122334455-auto_on').click();await expect(page.locator('#peer-001122334455-auto_on')).toBeDisabled();await expect(page.getByRole('dialog')).toContainText('上次记录');await page.keyboard.press('Escape');await expect(page.locator('dialog[open]')).toHaveCount(0);

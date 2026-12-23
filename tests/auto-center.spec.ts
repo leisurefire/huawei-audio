@@ -1,3 +1,4 @@
+import {chooseSelectValue} from './select-helpers';
 import {test,expect,type Page} from '@playwright/test';
 import {demoStudio} from '../src/studio';
 const clip={id:'AABBCCDDEEFF',name:'HUAWEI FreeClip',kind:'freeclip',connected:false};
@@ -126,11 +127,11 @@ test('outside-window close event and reduced motion dismiss immediately; compact
 });
 test('Studio groups settings, leaves noise level blank when off, and moves products into About',async({page},info)=>{
  await page.goto('/?demo=1&device=studio');
- for(const [id,title] of [['studio-sound','声音'],['studio-interaction','交互'],['studio-wearing','佩戴']])await expect(page.locator(`#${id}>h2,#${id}>.section-heading>h2`)).toHaveText(title);
+ for(const [id,title] of [['studio-sound','声音'],['studio-wearing','佩戴'],['studio-anc-settings','ANC 键循环'],['studio-interaction','手势测试'],['studio-extras','其他扩展功能测试']])await expect(page.locator(`#${id}>h2,#${id}>.section-heading>h2,#${id}>.module-subtitle,#${id}>.section-heading>.module-subtitle`)).toHaveText(title);
  await expect(page.locator('#catalog-toggle')).toHaveCount(0);
  await page.locator('#studio-mode-0').click();await expect(page.locator('#studio-level')).toHaveCount(0);await expect(page.locator('#studio-mode-0')).toHaveAttribute('aria-pressed','true');
- await page.locator('#studio-mode-1').click();await page.locator('#studio-level').selectOption('3');await expect(page.locator('.noise-heading .select-value')).toHaveText('智慧动态');
- await page.locator('#studio-level').click();const menu=page.locator('.select-menu');await expect(menu).toBeVisible();expect((await menu.boundingBox())!.width).toBeLessThan(220);await page.keyboard.press('Escape');
+ await page.locator('#studio-mode-1').click();await chooseSelectValue(page,'studio-level','3');await expect(page.locator('.noise-heading .select-value')).toHaveText('智慧动态');
+ await page.locator('#studio-level-trigger').click();const menu=page.locator('.select-menu');await expect(menu).toBeVisible();expect((await menu.boundingBox())!.width).toBeLessThan(220);await page.keyboard.press('Escape');
  await page.locator('#about').click();await expect(page.locator('.catalog-card')).toHaveCount(30);await expect(page.locator('h1')).toHaveText('关于耳畔');await page.screenshot({path:info.outputPath('about.png')});
  await page.locator('#device-page').click();await expect(page.locator('#device-catalog')).toHaveCount(0);
 });
@@ -145,7 +146,7 @@ test('playing badge follows confirmed peer state and stops for stale records or 
 
 test('switches use binary semantics, navigation feedback is bounded and selection survives refresh',async({page},info)=>{
  await page.goto('/?demo=1&device=studio');
- const wear=page.getByRole('switch',{name:'Studio 佩戴检测'});await expect(wear).toBeChecked();await wear.focus();await page.keyboard.press('Space');await expect(wear).not.toBeChecked();await expect(wear).toBeFocused();
+ const wear=page.getByRole('switch',{name:'摘下自动暂停'});await expect(wear).toBeChecked();await wear.focus();await page.keyboard.press('Space');await expect(wear).not.toBeChecked();await expect(wear).toBeFocused();
  await expect(page.locator('#studio-dual_enabled')).toHaveAttribute('role','switch');await expect(page.locator('#studio-eq')).toHaveJSProperty('tagName','SELECT');
  await page.locator('.sidebar-devices .nav.active').click();await page.locator('.sidebar-devices .nav.active').hover();
  const bounds=await page.locator('.sidebar-devices .nav.active').evaluate(e=>{const s=getComputedStyle(e,'::after');return {top:s.top,bottom:s.bottom,left:s.left,right:s.right}});expect(bounds).toEqual({top:'0px',bottom:'0px',left:'0px',right:'0px'});
@@ -202,15 +203,15 @@ test('center follows the device-page choice but never shows a disconnected selec
 test('section headings and setting rows stay consistent within each surface',async({page},info)=>{
  for(const panel of [false,true]){
   await page.setViewportSize({width:panel?420:1080,height:780});await page.goto('/?demo=1&device=studio'+(panel?'&panel=1':''));
-  const metrics=await page.locator('#studio-interaction,#studio-wearing,#studio-connections').evaluateAll((cards,panel)=>cards.map(card=>{const title=panel?card.querySelector('h2')!:card.closest('.device-module')!.querySelector('.module-title')!,row=card.querySelector('.feature-row')!,label=row.querySelector('.feature-label')!,value=row.lastElementChild!;const s=getComputedStyle(title),r=getComputedStyle(row);return {titleX:title.getBoundingClientRect().x,rowX:row.getBoundingClientRect().x,labelX:label.getBoundingClientRect().x,font:s.fontSize,weight:s.fontWeight,color:s.color,line:s.lineHeight,rowFont:r.fontSize,rowLine:r.lineHeight,right:value.getBoundingClientRect().right}}),panel);
+  const metrics=await page.locator('#studio-wearing,#studio-connections').evaluateAll((cards,panel)=>cards.map(card=>{const title=panel?card.querySelector('h2')!:card.closest('.device-module')!.querySelector('.module-title')!,row=card.querySelector('.feature-row')!,label=row.querySelector('.feature-label')!,value=row.lastElementChild!;const s=getComputedStyle(title),r=getComputedStyle(row);return {titleX:title.getBoundingClientRect().x,rowX:row.getBoundingClientRect().x,labelX:label.getBoundingClientRect().x,font:s.fontSize,weight:s.fontWeight,color:s.color,line:s.lineHeight,rowFont:r.fontSize,rowLine:r.lineHeight,right:value.getBoundingClientRect().right}}),panel);
   for(const m of metrics.slice(1))expect(m).toEqual(metrics[0]);
   if(!panel){
    await expect(page.locator('#module-interaction>.module-title')).toBeVisible();
-   await expect(page.locator('#studio-interaction>.module-subtitle')).toBeVisible();
-   await expect(page.locator('#studio-wearing>.module-subtitle')).toBeVisible();
+   await expect(page.locator('#studio-interaction')).toHaveCount(1);
+   await expect(page.locator('#studio-wearing>.module-subtitle')).toBeHidden();
    await expect(page.locator('#studio-connections .module-subtitle')).toBeHidden();
   }
-  await page.locator('#studio-interaction').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath(`typography-${panel?'center':'main'}.png`)});
+  await page.locator('#studio-wearing').scrollIntoViewIfNeeded();await page.screenshot({path:info.outputPath(`typography-${panel?'center':'main'}.png`)});
  }
 });
 

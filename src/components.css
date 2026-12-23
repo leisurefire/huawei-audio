@@ -4,7 +4,7 @@ button{position:relative;isolation:isolate;border-radius:999px;font-weight:500}
 button::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:transparent}
 button:is(:hover,[data-preview-state=hover]):not(:disabled)::after{background:var(--state-hover)}
 button:is(:active,[data-preview-state=pressed]):not(:disabled)::after{background:var(--state-pressed)}
-button:is(:focus-visible,[data-preview-state=focus]),input:is(:focus-visible,[data-preview-state=focus]),.select-control:has(select:focus-visible),.select-control[data-preview-state=focus]{outline:2px solid var(--focus-ring);outline-offset:3px}
+button:is(:focus-visible,[data-preview-state=focus]),input:is(:focus-visible,[data-preview-state=focus]),.select-control[data-preview-state=focus]{outline:2px solid var(--focus-ring);outline-offset:3px}
 button:disabled,input:disabled,.select-control.is-disabled{opacity:var(--disabled-opacity);cursor:not-allowed}
 button[aria-pressed=true]:not(.quick-tile):not(.nav):not([data-eq]):not([data-device]){color:var(--selected-text);background:var(--selected)}
 #setting-search,.search-control{appearance:none;height:var(--control-height);border:1px solid transparent;border-radius:999px;font:inherit;color:var(--text);background-color:var(--control);padding:0 14px;transition:background-color .16s,border-color .16s}

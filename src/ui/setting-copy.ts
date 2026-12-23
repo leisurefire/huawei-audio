@@ -1,19 +1,17 @@
+import {localizedLabels,t} from '../i18n.ts';
 /** Short explanations shared by device layouts; unknown protocol values stay unnamed. */
-const descriptions:Record<string,string>={
- auto_pause:'摘下后自动暂停播放',
- dual:'允许同时连接两台设备，播放切换由耳机处理',
- dual_enabled:'允许同时连接两台设备，播放切换由耳机处理',
- latency:'减少声音与画面的延迟，实际效果取决于连接设备',
- low_latency:'减少声音与画面的延迟，实际效果取决于连接设备',
- quality:'在连接稳定性与音质之间选择偏好',
- swipe:'开启后可通过滑动调节音量',
- spatial_mode:'选择关闭、头部跟踪或固定模式',
- spatial_scene:'选择空间音频的场景效果',
- head_motion_enabled:'通过点头或摇头处理来电',
- head_motion_nod:'来电时点头执行的动作',
- head_motion_shake:'来电时摇头执行的动作',
- noisy_volume:'嘈杂环境下的音量增强',
-};
+const descriptions:Record<string,string>=localizedLabels({
+ latency:'setting_copy.ed7a2eefb5',
+ low_latency:'setting_copy.ed7a2eefb5',
+ quality:'setting_copy.3a0ef7a1e5',
+ swipe:'setting_copy.e0d72354a4',
+ spatial_mode:'setting_copy.7ef3df17e7',
+ spatial_scene:'setting_copy.dd20ed43b0',
+ head_motion_enabled:'setting_copy.82e48aedc0',
+ head_motion_nod:'setting_copy.fc4534ef6f',
+ head_motion_shake:'setting_copy.a6142c6913',
+ noisy_volume:'setting_copy.2c904ee7e8',
+});
 
 export function settingDescription(key:string):string|undefined{return descriptions[key]}
-export const freeclipEqDescription='数字命名的预设暂未确认含义';
+export function freeclipEqDescription(){return t('setting_copy.3b96342461')}

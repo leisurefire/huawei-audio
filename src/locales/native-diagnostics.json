@@ -1,0 +1,886 @@
+[
+  {
+    "source": "未知机型",
+    "translation": "Unknown model"
+  },
+  {
+    "source": "配色资源无效",
+    "translation": "Invalid color resource"
+  },
+  {
+    "source": "配色资源与机型不符",
+    "translation": "Color resource does not match the model"
+  },
+  {
+    "source": "未收录此配色",
+    "translation": "Color not in catalog"
+  },
+  {
+    "source": "产品资源",
+    "translation": "Product resource"
+  },
+  {
+    "source": "无法连接配色资源",
+    "translation": "Cannot connect to the color resource"
+  },
+  {
+    "source": "黑色",
+    "translation": "Black"
+  },
+  {
+    "source": "金色",
+    "translation": "Gold"
+  },
+  {
+    "source": "机型与配色身份尚未核实",
+    "translation": "Model and color identity not verified"
+  },
+  {
+    "source": "配色代号无效",
+    "translation": "Invalid color code"
+  },
+  {
+    "source": "配色查询初始化失败",
+    "translation": "Could not initialize color lookup"
+  },
+  {
+    "source": "配色资源请求失败 (WinHTTP {})",
+    "translation": "Color resource request failed (WinHTTP {})"
+  },
+  {
+    "source": "配色资源响应失败 (WinHTTP {})",
+    "translation": "Color resource response failed (WinHTTP {})"
+  },
+  {
+    "source": "未找到官方配色资源",
+    "translation": "Official color resource not found"
+  },
+  {
+    "source": "配色查询超时",
+    "translation": "Color lookup timed out"
+  },
+  {
+    "source": "配色资源读取失败",
+    "translation": "Could not read color resource"
+  },
+  {
+    "source": "配色资源过大",
+    "translation": "Color resource too large"
+  },
+  {
+    "source": "配色资源编码无效",
+    "translation": "Invalid color resource encoding"
+  },
+  {
+    "source": "程序路径无法转换为 Unicode",
+    "translation": "Application path cannot be converted to Unicode"
+  },
+  {
+    "source": "程序路径过长，无法添加 Windows 启动项",
+    "translation": "Application path is too long for a Windows startup entry"
+  },
+  {
+    "source": "启动项回读不一致",
+    "translation": "Startup entry readback mismatch"
+  },
+  {
+    "source": "Windows 暂未提供可用的蓝牙适配器。请确认系统蓝牙已开启，然后重新检测（259）",
+    "translation": "Windows has no available Bluetooth adapter. Make sure Bluetooth is on, then scan again (259)."
+  },
+  {
+    "source": "检测蓝牙适配器",
+    "translation": "Detecting Bluetooth adapter"
+  },
+  {
+    "source": "读取已配对设备",
+    "translation": "Reading paired devices"
+  },
+  {
+    "source": "继续读取已配对设备",
+    "translation": "Continuing to read paired devices"
+  },
+  {
+    "source": "Windows 拒绝访问蓝牙；请检查系统访问限制（{stage}，{code}）",
+    "translation": "Windows denied Bluetooth access. Check system access restrictions ({stage}, {code})."
+  },
+  {
+    "source": "Windows 蓝牙检测未完成，请重试（{stage}，{code}）",
+    "translation": "Windows Bluetooth scan did not finish. Please retry ({stage}, {code})."
+  },
+  {
+    "source": "耳机控制通道正在使用或不可访问；请等待当前读取/观察结束 ({e})",
+    "translation": "Headphone control channel is busy or inaccessible. Wait for the current read or observation to finish ({e})."
+  },
+  {
+    "source": "蓝牙控制通道被占用 (WSA 10048)；华为电脑管家等程序可能正在使用通道，请退出后稍候重试；仍失败可重新连接系统蓝牙",
+    "translation": "Bluetooth control channel is occupied (WSA 10048). Exit programs such as HUAWEI PC Manager and retry shortly. If needed, reconnect in Windows Bluetooth settings."
+  },
+  {
+    "source": "蓝牙控制连接被拒绝 (WSA 10061)",
+    "translation": "Bluetooth control connection refused (WSA 10061)"
+  },
+  {
+    "source": "蓝牙控制通道失败 (WSA {code})",
+    "translation": "Bluetooth control channel failed (WSA {code})"
+  },
+  {
+    "source": "预览模式禁止真实耳机通信",
+    "translation": "Preview mode blocks real headphone communication"
+  },
+  {
+    "source": "无效的设备通道配置",
+    "translation": "Invalid device channel configuration"
+  },
+  {
+    "source": "无效设备标识",
+    "translation": "Invalid device identifier"
+  },
+  {
+    "source": "Winsock 初始化失败 ({startup})",
+    "translation": "Winsock initialization failed ({startup})"
+  },
+  {
+    "source": "连接就绪检查失败；{}",
+    "translation": "Connection readiness check failed; {}"
+  },
+  {
+    "source": "RFCOMM 连接等待超过4秒；尚未发送身份查询",
+    "translation": "RFCOMM connection wait exceeded 4 seconds. No identity query was sent."
+  },
+  {
+    "source": "连接状态读取失败；{}",
+    "translation": "Could not read connection status; {}"
+  },
+  {
+    "source": "RFCOMM 连接异常就绪，SO_ERROR未提供错误码",
+    "translation": "RFCOMM connection reported unexpected readiness without a SO_ERROR code"
+  },
+  {
+    "source": "控制会话已失效，必须重新建立连接",
+    "translation": "Control session expired. Reconnect to continue."
+  },
+  {
+    "source": "响应超时",
+    "translation": "Response timed out"
+  },
+  {
+    "source": "耳机控制通道已关闭；不代表蓝牙音频已断开",
+    "translation": "Headphone control channel closed. This does not mean Bluetooth audio disconnected."
+  },
+  {
+    "source": "耳机控制通道接收失败 (WSA {code}，已接收 {p}/{n} 字节)；蓝牙音频连接状态单独显示",
+    "translation": "Headphone control channel receive failed (WSA {code}, received {p}/{n} bytes). Bluetooth audio connection status is shown separately."
+  },
+  {
+    "source": "收到过多无关通知",
+    "translation": "Too many unrelated notifications received"
+  },
+  {
+    "source": "发送命令 {:02X}{:02X}：{e}",
+    "translation": "Sending command {:02X}{:02X}: {e}"
+  },
+  {
+    "source": "等待命令 {:02X}{:02X} 回执：{e}",
+    "translation": "Waiting for command {:02X}{:02X} acknowledgement: {e}"
+  },
+  {
+    "source": "此控制仅支持已连接且身份校验通过的一代 FreeClip",
+    "translation": "This control requires a connected, identity-verified first-generation FreeClip"
+  },
+  {
+    "source": "型号未通过一代 FreeClip 校验",
+    "translation": "Model did not pass first-generation FreeClip verification"
+  },
+  {
+    "source": "设备未报告支持的 EQ 能力",
+    "translation": "Device did not report supported EQ capabilities"
+  },
+  {
+    "source": "写入结果未确认，请先只读刷新；{e}",
+    "translation": "Write result unconfirmed. Refresh by reading first; {e}"
+  },
+  {
+    "source": "写入后未能回读，请勿重复操作；{e}",
+    "translation": "Could not read back after writing. Do not repeat the operation; {e}"
+  },
+  {
+    "source": "读回不匹配，未确认成功；请刷新当前状态",
+    "translation": "Readback mismatch. Success unconfirmed. Refresh the current state."
+  },
+  {
+    "source": "窗口不存在",
+    "translation": "Window does not exist"
+  },
+  {
+    "source": "无法定位显示器",
+    "translation": "Could not locate the display"
+  },
+  {
+    "source": "未知 FreeClip 2 测试功能",
+    "translation": "Unknown FreeClip 2 test feature"
+  },
+  {
+    "source": "未知 FreeClip 2 设置或取值；未写入",
+    "translation": "Unknown FreeClip 2 setting or value. Nothing was written."
+  },
+  {
+    "source": "无法建立控制操作保护 (Windows {})",
+    "translation": "Could not establish control-operation guard (Windows {})"
+  },
+  {
+    "source": "另一个耳畔读取、观察或控制操作正在进行；本次未连接耳机，请稍后重试",
+    "translation": "Another EarPan read, observation or control operation is running. No headphone connection was made. Try again later."
+  },
+  {
+    "source": "控制操作保护失败 (Windows {code})",
+    "translation": "Control-operation guard failed (Windows {code})"
+  },
+  {
+    "source": "操作正在进行",
+    "translation": "Operation in progress"
+  },
+  {
+    "source": "仅允许设备连接列表执行新鲜回读",
+    "translation": "Fresh readback is allowed only for the device connection list"
+  },
+  {
+    "source": "本地日志无法读写，请检查目录权限或磁盘空间（系统错误 {:?}）",
+    "translation": "Cannot read or write local logs. Check folder permissions or disk space (system error {:?})."
+  },
+  {
+    "source": "超时",
+    "translation": "Timed out"
+  },
+  {
+    "source": "超过4秒",
+    "translation": "Exceeded 4 seconds"
+  },
+  {
+    "source": "控制通道正在使用",
+    "translation": "Control channel is in use"
+  },
+  {
+    "source": "已关闭",
+    "translation": "Off"
+  },
+  {
+    "source": "身份",
+    "translation": "Identity"
+  },
+  {
+    "source": "型号",
+    "translation": "Model"
+  },
+  {
+    "source": "回读",
+    "translation": "Readback"
+  },
+  {
+    "source": "此环境未启用本地诊断服务",
+    "translation": "Local diagnostics are not enabled in this environment"
+  },
+  {
+    "source": "无法安装原生窗口边框处理",
+    "translation": "Could not install native window frame handling"
+  },
+  {
+    "source": "无法定位 WebView 原生容器，停止使用重叠标题栏",
+    "translation": "Could not locate the native WebView container. Overlapping title bar disabled."
+  },
+  {
+    "source": "观察通道异常（此前收到 {} 条有效事件）；{e}",
+    "translation": "Observation channel failed after {} valid events; {e}"
+  },
+  {
+    "source": "左右滑动状态缺失、不一致或未知；不开放统一写入",
+    "translation": "Left/right swipe states are missing, inconsistent or unknown. Unified writes are disabled."
+  },
+  {
+    "source": "设备未返回有效状态；不开放写入",
+    "translation": "Device did not return a valid state. Writes are disabled."
+  },
+  {
+    "source": "只读：当前动作或写入语义尚未验证",
+    "translation": "Read-only: current action or write behavior has not been verified"
+  },
+  {
+    "source": "未执行：基础控制通道失败；{reason}",
+    "translation": "Not executed: basic control channel failed; {reason}"
+  },
+  {
+    "source": "已停止探测：{e}；请先只读刷新电量检查基础通道",
+    "translation": "Probing stopped: {e}. Refresh battery by reading to check the basic channel first."
+  },
+  {
+    "source": "未知设置",
+    "translation": "Unknown setting"
+  },
+  {
+    "source": "{e}；原值 {original:?}，目标 {value}",
+    "translation": "{e}; original {original:?}, target {value}"
+  },
+  {
+    "source": "该选项或原值尚未确认可写，本次未发送写入",
+    "translation": "This option or the original value is not confirmed writable. No write was sent."
+  },
+  {
+    "source": "写入结果未知，可能已生效；请只读刷新，不要重复写入；{e}",
+    "translation": "Write result unknown; it may have taken effect. Refresh by reading. Do not write again; {e}"
+  },
+  {
+    "source": "写入后回读失败，结果未知，可能已生效；请只读刷新；{e}",
+    "translation": "Readback failed after writing; the change may have taken effect. Refresh by reading; {e}"
+  },
+  {
+    "source": "回读与目标不一致，结果未确认；请只读刷新，不自动重试或回滚",
+    "translation": "Readback differs from target. Result unconfirmed. Refresh by reading; no automatic retry or rollback."
+  },
+  {
+    "source": "设备列表不完整，请只读刷新",
+    "translation": "Incomplete device list. Refresh by reading."
+  },
+  {
+    "source": "设备枚举响应过多，请只读刷新",
+    "translation": "Too many device enumeration responses. Refresh by reading."
+  },
+  {
+    "source": "耳机未返回设备列表",
+    "translation": "Headphones did not return a device list"
+  },
+  {
+    "source": "已更新返回的设备，部分记录未返回",
+    "translation": "Returned devices updated; some records were missing"
+  },
+  {
+    "source": "设备列表缺少条数",
+    "translation": "Device list is missing its count"
+  },
+  {
+    "source": "设备列表过大",
+    "translation": "Device list too large"
+  },
+  {
+    "source": "枚举期间设备条数发生变化，请只读刷新",
+    "translation": "Device count changed during enumeration. Refresh by reading."
+  },
+  {
+    "source": "设备列表缺少索引",
+    "translation": "Device list is missing an index"
+  },
+  {
+    "source": "设备地址长度无效",
+    "translation": "Invalid device address length"
+  },
+  {
+    "source": "设备列表索引越界",
+    "translation": "Device list index out of bounds"
+  },
+  {
+    "source": "设备连接状态缺失",
+    "translation": "Device connection state missing"
+  },
+  {
+    "source": "未命名设备",
+    "translation": "Unnamed device"
+  },
+  {
+    "source": "设备列表存在冲突记录，请只读刷新",
+    "translation": "Device list contains conflicting records. Refresh by reading."
+  },
+  {
+    "source": "设备不在最新列表",
+    "translation": "Device is not in the latest list"
+  },
+  {
+    "source": "{e}；连接可能已切换",
+    "translation": "{e}; connection may have switched"
+  },
+  {
+    "source": "不允许此操作",
+    "translation": "Operation not allowed"
+  },
+  {
+    "source": "设备未报告已知状态或所需能力；本次未发送写入",
+    "translation": "Device did not report a known state or required capability. No write was sent."
+  },
+  {
+    "source": "设备地址无效",
+    "translation": "Invalid device address"
+  },
+  {
+    "source": "预览环境不访问启动项",
+    "translation": "Preview mode does not access startup entries"
+  },
+  {
+    "source": "预览环境不修改启动项",
+    "translation": "Preview mode does not change startup entries"
+  },
+  {
+    "source": "预览环境不连接设备",
+    "translation": "Preview mode does not connect devices"
+  },
+  {
+    "source": "预览环境不访问设备",
+    "translation": "Preview mode does not access devices"
+  },
+  {
+    "source": "预览环境不修改设备",
+    "translation": "Preview mode does not modify devices"
+  },
+  {
+    "source": "无效窗口",
+    "translation": "Invalid window"
+  },
+  {
+    "source": "未知扩展机型；未发送查询",
+    "translation": "Unknown extended model. No query was sent."
+  },
+  {
+    "source": "需要恰好一台已连接的指定机型；未发送查询",
+    "translation": "Exactly one connected device of the specified model is required. No query was sent."
+  },
+  {
+    "source": "FreeClip 未连接",
+    "translation": "FreeClip is disconnected"
+  },
+  {
+    "source": "未检测到已连接耳机；未发送查询",
+    "translation": "No connected headphones detected. No query was sent."
+  },
+  {
+    "source": "Studio 未连接",
+    "translation": "Studio is disconnected"
+  },
+  {
+    "source": "Studio 未连接；未发送协议查询",
+    "translation": "Studio is disconnected. No protocol query was sent."
+  },
+  {
+    "source": "诊断文件写入失败",
+    "translation": "Could not write diagnostic file"
+  },
+  {
+    "source": "应用启动失败",
+    "translation": "Application failed to start"
+  },
+  {
+    "source": "通知状态查询失败 (HRESULT 0x{:08X}): {e}",
+    "translation": "Notification status query failed (HRESULT 0x{:08X}): {e}"
+  },
+  {
+    "source": "演示模式不会打开 Windows 设置",
+    "translation": "Demo mode does not open Windows settings"
+  },
+  {
+    "source": "无法打开 Windows 通知设置（系统错误 {result}），请在 Windows 设置中选择“系统 → 通知”",
+    "translation": "Could not open Windows notification settings (system error {result}). Go to System → Notifications in Windows Settings."
+  },
+  {
+    "source": "Windows 已禁用此应用通知",
+    "translation": "Windows disabled notifications for this app"
+  },
+  {
+    "source": "创建通知发送器：{e}",
+    "translation": "Creating notification sender: {e}"
+  },
+  {
+    "source": "读取通知权限：{e}",
+    "translation": "Reading notification permission: {e}"
+  },
+  {
+    "source": "演示模式禁止发送系统通知",
+    "translation": "Demo mode blocks system notifications"
+  },
+  {
+    "source": "系统通知尚未注册：请使用当前用户安装版；已安装时请重新运行安装程序修复开始菜单快捷方式",
+    "translation": "System notifications are not registered. Use the per-user installation or reinstall to repair the Start menu shortcut."
+  },
+  {
+    "source": "通知点击服务启动失败，请重新启动耳畔后重试",
+    "translation": "Notification activation service failed to start. Restart EarPan and retry."
+  },
+  {
+    "source": "通知图标路径无效",
+    "translation": "Invalid notification icon path"
+  },
+  {
+    "source": "产品图路径无效",
+    "translation": "Invalid product image path"
+  },
+  {
+    "source": "通知状态不可用",
+    "translation": "Notification status unavailable"
+  },
+  {
+    "source": "激活服务状态不可用",
+    "translation": "Activation service status unavailable"
+  },
+  {
+    "source": "COM 初始化失败：{e}",
+    "translation": "COM initialization failed: {e}"
+  },
+  {
+    "source": "通知激活器注册失败：{e}",
+    "translation": "Notification activator registration failed: {e}"
+  },
+  {
+    "source": "设置快捷方式目标：{e}",
+    "translation": "Setting shortcut target: {e}"
+  },
+  {
+    "source": "写入快捷方式 AUMID：{e}",
+    "translation": "Writing shortcut AUMID: {e}"
+  },
+  {
+    "source": "写入快捷方式 CLSID：{e}",
+    "translation": "Writing shortcut CLSID: {e}"
+  },
+  {
+    "source": "提交快捷方式属性：{e}",
+    "translation": "Committing shortcut properties: {e}"
+  },
+  {
+    "source": "保存通知快捷方式：{e}",
+    "translation": "Saving notification shortcut: {e}"
+  },
+  {
+    "source": "通知应用图标缺失或与当前版本不符，请重新安装耳畔",
+    "translation": "Notification icon is missing or does not match this version. Reinstall EarPan."
+  },
+  {
+    "source": "通知注册写入后的一致性检查失败",
+    "translation": "Notification registration consistency check failed after writing"
+  },
+  {
+    "source": "协议帧头错误",
+    "translation": "Invalid protocol frame header"
+  },
+  {
+    "source": "协议帧长度错误",
+    "translation": "Invalid protocol frame length"
+  },
+  {
+    "source": "CRC 校验失败",
+    "translation": "CRC check failed"
+  },
+  {
+    "source": "TLV 头不完整",
+    "translation": "Incomplete TLV header"
+  },
+  {
+    "source": "TLV 越界或重复",
+    "translation": "TLV out of bounds or duplicated"
+  },
+  {
+    "source": "设备已不在配对列表，请先在 Windows 蓝牙设置中配对",
+    "translation": "Device is no longer paired. Pair it in Windows Bluetooth settings first."
+  },
+  {
+    "source": "此设备尚不支持连接",
+    "translation": "Connection is not supported for this device yet"
+  },
+  {
+    "source": "Windows 未能发起连接：{e}",
+    "translation": "Windows could not initiate the connection: {e}"
+  },
+  {
+    "source": "未找到该耳机可重连的音频服务，请在 Windows 蓝牙设置中连接一次后重试",
+    "translation": "No reconnectable audio service found for these headphones. Connect once in Windows Bluetooth settings, then retry."
+  },
+  {
+    "source": "需要 Windows 已连接的 FreeBuds Studio",
+    "translation": "A Windows-connected FreeBuds Studio is required"
+  },
+  {
+    "source": "型号未通过 BTFM0001 Studio 校验或固件缺失，停止探测",
+    "translation": "Model failed BTFM0001 Studio verification or firmware is missing. Probing stopped."
+  },
+  {
+    "source": "声音模式响应格式未知",
+    "translation": "Unknown sound mode response format"
+  },
+  {
+    "source": "声音模式读取失败：{e}",
+    "translation": "Could not read sound mode: {e}"
+  },
+  {
+    "source": "自动暂停值未知，不开放写入",
+    "translation": "Unknown auto-pause value. Writes are disabled."
+  },
+  {
+    "source": "自动暂停读取失败：{e}",
+    "translation": "Could not read auto-pause: {e}"
+  },
+  {
+    "source": "{label}读取失败：{e}",
+    "translation": "Could not read {label}: {e}"
+  },
+  {
+    "source": "双设备开关",
+    "translation": "Dual-device switch"
+  },
+  {
+    "source": "双设备开关状态未知",
+    "translation": "Dual-device switch status unknown"
+  },
+  {
+    "source": "未知 Studio 扩展设置",
+    "translation": "Unknown Studio extended setting"
+  },
+  {
+    "source": "未读到有效原值，本次未写入",
+    "translation": "No valid original value read. Nothing was written."
+  },
+  {
+    "source": "未知目标选项，本次未写入",
+    "translation": "Unknown target option. Nothing was written."
+  },
+  {
+    "source": "设备状态已变化，请刷新后操作",
+    "translation": "Device status changed. Refresh before continuing."
+  },
+  {
+    "source": "写入结果未知，请刷新；不自动重发；{e}",
+    "translation": "Write result unknown. Refresh; no automatic resend; {e}"
+  },
+  {
+    "source": "连接可能已切换，回读失败；请刷新，不自动重发；{e}",
+    "translation": "Connection may have switched and readback failed. Refresh; no automatic resend; {e}"
+  },
+  {
+    "source": "取消优先已发送，但列表回读不完整，自动优先状态待确认；请刷新，不自动重发",
+    "translation": "Clear-preference command sent, but list readback was incomplete. Automatic priority is unconfirmed. Refresh; no automatic resend."
+  },
+  {
+    "source": "设备列表回读未确认目标状态，请刷新；不自动重发或回滚",
+    "translation": "Device list readback did not confirm the target state. Refresh; no automatic resend or rollback."
+  },
+  {
+    "source": "列表已刷新，取消配对结果待确认",
+    "translation": "List refreshed; unpairing result unconfirmed"
+  },
+  {
+    "source": "自动暂停未读到有效原值",
+    "translation": "No valid original auto-pause value read"
+  },
+  {
+    "source": "未知自动暂停选项",
+    "translation": "Unknown auto-pause option"
+  },
+  {
+    "source": "声音模式未知",
+    "translation": "Sound mode unknown"
+  },
+  {
+    "source": "原声音模式或级别未知，禁止覆盖",
+    "translation": "Original sound mode or level unknown. Overwriting is blocked."
+  },
+  {
+    "source": "声音模式已变化，请重新读取",
+    "translation": "Sound mode changed. Read again."
+  },
+  {
+    "source": "未知声音模式",
+    "translation": "Unknown sound mode"
+  },
+  {
+    "source": "当前模式不支持该级别",
+    "translation": "Current mode does not support this level"
+  },
+  {
+    "source": "Studio 不提供此控制，EQ/双设备/手势不可借用 FreeClip 命令",
+    "translation": "Studio does not provide this control. FreeClip EQ, dual-device and gesture commands cannot be reused."
+  },
+  {
+    "source": "设备状态已变化，请重新读取后确认",
+    "translation": "Device state changed. Read again before confirming."
+  },
+  {
+    "source": "未知 Studio 设置",
+    "translation": "Unknown Studio setting"
+  },
+  {
+    "source": "声音模式响应无效",
+    "translation": "Invalid sound mode response"
+  },
+  {
+    "source": "设置响应无效",
+    "translation": "Invalid setting response"
+  },
+  {
+    "source": "写入结果未知，可能已生效；请只读刷新，不重试；{e}",
+    "translation": "Write result unknown; it may have taken effect. Refresh by reading, without retrying; {e}"
+  },
+  {
+    "source": "回读失败，结果未知；请只读刷新，不重试；{e}",
+    "translation": "Readback failed; result unknown. Refresh by reading, without retrying; {e}"
+  },
+  {
+    "source": "设备回读不匹配，未确认成功；不自动回滚或重发",
+    "translation": "Device readback mismatch. Success unconfirmed; no automatic rollback or resend."
+  },
+  {
+    "source": "未知 Studio 测试项目",
+    "translation": "Unknown Studio test item"
+  },
+  {
+    "source": "该字段仅供读取",
+    "translation": "This field is read-only"
+  },
+  {
+    "source": "原值已变化、未知或目标未获设备支持；未写入，请重新读取",
+    "translation": "Original value changed, is unknown, or target is unsupported. Nothing was written. Read again."
+  },
+  {
+    "source": "提示语言缺少可靠当前值协议，仅供读取",
+    "translation": "Voice prompt language has no reliable current-value protocol. Read-only."
+  },
+  {
+    "source": "ANC 循环仅接受四种已知组合及字段 1 / 2；未写入",
+    "translation": "ANC cycle accepts only four known combinations and fields 1 / 2. Nothing was written."
+  },
+  {
+    "source": "设备设置或可用动作已变化；本次未写入，请重新读取",
+    "translation": "Device settings or available actions changed. Nothing was written. Read again."
+  },
+  {
+    "source": "发送结果未知，可能已生效；请重新读取，不自动重发；{e}",
+    "translation": "Send result unknown; it may have taken effect. Read again; no automatic resend; {e}"
+  },
+  {
+    "source": "回读失败，结果未知；请重新读取，不自动重发；{e}",
+    "translation": "Readback failed; result unknown. Read again; no automatic resend; {e}"
+  },
+  {
+    "source": "通道 1 回读未变化，已转入通道 2 尝试；{e}",
+    "translation": "Channel 1 readback did not change. Tried channel 2; {e}"
+  },
+  {
+    "source": "已通过备用通道保存并回读。",
+    "translation": "Saved and read back through the alternate channel."
+  },
+  {
+    "source": "回读未确认目标值；请重新读取，不自动回滚或重发",
+    "translation": "Readback did not confirm the target. Read again; no automatic rollback or resend."
+  },
+  {
+    "source": "回读观察到通道 {} 也同步为本次目标组合；本次只发送了通道 {tag} 的一次设置。",
+    "translation": "Readback found channel {} also synced to the target combination. Only one setting command was sent, to channel {tag}."
+  },
+  {
+    "source": "其他通道状态发生变化；请重新读取后核对",
+    "translation": "Other channel states changed. Read again and check."
+  },
+  {
+    "source": "未取得有效型号，停止后续读取",
+    "translation": "No valid model obtained. Further reads stopped."
+  },
+  {
+    "source": "未取得有效固件版本，停止后续读取",
+    "translation": "No valid firmware version obtained. Further reads stopped."
+  },
+  {
+    "source": "设备型号与所选机型不符，停止读取",
+    "translation": "Device model differs from the selected model. Reading stopped."
+  },
+  {
+    "source": "设备产品身份与机型不符，停止读取",
+    "translation": "Device product identity differs from the model. Reading stopped."
+  },
+  {
+    "source": "设备名称与产品身份不一致，停止读取",
+    "translation": "Device name and product identity differ. Reading stopped."
+  },
+  {
+    "source": "设备型号属于另一机型，停止读取",
+    "translation": "Device model belongs to another product. Reading stopped."
+  },
+  {
+    "source": "请先在 Windows 蓝牙设置中连接设备",
+    "translation": "Connect the device in Windows Bluetooth settings first"
+  },
+  {
+    "source": "此入口仅用于扩展机型",
+    "translation": "This entry is only for extended models"
+  },
+  {
+    "source": "未读取：前一查询失败，请稍后重试",
+    "translation": "Not read: previous query failed. Retry later."
+  },
+  {
+    "source": "未读取：状态查询已停止",
+    "translation": "Not read: status queries stopped"
+  },
+  {
+    "source": "未知读取命令",
+    "translation": "Unknown read command"
+  },
+  {
+    "source": "未知测试功能",
+    "translation": "Unknown test feature"
+  },
+  {
+    "source": "此测试仅支持产品身份已确认的标准版 FreeClip 2",
+    "translation": "This test requires an identity-verified standard FreeClip 2"
+  },
+  {
+    "source": "产品身份尚未确认，仅可读取；本次未发送写入",
+    "translation": "Product identity unconfirmed. Read-only; no write was sent."
+  },
+  {
+    "source": "此机型未收录该控制；本次未发送写入",
+    "translation": "This model has no catalog entry for this control. No write was sent."
+  },
+  {
+    "source": "此控制尚未确认可写",
+    "translation": "This control is not confirmed writable"
+  },
+  {
+    "source": "设备状态已变化，请先刷新；本次未发送写入",
+    "translation": "Device state changed. Refresh first. No write was sent."
+  },
+  {
+    "source": "原值或目标未被当前设备及机型证据确认；本次未发送写入",
+    "translation": "Original or target value is not verified for this device and model. No write was sent."
+  },
+  {
+    "source": "降噪模式已变化或未确认，请刷新后再修改档位；本次未发送写入",
+    "translation": "Noise control mode changed or is unconfirmed. Refresh before changing the level. No write was sent."
+  },
+  {
+    "source": "降噪默认档位未确认",
+    "translation": "Default noise cancellation level unconfirmed"
+  },
+  {
+    "source": "通透默认档位未确认",
+    "translation": "Default awareness level unconfirmed"
+  },
+  {
+    "source": "未知降噪模式",
+    "translation": "Unknown noise cancellation mode"
+  },
+  {
+    "source": "缺少当前模式",
+    "translation": "Current mode missing"
+  },
+  {
+    "source": "不支持该设置",
+    "translation": "Setting not supported"
+  },
+  {
+    "source": "身份或机型能力尚未确认，仅可读取",
+    "translation": "Identity or model capabilities unconfirmed. Read-only."
+  },
+  {
+    "source": "回读时设备身份发生变化",
+    "translation": "Device identity changed during readback"
+  },
+  {
+    "source": "{e}；原值 {expected}，目标 {value}",
+    "translation": "{e}; original {expected}, target {value}"
+  },
+  {
+    "source": "诊断编码失败",
+    "translation": "Could not encode diagnostics"
+  }
+]

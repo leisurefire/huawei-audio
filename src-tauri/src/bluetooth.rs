@@ -122,6 +122,15 @@ fn connect_error(code:i32)->String {
         _=>format!("蓝牙控制通道失败 (WSA {code})"),
     }
 }
+// A write ACK can share the read opcode on some devices. In that case
+// isolate the confirmation on a new verified link. Never replay the write.
+pub(crate) fn readback<S,T>(session:S,reuse:bool,open:impl FnOnce()->Result<S,String>,read:impl Fn(&S)->Result<T,String>)->Result<T,String>{
+    if reuse {
+        if let Ok(value)=read(&session){return Ok(value)}
+    }
+    drop(session);
+    read(&open()?)
+}
 impl Session {
     pub(crate) fn authorize_events(&self, model: &str) { *self.4.borrow_mut() = Some(model.into()); }
     pub(crate) fn open(id: &str) -> Result<Self, String> {
@@ -355,19 +364,26 @@ fn identity_details(s:&Session)->Result<(String,String,Option<crate::appearance:
     s.authorize_events(&model);
     Ok((model,text(&f,7),crate::appearance::decode(&f)))
 }
+fn connected_kind(id:&str)->Result<String,String>{
+    devices()?.into_iter().find(|d|d.id==id&&d.connected).map(|d|d.kind)
+        .ok_or_else(||"请先在 Windows 蓝牙设置中连接设备".into())
+}
 pub fn battery_only(id:&str)->Result<Reading,String>{
-    if devices()?.iter().any(|d|d.id==id&&crate::catalog::by_kind(&d.kind).is_some_and(|p|p.extended())){return crate::supported::read(id)}
-    if devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){return crate::studio::read(id)}
+    let kind=connected_kind(id)?;
+    if crate::catalog::by_kind(&kind).is_some_and(|p|p.extended()){return crate::supported::read(id)}
+    if kind=="studio"{return crate::studio::read(id)}
+    if kind!="freeclip"{return Err("此控制仅支持已连接且身份校验通过的一代 FreeClip".into())}
     crate::device_io::battery(id,||{
-        eligible(id)?;let s=Session::open(id)?;let(model,firmware,appearance)=identity_details(&s)?;
+        let s=Session::open(id)?;let(model,firmware,appearance)=identity_details(&s)?;
         let b=s.read([1,8],&[1,2,3])?;
         Ok(Reading{model,firmware,appearance,battery:crate::events::battery(&b,true),charging:crate::events::charging(&b),eq:None,presets:vec![],sampled:crate::events::now()})
     })
 }
 pub fn read(id: &str) -> Result<Reading, String> {
-    if devices()?.iter().any(|d|d.id==id&&crate::catalog::by_kind(&d.kind).is_some_and(|p|p.extended())){return crate::supported::read(id)}
-    if devices()?.iter().any(|d|d.id==id&&d.kind=="studio"){return crate::studio::read(id)}
-    eligible(id)?;
+    let kind=connected_kind(id)?;
+    if crate::catalog::by_kind(&kind).is_some_and(|p|p.extended()){return crate::supported::read(id)}
+    if kind=="studio"{return crate::studio::read(id)}
+    if kind!="freeclip"{return Err("此控制仅支持已连接且身份校验通过的一代 FreeClip".into())}
     let s = Session::open(id)?;
     let (model, firmware, appearance) = identity_details(&s)?;
     let mut reading=crate::device_io::battery(id,||{
@@ -380,11 +396,14 @@ pub fn read(id: &str) -> Result<Reading, String> {
     reading.eq=e.get(&2).filter(|v|v.len()==1).map(|v|v[0]);
     reading.presets=e.get(&3).cloned().unwrap_or_default();Ok(reading)
 }
-pub fn set_eq(id: &str, preset: u8) -> Result<Reading, String> {
+#[derive(Clone,Serialize)]
+pub struct EqUpdate{pub eq:u8,pub presets:Vec<u8>}
+pub fn set_eq(id: &str, preset: u8) -> Result<EqUpdate, String> {
     eligible(id)?;
     let s = Session::open(id)?;
     identity(&s)?;
-    let before = s.read([0x2b, 0x4a], &[1, 2, 3, 4, 5, 6, 7, 8])?;
+    let query=|s:&Session|s.read([0x2b,0x4a], &[1,2,3]);
+    let before=query(&s)?;
     if before.get(&1) != Some(&vec![1])
         || !before
             .get(&3)
@@ -392,17 +411,16 @@ pub fn set_eq(id: &str, preset: u8) -> Result<Reading, String> {
     {
         return Err("设备未报告支持的 EQ 能力".into());
     }
-    if before.get(&2) != Some(&vec![preset]) {
+    let after=if before.get(&2) != Some(&vec![preset]) {
         s.send(&protocol::frame([0x2b, 0x49], &[(1, vec![preset])]))
             .map_err(|e| format!("写入结果未确认，请先只读刷新；{e}"))?;
-        let _ack = s.response([0x2b, 0x49]);
+        readback(s,true,||{eligible(id)?;let s=Session::open(id)?;identity(&s)?;Ok(s)},query)
+            .map_err(|e|format!("写入后未能回读，请勿重复操作；{e}"))?
+    }else{before};
+    if after.get(&2).map(Vec::as_slice)!=Some(&[preset][..]){
+        return Err("读回不匹配，未确认成功；请刷新当前状态".into())
     }
-    drop(s);
-    let after = read(id).map_err(|e| format!("写入后未能回读，请勿重复操作；{e}"))?;
-    if after.eq != Some(preset) {
-        return Err("读回不匹配，未确认成功；请刷新当前状态".into());
-    }
-    Ok(after)
+    Ok(EqUpdate{eq:preset,presets:after.get(&3).cloned().unwrap_or_default()})
 }
 
 #[cfg(test)]
@@ -415,6 +433,17 @@ mod event_tests {
   let (peer,_)=listener.accept().unwrap();
   unsafe{let mut data=std::mem::zeroed();assert_eq!(WSAStartup(0x202,&mut data),0)}
   (Session(client.into_raw_socket() as SOCKET,None,std::cell::Cell::new(true),"transport-fixture".into(),std::cell::RefCell::new(None),0),peer)
+ }
+ #[test]fn readback_reuses_healthy_links_and_isolates_shared_opcodes(){
+  use std::cell::RefCell;
+  for(reuse,broken,expected)in [(true,false,vec![1]),(true,true,vec![1,2]),(false,false,vec![2])]{
+   let reads=RefCell::new(Vec::new());
+   let result=readback(1,reuse,||Ok(2),|link|{
+    reads.borrow_mut().push(*link);
+    if broken&&*link==1{Err("closed".into())}else{Ok(42)}
+   });
+   assert_eq!(result,Ok(42));assert_eq!(reads.into_inner(),expected);
+  }
  }
  #[test]fn shared_command_ack_and_other_subfeature_do_not_satisfy_readback(){
   let(s,mut peer)=pair();

@@ -208,12 +208,17 @@ fn set_inner(id:&str,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Re
     let Some(frame)=plan(p,&before,verified,key,value,expected,expected_mode)? else{
         return Ok(Update{controls:controls(p,&before,true),state:before,sampled:crate::events::now()})
     };
-    confirm_once(||{let result=s.send(&frame);drop(s);result},||{
-        let(after_profile,after_session,after_identity,after_verified)=identity_session(id)?;
-        if !after_verified||after_profile.kind!=p.kind||!same_identity(&before_identity,&after_identity){
-            return Err("回读时设备身份发生变化".into())
-        }
-        let state=State{key:source.into(),fields:read_state(&after_session,source)?,error:None};
+    let reuse=query(source).is_some_and(|(cmd,_)|frame.get(4..6)!=Some(&cmd[..]));
+    let sent=s.send(&frame);
+    confirm_once(||sent,||{
+        let fields=bluetooth::readback(s,reuse,||{
+            let(after_profile,after_session,after_identity,after_verified)=identity_session(id)?;
+            if !after_verified||after_profile.kind!=p.kind||!same_identity(&before_identity,&after_identity){
+                return Err("回读时设备身份发生变化".into())
+            }
+            Ok(after_session)
+        },|session|read_state(session,source))?;
+        let state=State{key:source.into(),fields,error:None};
         if crate::clip2::SOURCES.contains(&source){crate::diagnostics::record("clip2_setting_readback",serde_json::json!({"setting":key,"controls":controls(p,&state,true)}));}
         Ok(Update{controls:controls(p,&state,true),state,sampled:crate::events::now()})
     },|after|{

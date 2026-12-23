@@ -3,10 +3,10 @@ import {test,expect} from '@playwright/test';
 test('a menu closes without committing when its trigger scrolls out of its container',async({page})=>{
  await page.clock.install();await page.emulateMedia({reducedMotion:'reduce'});
  await page.setViewportSize({width:740,height:620});await page.goto('/?demo=1&device=freeclip');await page.clock.fastForward(60001);
- const select=page.locator('#eq-select');await select.click();await page.keyboard.press('End');
+ const select=page.locator('#eq-select-trigger');await select.click();await page.keyboard.press('End');
  await page.locator('main').evaluate(e=>e.scrollTop=e.scrollHeight);
  await expect(page.locator('.select-menu')).toHaveCount(0);await expect(select).toHaveAttribute('aria-expanded','false');
- await expect(select).toHaveValue('1');
+ await expect(select.locator('..').locator('select')).toHaveValue('1');
  await select.click();await expect(page.locator('.select-menu')).toBeVisible();await page.keyboard.press('Escape');
  await expect(select).toBeFocused();
 });
@@ -24,7 +24,7 @@ for(const theme of ['light','dark'] as const){
    host.append(select);document.body.replaceChildren(host);
    const path='/src/components.ts';const {enhanceControls}=await import(path);enhanceControls();
   });
-  const select=page.locator('#long-select'),menu=page.locator('.select-menu');
+  const select=page.locator('#long-select-trigger'),menu=page.locator('.select-menu');
   for(const side of ['above','below']){
    await select.focus();await page.keyboard.press('Enter');
    await expect(menu).toHaveAttribute('data-side',side);
@@ -41,7 +41,7 @@ for(const theme of ['light','dark'] as const){
    expect(colors.selected).not.toBe(colors.active);
    await page.keyboard.press('End');await expect(menu.locator('.is-active')).toContainText('选项 15：');
    expect(await menu.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
-   await page.keyboard.press('Escape');await expect(select).toHaveValue('0');await expect(select).toBeFocused();
+   await page.keyboard.press('Escape');await expect(select.locator('..').locator('select')).toHaveValue('0');await expect(select).toBeFocused();
    await page.locator('#menu-fixture').evaluate(e=>{e.style.bottom='auto';e.style.top='20px'});
   }
  });

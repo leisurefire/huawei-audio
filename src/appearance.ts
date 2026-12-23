@@ -1,3 +1,4 @@
+import {t,localizeMetadata} from './i18n.ts';
 import {escapeHtml} from './ui/html.ts';
 import {formFor,profileFor,type DeviceForm} from './catalog.ts';
 import artwork from './product-artwork.json' with {type:'json'};
@@ -36,15 +37,15 @@ export function resolveProductArtwork(kind:string,identity?:ProductIdentity|null
  const display=preferred&&!unavailableImages.has(preferred.image)?preferred:fallbackColor&&!unavailableImages.has(fallbackColor.image)?fallbackColor:undefined;
  const imageIsDefault=!exact||display!==exact;
  const colorName=exact?.name??fallbackColor?.name??'';
- const colorLabel=colorName?`${colorName}${exact?'':fallback?'（默认）':'（产品示意）'}`:'配色未识别';
+ const colorLabel=colorName?`${localizeMetadata(colorName)}${exact?'':fallback?t('appearance.a10f79ad92'):t('appearance.26e09e9ebf')}`:t('appearance.5171a99e07');
  const imageName=display?.imageColorId?profile?.colors[display.imageColorId]?.name??display.name:display?.name;
- const imageLabel=display?`${imageName}${!fallback?'（产品示意）':imageIsDefault?'（默认）':''}`:'外观示意';
- const modelName=deviceName||profile?.marketingName||profileFor(kind)?.names[0]||'蓝牙设备';
+ const imageLabel=display?`${localizeMetadata(imageName??'')}${!fallback?t('appearance.26e09e9ebf'):imageIsDefault?t('appearance.a10f79ad92'):''}`:t('appearance.8fa682f8d6');
+ const modelName=deviceName||profile?.marketingName||profileFor(kind)?.names[0]||t('appearance.bdea4f0a1c');
  return {kind,form:formFor(kind),modelName,image:display?.image??null,fallbackImage:fallbackColor?.image??null,colorId:exact?colorId!:fallback?.[0]??null,colorName,colorLabel,identified:!!exact,imageIsDefault,description:`${modelName} · ${imageLabel}`,profile};
 }
 export function productColor(kind:string,identity?:ProductIdentity|null,deviceName?:string){
  const selected=resolveProductArtwork(kind,identity,deviceName),color=colors[colorFamily(selected.colorName)];
- const explanation=selected.identified?'已识别设备配色':selected.colorId?'未识别设备配色，默认展示此机型编号最小的已知配色':selected.image?'未收录可靠配色编号，显示此型号的官方产品示意':'尚未识别配色，显示设备外观示意';
+ const explanation=selected.identified?t('appearance.091ed9f0ed'):selected.colorId?t('appearance.8775f07c18'):selected.image?t('appearance.3e6b50e6a8'):t('appearance.00cd8af721');
  return `<span title="${explanation}" data-color-identified="${selected.identified}">${color?`<i class="color-swatch" style="background:${color}"></i>`:''}${escapeHtml(selected.colorLabel)}</span>`;
 }
 

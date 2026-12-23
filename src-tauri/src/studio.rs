@@ -2,8 +2,9 @@
 use crate::{bluetooth::{self,Reading,Session},protocol::{self,Fields}};
 use serde::Serialize;
 use std::time::{Duration,Instant,SystemTime,UNIX_EPOCH};
+#[path="studio_extra.rs"] pub mod extra;
 #[derive(Clone,Debug,Serialize,PartialEq)]pub struct Anc{pub mode:u8,pub level:u8}
-#[derive(Clone,Serialize)]pub struct Snapshot{pub reading:Reading,pub anc:Option<Anc>,pub anc_sampled:u64,pub auto_pause:Option<u8>,pub dual_enabled:Option<u8>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>,pub gestures:Vec<crate::freeclip::Setting>,pub errors:Vec<String>}
+#[derive(Clone,Serialize)]pub struct Snapshot{pub reading:Reading,pub anc:Option<Anc>,pub anc_sampled:u64,pub anc_cycle:extra::Extra,pub auto_pause:Option<u8>,pub dual_enabled:Option<u8>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>,pub gestures:Vec<crate::freeclip::Setting>,pub errors:Vec<String>}
 fn byte(f:&Fields,t:u8)->Option<u8>{f.get(&t).filter(|v|v.len()==1).map(|v|v[0])}
 fn text(f:&Fields,t:u8)->String{f.get(&t).map(|v|String::from_utf8_lossy(v).trim_end_matches('\0').to_string()).unwrap_or_default()}
 fn session(id:&str)->Result<(Session,String,String,Option<crate::appearance::Identity>),String>{
@@ -16,11 +17,19 @@ fn battery(f:&Fields)->[Option<u8>;4]{[byte(f,1).filter(|v|*v<=100),None,None,No
 pub fn read(id:&str)->Result<Reading,String>{crate::device_io::battery(id,||{let(s,model,firmware,appearance)=session(id)?;let raw=s.read([1,8],&[1,2,3])?;Ok(Reading{model,firmware,appearance,battery:battery(&raw),charging:crate::events::charging(&raw),eq:None,presets:vec![],sampled:SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64})})}
 pub fn probe(id:&str)->Result<Snapshot,String>{
  let mut reading=read(id)?;let mut errors=vec![];
- let(s,_,_,_)=session(id)?;let anc=match s.read([0x2b,0x2a],&[1,2]){Ok(f)=>{let a=decode_anc(&f);if a.is_none(){errors.push("声音模式响应格式未知".into())}a},Err(e)=>{errors.push(format!("声音模式读取失败：{e}"));None}};drop(s);
+ let mut link=None;
+ let mut query=|cmd,tags:&[u8],label:&str|->Result<Option<Fields>,String>{
+  if link.is_none(){link=Some(session(id)?.0)}
+  match link.as_ref().unwrap().read(cmd,tags){
+   Ok(fields)=>Ok(Some(fields)),
+   Err(error)=>{link=None;errors.push(format!("{label}读取失败：{error}"));Ok(None)}
+  }
+ };
+ let anc_fields=query([0x2b,0x2a],&[1,2],"声音模式")?;
+ let anc=anc_fields.as_ref().and_then(decode_anc);
  let anc_sampled=crate::events::now();
- let(s,_,_,_)=session(id)?;let auto_pause=match s.read([0x2b,0x11],&[1]){Ok(f)=>{let v=byte(&f,1);if !v.is_some_and(|v|v<=1){errors.push("自动暂停值未知，不开放写入".into())}v},Err(e)=>{errors.push(format!("自动暂停读取失败：{e}"));None}};
- drop(s);
- let mut query=|cmd,tags:&[u8],label:&str|->Result<Option<Fields>,String>{let(s,_,_,_)=session(id)?;Ok(match s.read(cmd,tags){Ok(f)=>Some(f),Err(e)=>{errors.push(format!("{label}读取失败：{e}"));None}})};
+ let pause_fields=query([0x2b,0x11],&[1],"自动暂停")?;
+ let auto_pause=pause_fields.as_ref().and_then(|f|byte(f,1)).filter(|v|*v<=1);
  let eq=query([0x2b,0x4a],&[1,2,3],"EQ")?;
  reading.eq=eq.as_ref().and_then(|f|byte(f,2));
  // Studio exposes current EQ but does not enumerate presets. These three IDs
@@ -30,15 +39,27 @@ pub fn probe(id:&str)->Result<Snapshot,String>{
  // These gestures have no verified writable UI. Keep optional exploration in
  // the explicit diagnostic command instead of every automatic refresh.
  let gestures=vec![];
- let(peers,peers_error,peers_complete,peers_notice)=match peer_listing(id){Ok(p)=>(p.peers,None,p.complete,p.notice),Err(e)=>(vec![],Some(e),false,None)};
- Ok(Snapshot{reading,anc,anc_sampled,auto_pause,dual_enabled,peers,peers_error,peers_complete,peers_notice,gestures,errors})
+ // ANC cycle was confirmed by the user on Studio. Include it in ordinary
+ // read-only refresh, while leaving unverified gestures strictly on demand.
+ if anc_fields.is_some()&&anc.is_none(){errors.push("声音模式响应格式未知".into())}
+ if pause_fields.is_some()&&auto_pause.is_none(){errors.push("自动暂停值未知，不开放写入".into())}
+ let cycle_read=(||{
+  if link.is_none(){link=Some(session(id)?.0)}
+  extra::read_with(link.as_ref().unwrap(),"anc_cycle")
+ })();
+ if cycle_read.is_err(){link=None}
+ let anc_cycle=extra::cycle_snapshot(cycle_read);
+ let listing=link.map(Ok).unwrap_or_else(||session(id).map(|s|s.0)).and_then(crate::freeclip::peer_listing_from_session);
+ let(peers,peers_error,peers_complete,peers_notice)=match listing{Ok(p)=>(p.peers,None,p.complete,p.notice),Err(e)=>(vec![],Some(e),false,None)};
+ Ok(Snapshot{reading,anc,anc_sampled,anc_cycle,auto_pause,dual_enabled,peers,peers_error,peers_complete,peers_notice,gestures,errors})
 }
 pub fn peer_listing(id:&str)->Result<crate::freeclip::PeerListing,String>{let(s,_,_,_)=session(id)?;crate::freeclip::peer_listing_from_session(s)}
 #[derive(Clone,Serialize)]pub struct Connections{pub dual_enabled:Option<u8>,pub dual_error:Option<String>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>}
 pub fn connections(id:&str)->Result<Connections,String>{
  let(s,_,_,_)=session(id)?;
- let(dual_enabled,dual_error)=match s.read([0x2b,0x2f],&[1]){Ok(f)=>match byte(&f,1).filter(|v|*v<=1){Some(v)=>(Some(v),None),None=>(None,Some("双设备开关状态未知".into()))},Err(e)=>(None,Some(e))};drop(s);
- let(peers,peers_error,peers_complete,peers_notice)=match peer_listing(id){Ok(p)=>(p.peers,None,p.complete,p.notice),Err(e)=>(vec![],Some(e),false,None)};
+ let(dual_enabled,dual_error)=match s.read([0x2b,0x2f],&[1]){Ok(f)=>match byte(&f,1).filter(|v|*v<=1){Some(v)=>(Some(v),None),None=>(None,Some("双设备开关状态未知".into()))},Err(e)=>(None,Some(e))};
+ let listing=if dual_error.is_none(){crate::freeclip::peer_listing_from_session(s)}else{drop(s);peer_listing(id)};
+ let(peers,peers_error,peers_complete,peers_notice)=match listing{Ok(p)=>(p.peers,None,p.complete,p.notice),Err(e)=>(vec![],Some(e),false,None)};
  Ok(Connections{dual_enabled,dual_error,peers,peers_error,peers_complete,peers_notice})
 }
 fn plan_extra(key:&str,value:u8,current:Option<u8>,expected:u8)->Result<Option<Vec<u8>>,String>{
@@ -102,8 +123,8 @@ fn set_with<S:SettingSession>(mut open:impl FnMut()->Result<S,String>,key:&str,v
  let frame=if key=="eq"||key=="dual_enabled"{plan_extra(key,value,Some(before.value),expected)?}else{plan(before.anc.as_ref(),Some(before.value),key,value,expected,expected_mode)?};
  let Some(frame)=frame else{return Ok(before)};
  s.send_setting(&frame).map_err(|e|format!("写入结果未知，可能已生效；请只读刷新，不重试；{e}"))?;
- drop(s);
- let after=(||{let s=open()?;setting_update(key,&s.read_setting(cmd,tags)?)})().map_err(|e|format!("回读失败，结果未知；请只读刷新，不重试；{e}"))?;
+ let fields=bluetooth::readback(s,true,&mut open,|s|s.read_setting(cmd,tags)).map_err(|e|format!("回读失败，结果未知；请只读刷新，不重试；{e}"))?;
+ let after=setting_update(key,&fields)?;
  if after.value!=value||(key=="level"&&!after.anc.as_ref().is_some_and(|a|a.mode==expected_mode)){return Err("设备回读不匹配，未确认成功；不自动回滚或重发".into())}
  Ok(after)
 }
@@ -165,7 +186,7 @@ pub fn explore(id:&str)->Result<serde_json::Value,String>{
    ("dual_enabled",0,1,255,[0x2b,0x2f],vec![1],[0x2b,0x2e],[(1,vec![1])].into(),[(1,vec![0])].into(),vec![0])]{
    let(result,script)=scripted(key,value,expected,mode,vec![Ok(before),Ok(after)],false);
    let result=result.unwrap();assert_eq!(result.key,key);assert_eq!(result.value,value);
-   let s=script.borrow();assert_eq!(s.opens,2);assert_eq!(s.reads,vec![(cmd,tags.clone()),(cmd,tags)]);assert_eq!(s.writes,vec![(write,[(1,data)].into())]);assert!(!s.active);
+   let s=script.borrow();assert_eq!(s.opens,1);assert_eq!(s.reads,vec![(cmd,tags.clone()),(cmd,tags)]);assert_eq!(s.writes,vec![(write,[(1,data)].into())]);assert!(!s.active);
   }
  }
  #[test]fn no_op_and_stale_state_do_not_write_or_open_readback(){
@@ -180,8 +201,9 @@ pub fn explore(id:&str)->Result<serde_json::Value,String>{
  }
  #[test]fn bad_readback_never_reports_success_or_retries(){
   for after in [Ok([(2,vec![1])].into()),Ok([(2,vec![9])].into()),Ok(Fields::new()),Err("timeout".into())]{
-   let(result,script)=scripted("eq",2,1,255,vec![Ok([(2,vec![1])].into()),after],false);
-   assert!(result.is_err());let s=script.borrow();assert_eq!(s.opens,2);assert_eq!(s.writes.len(),1);assert_eq!(s.reads.len(),2);
+   let mut responses=vec![Ok([(2,vec![1])].into()),after];let expected_opens=if responses[1].is_err(){responses.push(Err("timeout".into()));2}else{1};
+   let(result,script)=scripted("eq",2,1,255,responses,false);
+   assert!(result.is_err());let s=script.borrow();assert_eq!(s.opens,expected_opens);assert_eq!(s.writes.len(),1);assert_eq!(s.reads.len(),expected_opens+1);
   }
   let(result,_)=scripted("level",1,0,1,vec![Ok([(1,vec![0,1])].into()),Ok([(1,vec![1,2])].into())],false);
   assert!(result.unwrap_err().contains("回读不匹配"));

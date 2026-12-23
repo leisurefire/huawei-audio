@@ -1,3 +1,4 @@
+import {t} from '../i18n.ts';
 import {glyph,type IconName} from '../icons.ts';
 
 /** Group existing controls without changing their identities or write handlers.
@@ -17,11 +18,12 @@ export function groupDeviceModules(root:HTMLElement):void {
  const dual=host.querySelector('#feature-dual_enabled')?.closest('.feature-row');
  if(connections&&dual)connections.querySelector('h2')?.after(dual);
  const groups=[
-  {id:'sound',title:'声音与音效',icon:'volume',selector:'#studio-sound,#supported-sound',extra:sound},
-  {id:'interaction',title:'手势与佩戴',icon:'tap',selector:'#studio-interaction,#studio-wearing,#supported-gestures,#freeclip-interaction'},
-  {id:'connections',title:'连接管理',icon:'multipoint',selector:'#studio-connections,#device-connections,#supported-connectivity'},
-  {id:'clip2-extras',title:'扩展功能',icon:'settings',selector:'#supported-clip2-extras'},
-  {id:'information',title:'设备信息',icon:'info',selector:'.info-rows'},
+  {id:'sound',title:t('device_layout.3cd68a79e1'),icon:'volume',selector:'#studio-sound,#studio-anc-settings,#supported-sound',extra:sound},
+  {id:'interaction',title:t('device_layout.ce519b5266'),icon:'tap',selector:'#studio-interaction,#studio-wearing,#supported-gestures,#freeclip-interaction'},
+  {id:'connections',title:t('device_layout.fc16aec85d'),icon:'multipoint',selector:'#studio-connections,#device-connections,#supported-connectivity'},
+  {id:'studio-extras',title:t('device_layout.6c63f938d9'),icon:'settings',selector:'#studio-extras'},
+  {id:'clip2-extras',title:t('device_layout.d66f6f6acc'),icon:'settings',selector:'#supported-clip2-extras'},
+  {id:'information',title:t('device_layout.6c07bb6fd4'),icon:'info',selector:'.info-rows'},
  ];
  host.querySelectorAll(':scope>.group-label').forEach(label=>label.remove());
  for(const group of groups){
@@ -43,7 +45,7 @@ export function groupDeviceModules(root:HTMLElement):void {
   }
   section.append(title,body);host.append(section);
  }
- const empty=document.createElement('p');empty.id='setting-search-empty';empty.className='setting-search-empty';empty.hidden=true;empty.setAttribute('role','status');empty.textContent='没有找到相关设置，请尝试其他关键词';host.append(empty);
+ const empty=document.createElement('p');empty.id='setting-search-empty';empty.className='setting-search-empty';empty.hidden=true;empty.setAttribute('role','status');empty.textContent=t('device_layout.d6f233acb7');host.append(empty);
 }
 
 export function filterDeviceModules(root:ParentNode,query:string):void {
@@ -53,7 +55,7 @@ export function filterDeviceModules(root:ParentNode,query:string):void {
   const title=module.querySelector('.module-title')?.textContent??'';
   const cards=[...module.querySelectorAll<HTMLElement>('.module-body>.card')];
   for(const card of cards){
-   const rows=[...card.querySelectorAll<HTMLElement>('.setting-line,.feature-row,.peer-tile,.noise-control')].filter(row=>row.matches('.noise-control')||!row.closest('.noise-control'));
+   const rows=[...card.querySelectorAll<HTMLElement>('.setting-line,.feature-row,.peer-tile,.noise-control,.studio-anc-cycle')].filter(row=>row.matches('.noise-control')||!row.closest('.noise-control'));
    for(const row of rows)row.hidden=!!q&&!`${title} ${row.textContent}`.toLocaleLowerCase().includes(q);
    card.hidden=!!q&&(rows.length?rows.every(row=>row.hidden):!`${title} ${card.textContent}`.toLocaleLowerCase().includes(q));
   }

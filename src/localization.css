@@ -1,0 +1,7 @@
+/* English labels can wrap in both the desktop page and the narrow Control Center. */
+:root:lang(en) .studio-anc-options label { white-space:normal; overflow-wrap:anywhere; line-height:1.3; }
+:root:lang(en) .studio-anc-options label span { min-width:0; }
+:root:lang(en) .noise-heading h3 { white-space:normal; }
+:root:lang(en) .sidebar-nav-text { white-space:normal; line-height:1.3; }
+:root:lang(en) .notification-actions { flex-wrap:wrap; }
+:root:lang(en) .noise-modes>button { overflow-wrap:anywhere; }

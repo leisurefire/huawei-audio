@@ -61,9 +61,14 @@ fn probe_settings(mut query:impl FnMut(&Spec)->Result<Fields,ProbeError>)->(Vec<
  (settings,stopped)
 }
 pub fn probe(id:&str)->Result<Features,String>{
- eligible(id)?;
- let (settings,stopped)=probe_settings(|spec|{let s=session(id).map_err(ProbeError::Channel)?;s.read(spec.read,spec.tags).map_err(ProbeError::Query)});
- let (peers,peers_error)=if let Some(e)=stopped{(vec![],Some(format!("已停止探测：{e}；请先只读刷新电量检查基础通道")))}else{match peers(id){Ok(p)=>(p,None),Err(e)=>(vec![],Some(e))}};
+ let mut link=None;
+ let (settings,stopped)=probe_settings(|spec|{
+  if link.is_none(){link=Some(session(id).map_err(ProbeError::Channel)?);}
+  let reply=link.as_ref().unwrap().read(spec.read,spec.tags);
+  if reply.is_err(){link=None}
+  reply.map_err(ProbeError::Query)
+ });
+ let (peers,peers_error)=if let Some(e)=stopped{(vec![],Some(format!("已停止探测：{e}；请先只读刷新电量检查基础通道")))}else{match link.map(Ok).unwrap_or_else(||session(id)).and_then(peers_from_session){Ok(p)=>(p,None),Err(e)=>(vec![],Some(e))}};
  Ok(Features{settings,peers,peers_error})
 }
 pub fn set(id:&str,key:&str,value:u8)->Result<Setting,String>{
@@ -71,7 +76,8 @@ pub fn set(id:&str,key:&str,value:u8)->Result<Setting,String>{
  let s=session(id)?;let before=decode(&spec,s.read(spec.read,spec.tags)?);
  let Some(frame)=plan_setting(&spec,&before,value)? else{return Ok(before)};
  let original=before.value;
- confirm_once(||{let result=s.send(&frame);drop(s);result},||{let s=session(id)?;Ok(decode(&spec,s.read(spec.read,spec.tags)?))},|after|after.value==Some(value))
+ let sent=s.send(&frame);
+ confirm_once(||sent,||crate::bluetooth::readback(s,spec.read!=spec.write,||session(id),|s|Ok(decode(&spec,s.read(spec.read,spec.tags)?))),|after|after.value==Some(value))
  .map_err(|e|format!("{e}；原值 {original:?}，目标 {value}"))
 }
 fn plan_setting(spec:&Spec,before:&Setting,value:u8)->Result<Option<Vec<u8>>,String>{
@@ -121,7 +127,7 @@ impl PeerRows{
   let index=byte(&f,3).ok_or("设备列表缺少索引")?;let mac=f.get(&4).filter(|v|v.len()==6).ok_or("设备地址长度无效")?;
   if index>=count{return Err("设备列表索引越界".into())}
   let state=byte(&f,5).ok_or("设备连接状态缺失")?;
-  let peer=Peer{address:mac.iter().map(|v|format!("{v:02x}")).collect(),name:f.get(&9).map(|v|String::from_utf8_lossy(v).trim_end_matches('\0').to_string()).unwrap_or_else(||"未命名设备".into()),state,preferred:byte(&f,7),auto_connect:byte(&f,8)};
+  let peer=Peer{address:mac.iter().map(|v|format!("{v:02x}")).collect(),name:f.get(&9).map(|v|String::from_utf8_lossy(v).trim_end_matches('\0').to_string()).unwrap_or_default(),state,preferred:byte(&f,7),auto_connect:byte(&f,8)};
   if self.items.get(&index).is_some_and(|p|p!=&peer)||self.items.iter().any(|(i,p)|*i!=index&&p.address==peer.address){return Err("设备列表存在冲突记录，请只读刷新".into())}
   self.items.insert(index,peer);Ok(self.items.len()==count as usize)
 }}

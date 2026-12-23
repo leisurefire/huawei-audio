@@ -1,3 +1,4 @@
+import {t} from '../i18n.ts';
 import {escapeHtml} from './html.ts';
 import {loadingSizes,orbitPath,projectOrbit,ringRadiusRatio,cometSampleOpacity} from './loading-geometry.ts';
 const initialPaths=Object.fromEntries(Object.entries(loadingSizes).map(([name,size])=>[name,orbitPath(0,size)]));
@@ -24,5 +25,5 @@ export function markSettingPending(row:Element|null):void {
  if(!row)return;
  row.setAttribute('aria-busy','true');
  row.classList.add('setting-pending');
- if(!row.querySelector(':scope > .setting-loading'))row.insertAdjacentHTML('beforeend',`<span class="setting-loading" role="status" aria-label="正在同步设置">${starRing()}</span>`);
+ if(!row.querySelector(':scope > .setting-loading'))row.insertAdjacentHTML('beforeend',`<span class="setting-loading" role="status" aria-label="${t('loading.a1b04ff5eb')}">${starRing()}</span>`);
 }

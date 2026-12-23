@@ -10,24 +10,24 @@ test('repeated enhancement keeps one menu and one change without replacing consu
   range.dataset.inputs='0';range.oninput=()=>{range.dataset.inputs=String(Number(range.dataset.inputs)+1)};
   for(let i=0;i<5;i++)enhanceControls();
  });
- const select=page.locator('#select-default');await select.focus();await page.keyboard.press('Enter');
+ const select=page.locator('#select-default-trigger');await select.focus();await page.keyboard.press('Enter');
  await expect(page.locator('[popover].select-menu')).toHaveCount(1);
  await page.keyboard.press('End');await page.keyboard.press('Enter');
- await expect(select).toHaveValue('音效 10');await expect(select).toHaveAttribute('data-changes','1');
+ await expect(page.locator('#select-default')).toHaveValue('音效 10');await expect(page.locator('#select-default')).toHaveAttribute('data-changes','1');
  await expect(page.locator('.select-control .select-control')).toHaveCount(0);
  const range=page.getByLabel('default示例音量',{exact:true});await range.focus();await page.keyboard.press('ArrowRight');
  await expect(range).toHaveAttribute('data-inputs','1');await expect(range).toHaveCSS('--range-fill','61%');
 });
 
 test('retained controls sync refreshed options, close stale menus and release detached triggers',async({page})=>{
- await page.goto('/components.html');const select=page.locator('#select-default');await select.click();
+ await page.goto('/components.html');const select=page.locator('#select-default-trigger');await select.click();
  await page.evaluate(async()=>{
   const path='/src/components.ts';const {enhanceControls}=await import(path);
   const select=document.getElementById('select-default') as HTMLSelectElement;
   select.replaceChildren(new Option('设备新选项','new',true,true));enhanceControls();
  });
  await expect(select).toHaveAttribute('aria-expanded','false');await expect(select).toBeFocused();
- await expect(page.locator('#select-default + .select-value')).toHaveText('设备新选项');
+ await expect(page.locator('#select-default-trigger .select-value')).toHaveText('设备新选项');
  await select.click();await expect(page.locator('[popover].select-menu [role=option]')).toHaveCount(1);
  await page.evaluate(async()=>{
   document.getElementById('select-default')!.parentElement!.remove();
@@ -46,10 +46,10 @@ test('empty and disabled-only menus never commit or expose an invalid active des
    if(disabledOnly){const option=new Option('不可用','disabled');option.disabled=true;select.append(option)}
    const path='/src/components.ts';const {enhanceControls}=await import(path);enhanceControls();
   },disabledOnly);
-  const select=page.locator('#select-default');await select.focus();await page.keyboard.press('Enter');
+  const select=page.locator('#select-default-trigger');await select.focus();await page.keyboard.press('Enter');
   await page.keyboard.press('End');await page.keyboard.press('Enter');
   await expect(select).not.toHaveAttribute('aria-activedescendant',/.+/);
-  await expect(select).toHaveAttribute('data-changes','0');await page.keyboard.press('Escape');
+  await expect(page.locator('#select-default')).toHaveAttribute('data-changes','0');await page.keyboard.press('Escape');
  }
  expect(errors).toEqual([]);
 });
@@ -82,4 +82,21 @@ test('segment enhancement composes with consumer handlers and skips disabled cho
  await expect(group).toHaveAttribute('data-keys','1');await expect(group).toHaveAttribute('data-clicks','1');
  await page.keyboard.press('Home');await expect(group.getByRole('button',{name:'输出'})).toBeFocused();
  await expect(group).toHaveAttribute('data-keys','2');await expect(group).toHaveAttribute('data-clicks','2');
+});
+
+test('setting labels and Windows picker shortcuts use only the custom menu',async({page})=>{
+ await page.goto('/components.html');
+ const native=page.locator('#review-sound');
+ const trigger=page.locator('#review-sound-trigger');
+ await expect(native).toBeHidden();
+ await page.locator('label[for="review-sound-trigger"] .line-copy').click();
+ await expect(trigger).toBeFocused();
+ await expect(trigger).toHaveAttribute('aria-expanded','true');
+ await trigger.press('Escape');
+ for(const key of ['F4','Alt+ArrowDown']){
+  await trigger.press(key);
+  await expect(page.locator('[popover].select-menu')).toHaveCount(1);
+  await trigger.press('Escape');
+  await expect(trigger).toBeFocused();
+ }
 });

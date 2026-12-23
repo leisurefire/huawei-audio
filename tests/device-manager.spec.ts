@@ -39,7 +39,7 @@ test('device sheet deletes only after confirmation and keeps last records on fai
 });
 test('battery updates preserve live page nodes, image and open menu',async({page})=>{
  await setup(page);await page.goto('/');await expect(page.locator('.product img')).toHaveAttribute('src','/products/00003B-02.png');
- await page.locator('#studio-eq').click();const nodes=await page.evaluateHandle(()=>[document.querySelector('.shell'),document.querySelector('main'),document.querySelector('.product img'),document.querySelector('#studio-eq'),document.querySelector('.select-menu')]);
+ await page.locator('#studio-eq-trigger').click();const nodes=await page.evaluateHandle(()=>[document.querySelector('.shell'),document.querySelector('main'),document.querySelector('.product img'),document.querySelector('#studio-eq'),document.querySelector('.select-menu')]);
  await page.evaluate(()=>{for(let i=0;i<5;i++)(window as any).emitReading()});
  expect(await page.evaluate(old=>{const selectors=['.shell','main','.product img','#studio-eq','.select-menu'];return old.every((node:any,i:number)=>node===document.querySelector(selectors[i])&&node.isConnected)},nodes)).toBe(true);
  await expect(page.locator('.batteries strong')).toContainText('67');await expect(page.locator('.select-menu')).toBeVisible();

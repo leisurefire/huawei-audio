@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod bluetooth;
+mod i18n;
 mod center;
 mod reconnect;
 mod autostart;
@@ -66,6 +67,16 @@ fn set_diagnostic_logging(enabled:bool)->Result<diagnostics::Status,String>{diag
 fn open_diagnostic_directory()->Result<(),String>{diagnostics::open_directory()}
 mod freeclip;
 mod studio;
+#[tauri::command]
+async fn read_studio_extra(id:String,key:String)->Result<studio::extra::Extra,String>{
+ if preview_mode(){return Err("预览环境不访问设备".into())}
+ tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;studio::extra::read(&id,&key)}).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
+async fn set_studio_extra(id:String,key:String,tag:u8,value:u8,expected:u8,expected_fields:protocol::Fields)->Result<studio::extra::Extra,String>{
+ if preview_mode(){return Err("预览环境不修改设备".into())}
+ tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;studio::extra::set(&id,&key,tag,value,expected,&expected_fields)}).await.map_err(|e|e.to_string())?
+}
 mod protocol;
 mod frame;
 mod tray_appearance;
@@ -147,7 +158,7 @@ async fn set_eq(
     app: tauri::AppHandle,
     id: String,
     preset: u8,
-) -> Result<bluetooth::Reading, String> {
+) -> Result<bluetooth::EqUpdate, String> {
     let target = id.clone();
     let result = tauri::async_runtime::spawn_blocking(move || {
         let _guard=device_io::foreground(&id)?;
@@ -156,7 +167,7 @@ async fn set_eq(
     })
     .await
     .map_err(|e| e.to_string())?;
-    let _ = app.emit("reading", serde_json::json!({"id":target,"result":result}));
+    let _ = app.emit("eq-update", serde_json::json!({"id":target,"result":result}));
     result
 }
 #[tauri::command]
@@ -291,10 +302,10 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             center_ready, center_composition, center_drag_regions, center_appearance, close_center, finish_center_close, connect_device, list_devices, lookup_color, device_events, refresh_freeclip_connections, probe_supported, set_supported,
             preview_mode, diagnostic_status, set_diagnostic_logging, open_diagnostic_directory, probe_clip2_extra,
-            autostart_status, set_autostart,
+            autostart_status, set_autostart, i18n::set_display_language,
             read_device,
             set_eq,
-            probe_features, probe_studio, set_studio, read_studio_setting, manage_studio_peer,refresh_studio_connections,
+            read_studio_extra, set_studio_extra, probe_features, probe_studio, set_studio, read_studio_setting, manage_studio_peer,refresh_studio_connections,
             observe_events,
             set_feature,
             manage_peer,
@@ -315,14 +326,14 @@ fn main() {
             frame::install(&app.get_webview_window("main").unwrap())?;
             notifications::start_activation(app.handle().clone());
             if std::env::args().any(|a|a=="--toast-activate"){let _=app.get_webview_window("main").unwrap().hide();}
-            let main = MenuItem::with_id(app, "main", "打开设备页", true, None::<&str>)?;
-            let center = MenuItem::with_id(app, "center", "控制中心", true, None::<&str>)?;
-            let exit = MenuItem::with_id(app, "exit", "退出耳畔", true, None::<&str>)?;
+            let main = MenuItem::with_id(app, "main", i18n::text("tray.open"), true, None::<&str>)?;
+            let center = MenuItem::with_id(app, "center", i18n::text("tray.center"), true, None::<&str>)?;
+            let exit = MenuItem::with_id(app, "exit", i18n::text("tray.exit"), true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&main, &center, &exit])?;
             let mut light_taskbar = tray_appearance::light_taskbar();
             let tray = TrayIconBuilder::with_id("earpan-tray")
                 .icon(tray_appearance::icon(light_taskbar)?)
-                .tooltip("耳畔 · 蓝牙音频助手")
+                .tooltip(i18n::text("window.main"))
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id.as_ref() {

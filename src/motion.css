@@ -10,7 +10,7 @@ button:is(.nav,.peer-tile,.known-product,[data-device],[data-sort-device],[data-
 button:is(.nav,.peer-tile,.known-product,[data-device],[data-sort-device],[data-reconnect],[data-open-peer]):active{transform:none}
 .noise-disc,.quick-disc,.eq-options .ui-icon{transition:background-color var(--motion-state),color var(--motion-state),transform var(--motion-feedback) var(--motion-ease)}
 .noise-modes>button:active:not(:disabled) .noise-disc,.eq-options button:active:not(:disabled) .ui-icon{transform:scale(.92)}
-.peer-switch .switch-knob,input[type=checkbox]::before{transition:transform var(--motion-state) var(--motion-ease)}
+.peer-switch .switch-knob,input[type=checkbox][role=switch]::before{transition:transform var(--motion-state) var(--motion-ease)}
 .select-control::after{transition:transform var(--motion-state) var(--motion-ease)}
 .select-menu,.select-menu-exit{transform-origin:top left}
 :is(.select-menu,.select-menu-exit)[data-side=above]{transform-origin:bottom left}

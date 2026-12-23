@@ -1,7 +1,8 @@
+import {t} from './i18n.ts';
 import {formFor,type DeviceKind} from './catalog.ts';
 export type Device = { id:string; name:string; kind:DeviceKind; connected:boolean };
 export type Reading = { model:string; appearance?:{model_id:string;color_id:string}|null; firmware:string; battery:(number|null)[]; charging?:boolean|null; eq:number|null; presets:number[]; sampled:number };
-export function chargingLabel(r?:Reading){return r?.charging===true?'正在充电':r?.charging===false?'未在充电':'充电状态未知'}
+export function chargingLabel(r?:Reading){return r?.charging===true?t('model.3104270344'):r?.charging===false?t('model.210316cb45'):t('model.01009efa11')}
 export type Notice = { title:string; detail:string; kind:'connected'|'disconnected'|'low'; device_id?:string; device_kind?:string; event_id?:string; battery?:(number|null)[] };
 export type Preferences = { connected:boolean; disconnected:boolean; low:boolean; theme:'system'|'light'|'dark' };
 export const defaults:Preferences = {connected:true,disconnected:true,low:true,theme:'system'};
@@ -18,7 +19,7 @@ export class EventTracker {
   const next=new Map(devices.map(d=>[d.id,d])); const out:Notice[]=[];
   if(this.previous||this.notifyInitial) for(const [id,d] of new Map([...(this.previous??[]),...next])) {
    const before:boolean=this.previous?.get(id)?.connected??false,after:boolean=next.get(id)?.connected??false;
-   if(before!==after) {if(!after)this.low.delete(id); const kind=after?'connected':'disconnected';const label=formFor(d.kind)==='glasses'?'眼镜':'耳机';if(prefs[kind])out.push({kind,title:`${label}${after?'已连接':'已断开'}`,detail:d.name,device_id:d.id,device_kind:d.kind,event_id:`${this.session}-${++this.sequence}`});}
+   if(before!==after) {if(!after)this.low.delete(id); const kind=after?'connected':'disconnected';const label=formFor(d.kind)==='glasses'?t('model.e4919ea342'):t('model.1bc009fa87');if(prefs[kind])out.push({kind,title:t(after?'notice.connection':'notice.disconnection',{device:label}),detail:d.name,device_id:d.id,device_kind:d.kind,event_id:`${this.session}-${++this.sequence}`});}
   }
   this.previous=next;return out;
  }
@@ -27,6 +28,6 @@ export class EventTracker {
   const values=r.battery.filter((v):v is number=>v!==null && v>=0 && v<=100);
   if(!values.length)return []; const min=Math.min(...values);
   if(min>25)this.low.delete(d.id);
-  if(min<=20&&!this.low.has(d.id)){this.low.add(d.id);return prefs.low?[{kind:'low',title:'电量偏低',detail:`${d.name} · 最低 ${min}%`,device_id:d.id,device_kind:d.kind,battery:r.battery }]:[];}return [];
+  if(min<=20&&!this.low.has(d.id)){this.low.add(d.id);return prefs.low?[{kind:'low',title:t('model.fc5f2bef9a'),detail:t('model.796e486893', {p0: d.name, p1: min}),device_id:d.id,device_kind:d.kind,battery:r.battery }]:[];}return [];
  }
 }
