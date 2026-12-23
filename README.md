@@ -2,6 +2,8 @@
 
 Windows Tauri 2 蓝牙音频助手，独立项目，非华为官方软件。设备目录覆盖 FreeBuds、FreeClip、FreeLace、FreeArc、Eyewear 和部分 HONOR 耳机，共 27 组配置、31 个广播名称、30 张产品卡片。设备能力分别判断，演示数据与真实设备状态明确区分，无账号或遥测；产品图与配色默认从本地资源读取。
 
+品牌及素材权利、许可状态和设备使用风险见[免责声明](DISCLAIMER.md)。
+
 ## 开发与验证
 
 需要 Node.js、Rust MSVC、Visual Studio C++ Build Tools 和 WebView2。

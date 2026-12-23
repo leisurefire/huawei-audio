@@ -1,5 +1,5 @@
-Official product assets selected for this private local prototype at the user's explicit request.
-Copyright remains with Huawei. No publication or redistribution has been performed.
+Official product images selected for device identification and display.
+Rights remain with their respective owners. See DISCLAIMER.md in the repository root.
 
 FreeClip (first generation):
 Page: https://consumer.huawei.com/en/headphones/freeclip/
