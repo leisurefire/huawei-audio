@@ -26,6 +26,8 @@ npm run tauri -- build
 
 NSIS 输出：`src-tauri/target/release/bundle/nsis/耳畔_0.1.0_x64-setup.exe`。构建不会自动安装。
 
+[GitHub Actions 的 Windows build](https://github.com/leisurefire/huawei-audio/actions/workflows/windows-build.yml) 在推送或发起合并请求到 `main` 时运行，也可手动触发。构建完成后，可在运行详情的 **Artifacts** 中下载 `earpan-windows-x64-nsis`，保留 14 天。
+
 原生预览验收（Windows PowerShell）：
 
 ```powershell
