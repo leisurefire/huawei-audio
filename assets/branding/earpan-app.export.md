@@ -1,6 +1,17 @@
 # 选定蓝白耳机 v12 正式图标
 
-## 2026-10-28 小尺寸场景优化
+## 当前导出入口
+
+| 场景 | 源文件 | 输出 |
+| --- | --- | --- |
+| 浅色与深色任务栏的托盘 | `earpan-tray.svg` | `src-tauri/icons/tray.png` 和 `tray-dark.png`，透明底 32 px，颜色分别为 #181818 和 #f5f5f5 |
+| 通知顶部应用标识 | `earpan-notification.svg` | `public/notification-icon.png`，蓝底白色耳机 128 px，安装到 EXE 旁 |
+| 侧栏品牌 | `earpan-app.svg` | `public/brand-icon.png` |
+| 窗口、安装器 | `earpan-app.svg` | `src-tauri/icons/icon.ico` 和窗口 PNG |
+
+从项目根目录执行 `node scripts/generate-tray-icon.mjs <run> --tray-only` 可只导出两种托盘配色。去掉 `--tray-only` 会同时重建通知和侧栏图标。窗口资源使用 `node scripts/generate-window-icon.mjs <run>`。运行目录必须已包含 manifest.json。
+
+## 历史记录 · 2026-10-28 小尺寸场景优化
 
 - 托盘：`earpan-tray.svg` 为透明背景的简化耳机，蓝色实心主体与浅色轮廓兼顾深浅背景；导出至 `src-tauri/icons/tray.png`（32px）。不再使用完整蓝色底板缩略图。
 - 通知顶部应用标识：`earpan-notification.svg` 保留蓝色圆角底板，使用占比更大的平面白色耳机；导出至 `public/notification-icon.png`（128px）。安装资源和通知注册内容自检均指向此专用图标。通知正文产品图、测试通知和未知设备回退图仍保留原逻辑。

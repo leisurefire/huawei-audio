@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 16 16">
   <g fill="none" stroke="#181818" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1.5 10.5V8a6.5 6.5 0 0 1 13 0v2.5"/>
-    <path d="M1.5 10.5a2 2 0 0 1 2-2h1.25a.75.75 0 0 1 .75.75v4.5a.75.75 0 0 1-.75.75H3.5a2 2 0 0 1-2-2Z
-             M14.5 10.5a2 2 0 0 0-2-2h-1.25a.75.75 0 0 0-.75.75v4.5a.75.75 0 0 0 .75.75h1.25a2 2 0 0 0 2-2Z"/>
+    <path d="M1.7 10.9C.55 5.35 3.55 1.5 8 1.5s7.45 3.85 6.3 9.4"/>
+    <path id="cup" d="M1.7 10.9a2 2 0 0 1 1.38-2.47l.96-.27a.9.9 0 0 1 1.11.62l1.19 4.16a.9.9 0 0 1-.62 1.11l-.96.27a2 2 0 0 1-2.47-1.38Z"/>
+    <use href="#cup" transform="translate(16 0) scale(-1 1)"/>
   </g>
 </svg>
