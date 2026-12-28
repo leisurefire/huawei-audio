@@ -1,7 +1,7 @@
 //! Studio-specific protocol adapter. Upstream protocol facts, not copied implementation.
 use crate::{bluetooth::{self,Reading,Session},protocol::{self,Fields}};
 use serde::Serialize;
-use std::time::{Duration,Instant,SystemTime,UNIX_EPOCH};
+use std::time::{Duration,Instant};
 #[path="studio_extra.rs"] pub mod extra;
 #[derive(Clone,Debug,Serialize,PartialEq)]pub struct Anc{pub mode:u8,pub level:u8}
 #[derive(Clone,Serialize)]pub struct Snapshot{pub reading:Reading,pub anc:Option<Anc>,pub anc_sampled:u64,pub anc_cycle:extra::Extra,pub auto_pause:Option<u8>,pub dual_enabled:Option<u8>,pub peers:Vec<crate::freeclip::Peer>,pub peers_error:Option<String>,pub peers_complete:bool,pub peers_notice:Option<String>,pub gestures:Vec<crate::freeclip::Setting>,pub errors:Vec<String>}
@@ -14,10 +14,20 @@ fn session(id:&str)->Result<(Session,String,String,Option<crate::appearance::Ide
 }
 pub fn decode_anc(f:&Fields)->Option<Anc>{f.get(&1).filter(|v|v.len()==2).map(|v|Anc{level:v[0],mode:v[1]})}
 fn battery(f:&Fields)->[Option<u8>;4]{[byte(f,1).filter(|v|*v<=100),None,None,None]}
-pub fn read(id:&str)->Result<Reading,String>{crate::device_io::battery(id,||{let(s,model,firmware,appearance)=session(id)?;let raw=s.read([1,8],&[1,2,3])?;Ok(Reading{model,firmware,appearance,battery:battery(&raw),charging:crate::events::charging(&raw),eq:None,presets:vec![],sampled:SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_millis() as u64})})}
+// Keep a successful, identity-checked battery session for the remaining reads.
+// On a cache hit no socket is opened here. The next query then opens its own.
+fn read_battery(id:&str, link:&mut Option<Session>)->Result<Reading,String>{
+ crate::device_io::battery(id,||{
+  let(s,model,firmware,appearance)=session(id)?;
+  let raw=s.read([1,8],&[1,2,3])?;
+  *link=Some(s);
+  Ok(Reading{model,firmware,appearance,battery:battery(&raw),charging:crate::events::charging(&raw),eq:None,presets:vec![],sampled:crate::events::now()})
+ })
+}
+pub fn read(id:&str)->Result<Reading,String>{read_battery(id,&mut None)}
 pub fn probe(id:&str)->Result<Snapshot,String>{
- let mut reading=read(id)?;let mut errors=vec![];
  let mut link=None;
+ let mut reading=read_battery(id,&mut link)?;let mut errors=vec![];
  let mut query=|cmd,tags:&[u8],label:&str|->Result<Option<Fields>,String>{
   if link.is_none(){link=Some(session(id)?.0)}
   match link.as_ref().unwrap().read(cmd,tags){

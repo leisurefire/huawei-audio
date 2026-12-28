@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 use windows_sys::Win32::{Devices::Bluetooth::*, Foundation::{GetLastError,CloseHandle,ERROR_NO_MORE_ITEMS,ERROR_ACCESS_DENIED}, Networking::WinSock::*};
-#[derive(Clone, Serialize)]
+#[derive(Clone, Serialize, PartialEq, Eq)]
 pub struct Device {
     pub id: String,
     pub name: String,

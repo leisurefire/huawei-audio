@@ -137,9 +137,11 @@ fn set_native_theme(window: tauri::WebviewWindow) -> Result<bool, String> {
     if let Ok(hwnd)=window.hwnd(){unsafe{use windows_sys::Win32::Graphics::Gdi::*;RedrawWindow(hwnd.0 as _,std::ptr::null(),std::ptr::null_mut(),RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN|RDW_UPDATENOW);}}
     Ok(applied)
 }
+mod discovery;
 #[tauri::command]
-fn list_devices() -> Result<Vec<bluetooth::Device>, String> {
-    bluetooth::devices()
+async fn list_devices(app: tauri::AppHandle) -> Result<Vec<bluetooth::Device>, String> {
+    tauri::async_runtime::spawn_blocking(move || discovery::scan(&app))
+        .await.map_err(|e| e.to_string())?
 }
 #[tauri::command]
 async fn read_device(app: tauri::AppHandle, id: String) -> Result<bluetooth::Reading, String> {
@@ -317,6 +319,8 @@ fn main() {
         ])
         .setup(|app| {
             diagnostics::init();
+            let event_handle = app.handle().clone();
+            events::on_change(move || { let _ = event_handle.emit("device-events-ready", ()); });
             center::install(app.handle());
             if UI_PREVIEW.load(Ordering::Relaxed){
                 if let Some(kind)=std::env::args().find_map(|a|a.strip_prefix("--preview-device=").map(str::to_owned)).filter(|kind|catalog::by_kind(kind).is_some()){
@@ -357,7 +361,6 @@ fn main() {
                 .build(app)?;
             let handle = app.handle().clone();
             std::thread::spawn(move || {
-                let mut previous_inventory=serde_json::Value::Null;
                 while !EXIT.load(Ordering::Relaxed) {
                     let light = tray_appearance::light_taskbar();
                     if light != light_taskbar {
@@ -365,11 +368,7 @@ fn main() {
                             if tray.set_icon(Some(icon)).is_ok() { light_taskbar = light; }
                         }
                     }
-                    let result = bluetooth::devices();
-                    let inventory=match &result{Ok(ds)=>serde_json::json!({"success":true,"devices":ds.iter().map(|d|serde_json::json!({"kind":d.kind,"connected":d.connected})).collect::<Vec<_>>()}),Err(e)=>serde_json::json!({"success":false,"failure":diagnostics::failure(e)})};
-                    if inventory!=previous_inventory{diagnostics::record("bluetooth_inventory",inventory.clone());previous_inventory=inventory;}
-                    if let Ok(ds)=&result{device_io::retain_connected(&ds.iter().filter(|d|d.connected).map(|d|d.id.as_str()).collect::<Vec<_>>());}
-                    let _ = handle.emit("devices", result);
+                    let _ = discovery::scan(&handle);
                     std::thread::sleep(std::time::Duration::from_secs(5));
                 }
             });

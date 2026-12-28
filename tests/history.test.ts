@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {loadHistory,rememberConnected,panelDevices} from '../src/history.ts';
+import {loadHistory,rememberConnected,panelDevices,sameInventory} from '../src/history.ts';
 import {preferences,type Device} from '../src/model.ts';
 const device:Device={id:'AABBCCDDEEFF',name:'HUAWEI FreeClip',kind:'freeclip',connected:true};
 test('only actual connections create history, paired and demo devices never seed it',()=>{
@@ -15,4 +15,14 @@ test('history validates catalog identity and recovers safely from malformed stor
  assert.deepEqual(loadHistory(JSON.stringify([{...device,name:'Other headset',lastConnected:1}])),[]);
  assert.deepEqual(loadHistory(JSON.stringify([{...device,kind:'studio',lastConnected:1}])),[]);
  for(const theme of ['light','dark','system'])assert.equal(preferences(JSON.stringify({theme})).theme,'system');
+});
+
+test('stable scans are silent while every change of identity, order and connection is visible',()=>{
+ const second={...device,id:'112233445566'};
+ assert.ok(sameInventory([],[]));
+ assert.ok(sameInventory([device],[{connected:true,kind:device.kind,name:device.name,id:device.id}]));
+ for(const next of [[],[second],[{...device,name:'other'}],[{...device,kind:'studio' as const}],[{...device,connected:false}]]){
+  assert.ok(!sameInventory([device],next));
+ }
+ assert.ok(!sameInventory([device,second],[second,device]));
 });

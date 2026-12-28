@@ -58,12 +58,24 @@ impl Mailbox {
         while self.events.len() > 128 { self.events.pop_front(); }
     }
     fn since(&self, after: Option<u64>) -> Batch {
-        Batch { cursor: self.sequence, events: self.events.iter().filter(|e| after.is_some_and(|n| e.sequence > n) && now().saturating_sub(e.sampled) <= 60_000).cloned().collect() }
+        let mut batch = Batch { cursor: self.sequence, events: vec![] };
+        if let Some(n) = after.filter(|n| *n < self.sequence) {
+            let time = now();
+            batch.events.extend(self.events.iter().filter(|e| e.sequence > n && time.saturating_sub(e.sampled) <= 60_000).cloned());
+        }
+        batch
     }
 }
 static MAILBOX: Mutex<Mailbox> = Mutex::new(Mailbox { sequence: 0, events: VecDeque::new() });
+static WAKE: std::sync::OnceLock<Box<dyn Fn() + Send + Sync>> = std::sync::OnceLock::new();
+pub fn on_change(wake: impl Fn() + Send + Sync + 'static) {
+    let _ = WAKE.set(Box::new(wake));
+}
 pub fn capture(id: &str, model: &str, cmd: [u8;2], fields: &Fields) {
-    if let Some(event) = decode(id, model, cmd, fields) { if let Ok(mut mailbox) = MAILBOX.lock() { mailbox.push(event); } }
+    let Some(event) = decode(id, model, cmd, fields) else { return };
+    if let Ok(mut mailbox) = MAILBOX.lock() { mailbox.push(event); }
+    // Broadcast only a wake-up, outside the lock. Each window owns its cursor.
+    if let Some(wake) = WAKE.get() { wake(); }
 }
 pub fn since(after: Option<u64>) -> Batch { MAILBOX.lock().map(|m| m.since(after)).unwrap_or(Batch { cursor: after.unwrap_or(0), events: vec![] }) }
 

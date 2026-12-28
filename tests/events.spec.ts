@@ -8,7 +8,7 @@ test('FreeClip events merge charging and wear, coalesce peer reads, reject stale
   w.connected=true;w.events=[];w.sequence=0;w.peerReads=0;w.writes=[];w.failSwipe=false;w.unknownSwipe=false;
   const devices=()=>[{id:'clip-fixture',name:'HUAWEI FreeClip',kind:'freeclip',connected:w.connected}];
   w.emitDevices=()=>callbacks.get(listeners.get('devices')!)?.({payload:{Ok:devices()}});
-  w.publish=(patch:any)=>w.events.push({sequence:++w.sequence,id:'clip-fixture',model:'BTFT0017',sampled:Date.now(),battery:null,charging:null,anc:null,in_ear:null,peers_changed:false,...patch});
+  w.publish=(patch:any)=>{w.events.push({sequence:++w.sequence,id:'clip-fixture',model:'BTFT0017',sampled:Date.now(),battery:null,charging:null,anc:null,in_ear:null,peers_changed:false,...patch});callbacks.get(listeners.get('device-events-ready')!)?.({payload:null})};
   w.__TAURI_INTERNALS__={transformCallback:(fn:Function)=>{callbacks.set(++callback,fn);return callback},unregisterCallback:()=>{},invoke:async(cmd:string,args:any)=>{
    if(cmd==='preview_mode')return false;
    if(cmd==='plugin:event|listen'){listeners.set(args.event,args.handler);return 1}
@@ -32,9 +32,8 @@ test('FreeClip events merge charging and wear, coalesce peer reads, reject stale
  await page.evaluate(()=>{(window as any).failSwipe=true});await page.locator('#feature-swipe').click();await expect(page.locator('#feature-swipe')).toBeDisabled();await expect(page.getByRole('alert')).toContainText('结果未知');
  expect(await page.evaluate(()=>(window as any).writes.length)).toBe(2);
  await page.evaluate(()=>{(window as any).unknownSwipe=true});await page.clock.fastForward(60001);await expect(page.locator('#feature-swipe')).toBeDisabled();
- // The connected device also has a 30-second read-only peer refresh. Establish
- // the post-refresh count before testing that disconnected events add no reads.
- await expect.poll(()=>page.evaluate(()=>(window as any).peerReads)).toBe(2);
+ // The minute snapshot already includes peers. No separate peer read is due.
+ expect(await page.evaluate(()=>(window as any).peerReads)).toBe(1);
  const readsBeforeDisconnect=await page.evaluate(()=>(window as any).peerReads);
  await page.evaluate(()=>{const w=window as any;w.connected=false;w.emitDevices();w.publish({battery:[12,12,12,12],charging:false,in_ear:0,peers_changed:true})});
  await expect(page.locator('.charging-status')).toHaveText('充电状态未知');await expect(page.locator('.wear-status')).toContainText('未知');
@@ -48,7 +47,7 @@ test('Studio valid mode events update controls, preserve focused input, and neve
   const w=window as any;w.events=[];w.sequence=0;w.writes=[];w.peerReads=0;
   let nextCallback=0;const callbacks=new Map<number,Function>(),listeners=new Map<string,number>();
   w.emitPeers=(sampled:number,name:string)=>callbacks.get(listeners.get('peer_snapshot')!)?.({payload:{id:'studio-fixture',sampled,connections:{dual_enabled:1,peers:[{address:'001122334455',name,state:1,preferred:0,auto_connect:1}],peers_error:null,peers_complete:true}}});
-  w.publish=(patch:any)=>w.events.push({sequence:++w.sequence,id:'studio-fixture',model:'BTFM0001',sampled:Date.now(),battery:null,charging:null,anc:null,in_ear:null,peers_changed:false,...patch});
+  w.publish=(patch:any)=>{w.events.push({sequence:++w.sequence,id:'studio-fixture',model:'BTFM0001',sampled:Date.now(),battery:null,charging:null,anc:null,in_ear:null,peers_changed:false,...patch});callbacks.get(listeners.get('device-events-ready')!)?.({payload:null})};
   const reading=()=>({model:'BTFM0001',firmware:'fixture',battery:[72,null,null,null],charging:false,eq:1,presets:[1,2,3],sampled:Date.now()});
   w.__TAURI_INTERNALS__={transformCallback:(fn:Function)=>{callbacks.set(++nextCallback,fn);return nextCallback},unregisterCallback:()=>{},invoke:async(cmd:string,args:any)=>{
    if(cmd==='plugin:event|listen'){listeners.set(args.event,args.handler);return 1}
