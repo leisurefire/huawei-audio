@@ -58,8 +58,24 @@ jobs:
       - name: Build the NSIS installer
         run: npm run tauri -- build --ci --bundles nsis -- --locked
 
-      - name: Run Rust unit tests
-        run: cargo test --locked --manifest-path src-tauri/Cargo.toml
+      - name: Run Rust unit tests and isolate Windows Runtime notification fixtures
+        shell: pwsh
+        run: |
+          # Give each WinRT XML/Toast fixture its own COM lifetime on hosted Windows.
+          $fixtures = @(
+            'notifications::tests::explicit_test_is_silent_and_separate_from_device_events'
+            'notifications::tests::xml_is_silent_escaped_and_action_scoped'
+          )
+          $skip = foreach ($fixture in $fixtures) { '--skip'; $fixture }
+          cargo test --locked --manifest-path src-tauri/Cargo.toml -- @skip
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($fixture in $fixtures) {
+            $result = cargo test --locked --manifest-path src-tauri/Cargo.toml -- --exact $fixture
+            $code = $LASTEXITCODE
+            $result
+            if ($code) { exit $code }
+            if (-not ($result -match '^test result: ok\. 1 passed;')) { throw "Fixture did not run: $fixture" }
+          }
 
       - name: Prepare installer and SHA-256
         shell: pwsh
