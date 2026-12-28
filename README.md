@@ -84,12 +84,16 @@ npm run tauri -- build --ci --bundles nsis -- --locked
 
 ### 自动构建与发布
 
-[Windows build](.github/workflows/windows-build.yml) 在推送到 `main`、向 `main` 提交 PR 或手动触发时运行测试并构建 x64 安装包。运行详情中的 `earpan-windows-x64-nsis` 保留 14 天。
+[Windows build](.github/workflows/windows-build.yml) 在推送到 `main`、向 `main` 提交 PR 或手动触发时运行测试并构建 x64 安装包。运行详情中的 `earpan-windows-x64-nsis` 包含安装包、SHA-256 校验文件和同一提交的源码压缩包，保留 14 天。
 
-正式发布时，维护者将 npm、Cargo、Tauri 版本和锁文件同步，在 `.github/releases/vX.Y.Z.md` 准备说明，再推送同名版本标签 `vX.Y.Z`。标签校验、测试、打包和哈希校验通过后，独立发布任务会创建 GitHub Release，附上安装包和 SHA-256 文件。普通构建不会发布版本。
+正式发布时，维护者将 npm、Cargo、Tauri 版本和锁文件同步，在 `.github/releases/vX.Y.Z.md` 准备说明，再推送同名版本标签 `vX.Y.Z`。标签校验、测试、打包和哈希校验通过后，独立发布任务会创建 GitHub Release，附上安装包、SHA-256 文件和 `earpan-source.zip`。普通构建不会发布版本。
 
 [架构](docs/ARCHITECTURE.md) · [共享读取](docs/SHARED-READS.md) · [界面设计](docs/DESIGN.md) · [图标](docs/ICONS.md) · [手动验收](docs/MANUAL-ACCEPTANCE.md)
 
-## 声明
+## 许可证与素材
 
-耳畔由独立开发者维护，与华为、荣耀无官方关联。耳畔的原创代码和文档采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。商标及产品图片归各自权利人所有，请参阅[产品图来源](public/products/SOURCES.txt)和[免责声明](DISCLAIMER.md)。
+耳畔的原创代码和文档采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`）。你可以使用、修改和商用。分发受 GPL 约束的修改版时，须保留相关声明、注明修改和日期，并按 GPLv3 授权。分发可执行文件时，还须按许可证第 6 条提供完整的对应源码。
+
+**[官方发布页](https://github.com/leisurefire/huawei-audio/releases)提供免费下载。** 如果你从第三方购买了受 GPLv3 约束的版本，你也有权获得对应源码，并可按 GPLv3 继续修改和分发。
+
+耳畔由独立开发者维护，与华为、荣耀无官方关联。第三方图片和商标的权利由各自权利人保留。请参阅[版权与源码说明](NOTICE.txt)、[产品图来源](public/products/SOURCES.txt)和[免责声明](DISCLAIMER.md)。

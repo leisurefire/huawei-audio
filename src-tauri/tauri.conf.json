@@ -65,6 +65,8 @@
     ],
     "useLocalToolsDir": true,
     "resources": {
+      "../LICENSE": "LICENSE.txt",
+      "../NOTICE.txt": "NOTICE.txt",
       "../public/notification-icon.png": "notification-icon.png"
     },
     "windows": {

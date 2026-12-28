@@ -90,6 +90,13 @@ jobs:
           [IO.File]::WriteAllText("$path.sha256", "$hash  $name`n", [Text.Encoding]::ASCII)
           Write-Output "$hash  $name"
 
+      - name: Archive source from the exact build commit
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP/earpan-release/earpan-source.zip"
+          git -c core.autocrlf=false archive --format=zip --prefix=earpan/ --output="$zip" "$env:GITHUB_SHA"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
       - name: Include release notes
         if: github.event_name == 'push' && github.ref_type == 'tag'
         shell: pwsh
@@ -131,4 +138,4 @@ jobs:
           test "$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)" = "$GITHUB_SHA"
           gh release create "$GITHUB_REF_NAME" --verify-tag \
             --title "耳畔 $GITHUB_REF_NAME" --notes-file "$GITHUB_REF_NAME.md" \
-            "$file" "$file.sha256"
+            "$file" "$file.sha256" earpan-source.zip
