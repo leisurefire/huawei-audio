@@ -1,8 +1,10 @@
 # Windows Composition control center
 
-The control center uses the local `earpan-composition` host and a minimal Wry
-0.57.0 patch. The main window retains its existing host. Tauri protocols and IPC
-remain managed by Wry; this is not a separate browser or a second application.
+This document describes the original Wry 0.57.0 integration. The current
+Cargo lockfile selects upstream Wry 0.58.2. The archived patch in
+`vendor/wry` is inactive. Treat the composition-specific checks below as
+historical until the patch has been rebased and retested. The normal WebView
+control center remains available.
 
 ## Rendering and material
 
@@ -99,9 +101,7 @@ help inspect intermediate geometry but must be followed by normal-speed checks.
 Build from the repository root using installed Node/Cargo and existing caches:
 
 ```powershell
-$env:PATH="$HOME/.cargo/bin;C:/Program Files/nodejs;$env:PATH"
-$env:CARGO_NET_OFFLINE='true'
-& 'C:/Program Files/nodejs/node.exe' node_modules/@tauri-apps/cli/tauri.js build --bundles nsis
+npm run tauri -- build --bundles nsis -- --locked
 ```
 
 Use the existing `src-tauri/target` directory; do not clean or relocate caches.

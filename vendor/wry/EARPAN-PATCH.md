@@ -14,7 +14,8 @@ Local changes are limited to `Cargo.toml` and `src/webview2/mod.rs`:
 - Let the native host own composition bounds; skip Wry's windowed-controller
   resize/reparent subclass for this controller, and detach the host on drop.
 
-`src-tauri/Cargo.toml` selects this source through `[patch.crates-io]`. Retain the
-lockfile. When updating Wry, rebase these changes explicitly and recheck native
-input, focus, DPI, UI Automation and both fallback paths. The production host
-is documented in `../../docs/COMPOSITION-CENTER.md`.
+This directory preserves the historical patch for review. EarPan currently
+builds against the registry version of Wry 0.58.2. Before enabling this patch
+again, port its changes to the locked version and retest native input, focus,
+DPI, UI Automation and both fallback paths. See
+[the original integration notes](../../docs/COMPOSITION-CENTER.md).
