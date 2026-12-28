@@ -17,11 +17,27 @@
 
 因此使用 OpenFreebuds 保留旧型号覆盖，以 HuaweiPods 的逐型号证据补齐新型号，而不是用较新的仓库整体替换基础实现。以上项目均作为协议事实来源，不是本项目的运行依赖。
 
+## 三类设备的证据和限制
+
+2026-12-28 复核。这里将“荣耀第三方”限定为荣耀亲选合作品牌的耳机。按 Windows 报告的完整蓝牙名称选择读取路径，忽略大小写与首尾空白。同一列表可以容纳三类设备，按设备地址保存状态，共享控制通道串行访问。未进行三类设备同时连接的真机测试。
+
+| 类别 | 已接入范围 | 验证边界 |
+| --- | --- | --- |
+| 华为本家 | 27 组配置、28 个名称，含专用 FreeClip、Studio 及按型号选择的扩展协议 | 标准版 FreeClip 2 有[用户验收记录](FREECLIP2-TRIAL.md)，Studio 有[既有读取记录](STUDIO.md)。其他型号逐项看下表，不能推定全系可写。 |
+| 荣耀本家 | HONOR Earbuds 2、2 SE、2 Lite 共用 4i 的通道 16，先读身份，再尝试电量、降噪、佩戴与手势等字段 | [OpenFreebuds #56](https://github.com/melianmiko/OpenFreebuds/issues/56) 有 2 SE 手动选择 4i 的使用反馈。[上游设备表](https://github.com/melianmiko/OpenFreebuds/blob/main/README_zh-CN.md) 合列三个名称。耳畔缺少可核实的精确产品码，保持只读。未收录 Earbuds 3 Pro 等其他型号。 |
+| 荣耀亲选 | 原目录缺失。本次新增 HONOR CHOICE Earbuds X5 和 HONOR CHOICE Earbuds X5 Pro 独立只读入口 | [X5 社区工具](https://github.com/Nezerkill/honor-earbuds) 将 X5 标为实测，[X5 Pro 的 Windows 工具](https://github.com/TeskiOke/HonorEarbuds/blob/main/HonorEarbudsManager/spp_monitor.py) 通过 SPP 访问。耳畔仅经过合成协议帧和界面数据测试。荣耀本家 X5、X5e 与其他亲选型号均不推断匹配。 |
+
+[荣耀音频目录](https://www.honor.com/cn/audio/)与[荣耀亲选目录](https://www.honor.com/cn/honor-choice/)用于区分产品线。协议路由参考 [X5 实现](https://github.com/Nezerkill/honor-earbuds/blob/main/scripts/honor-earbuds.py)和 [X5 Pro 应答解析](https://github.com/TeskiOke/HonorEarbuds/blob/main/HonorEarbudsApp/lib/services/bluetooth_service.dart)，链接指向 2026-12-28 核对的上游分支，不随软件分发。与已有华为机型共用 5A 帧和校验，独立处理以下差异。
+
+- 通过 Windows SDP 查找标准 SPP。只发送无 TLV 的电量查询 `0108` 和模式查询 `2B2A`。不发送华为 `0107`，不猜测固件、精确身份、降噪档位或配色。
+- 接受 `0108` 或 `0127` 中恰好 3 字节的 tag 2，按左、右、盒解析。Pro 取低 7 位。0 和超过 100 的数值保守显示为未知。tag 3 仅解析已核对的三项充电标志，Pro 额外接受 2。模式取 tag 1 末字节，仅显示关闭、降噪、透传。失败时保留已读电量。
+- 荣耀两组均未取得本项目实机反馈。未对耳机写入，未实现亲选 EQ 或切换模式。新型号请先核对完整广播名、SPP 服务、固件和可复现的只读应答。
+
 ## 型号与能力矩阵
 
-目录目前有 27 个配置、31 个名称入口；配置数量不等于独立产品数量。HONOR 的三个名称与 FreeBuds 4i 共用配置；`FreeBuds 3` 是另一个名称入口。Eyewear 与上游内部 eyewear3 保留各自名称入口；000139 官方名称为 HUAWEI Eyewear（EVI-CG010），并非新版第三代。FreeClip 2 典藏版保留独立产品记录。
+目录目前有 29 个配置、33 个名称入口；配置数量不等于独立产品数量。荣耀本家的三个名称与 FreeBuds 4i 共用配置；`FreeBuds 3` 是另一个名称入口。Eyewear 与上游内部 eyewear3 保留各自名称入口；000139 官方名称为 HUAWEI Eyewear（EVI-CG010），并非新版第三代。FreeClip 2 典藏版保留独立产品记录。
 
-以下“能力依据”是固定上游中的协议范围，不等于本项目已开放其中所有写入。所有型号都尝试读取身份、固件和电量；无精确身份时只读。`—` 表示此目录尚无经过核对的精确资源 ID，不表示设备没有 ID。SPP `SDP` 表示使用标准 SPP 服务 UUID，由 Windows 解析 RFCOMM 通道；目录的 `port:0` 是此路由标记，不是实际通道 0。调用约定依据 [Microsoft SOCKADDR_BTH 文档](https://learn.microsoft.com/windows/win32/api/ws2bth/ns-ws2bth-sockaddr_bth)。
+以下“能力依据”是固定上游中的协议范围，不等于本项目已开放其中所有写入。除荣耀亲选两款之外，各型号尝试读取身份、固件和电量。无精确身份时只读。`—` 表示此目录尚无经过核对的精确资源 ID，不表示设备没有 ID。SPP `SDP` 表示使用标准 SPP 服务 UUID，由 Windows 解析 RFCOMM 通道；目录的 `port:0` 是此路由标记，不是实际通道 0。调用约定依据 [Microsoft SOCKADDR_BTH 文档](https://learn.microsoft.com/windows/win32/api/ws2bth/ns-ws2bth-sockaddr_bth)。
 
 | 本项目配置 | 产品 / 别名 | 精确资源 ID | SPP | 能力依据与主要边界 |
 | --- | --- | --- | --- | --- |
@@ -29,6 +45,7 @@
 | `studio` | HUAWEI FreeBuds Studio | `00003B` / `BTFM0001` | 1 | 单组电池、ANC、EQ、自动暂停；双设备来自本项目已有设备读取证据，不能把 TWS 左右耳手势套入 |
 | `buds3` | HUAWEI FreeBuds 3 / FreeBuds 3 | — | 1 | OpenFreebuds：双击、提示语言。HuaweiPods 另有降噪开关与 9 档空间方向协议，不能使用通用 ANC 档位实现 |
 | `buds4i` | FreeBuds 4i / HONOR Earbuds 2 / 2 SE / 2 Lite | — | 16 | ANC、自动暂停、双击、分离长按、提示语言；不推导 EQ 或低时延 |
+| `choicex5` / `choicex5pro` | HONOR CHOICE Earbuds X5 / X5 Pro | — | SDP | 仅分项电量、充电状态和降噪模式读取，见上节 |
 | `buds5i` | FreeBuds 5i | `000145` | 16 | 三态 ANC/四档、EQ、自动暂停、双设备、低时延、音质、双击/三击/长按/滑动、提示语言 |
 | `buds6i` | FreeBuds 6i | `000153` | 1 | 三态 ANC/四档、通透人声、EQ、自动暂停、双设备、低时延、音质和手势；双设备自动连接标记不继承通用写入 |
 | `budspro` | FreeBuds Pro | — | 1 | ANC/四档/通透人声、双设备、长按、滑动、提示语言；不推导 EQ |
