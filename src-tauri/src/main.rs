@@ -296,10 +296,8 @@ fn main() {
     let builder=if preview {builder} else {builder.plugin(tauri_plugin_single_instance::init(|app, args, _| {
             if !args.iter().any(|a|a=="--autostart"){show(app, if args.iter().any(|a|a=="--toast-activate"){"center"}else{"main"})}
         }))};
-    let mut context=tauri::generate_context!();
-    if std::env::args().any(|a|a=="--autostart") {
-        if let Some(window)=context.config_mut().app.windows.iter_mut().find(|w|w.label=="main"){window.visible=false;window.focus=false;}
-    }
+    let context=tauri::generate_context!();
+    let open_main = frame::show_on_startup(std::env::args().skip(1));
     builder
         .invoke_handler(tauri::generate_handler![
             center_ready, center_composition, center_drag_regions, center_appearance, close_center, finish_center_close, connect_device, list_devices, lookup_color, device_events, refresh_freeclip_connections, probe_supported, set_supported,
@@ -317,7 +315,11 @@ fn main() {
             notify, connection_battery, prepare_notification, notification_status, test_notification, open_notification_settings, update_notification,
             set_native_theme
         ])
-        .setup(|app| {
+        .setup(move |app| {
+            // The window starts hidden: let Windows recalculate the custom
+            // non-client area before it can paint the first visible frame.
+            let main_window = app.get_webview_window("main").ok_or("主窗口不存在")?;
+            frame::install(&main_window)?;
             diagnostics::init();
             let event_handle = app.handle().clone();
             events::on_change(move || { let _ = event_handle.emit("device-events-ready", ()); });
@@ -327,9 +329,11 @@ fn main() {
                     for label in ["main","center"]{if let Some(w)=app.get_webview_window(label){let mut url=w.url()?;url.query_pairs_mut().append_pair("device",&kind);if let Some(theme)=preview_theme(){url.query_pairs_mut().append_pair("previewTheme",&theme);}w.navigate(url)?;}}
                 }
             }
-            frame::install(&app.get_webview_window("main").unwrap())?;
             notifications::start_activation(app.handle().clone());
-            if std::env::args().any(|a|a=="--toast-activate"){let _=app.get_webview_window("main").unwrap().hide();}
+            if open_main {
+                main_window.show()?;
+                main_window.set_focus()?;
+            }
             let main = MenuItem::with_id(app, "main", i18n::text("tray.open"), true, None::<&str>)?;
             let center = MenuItem::with_id(app, "center", i18n::text("tray.center"), true, None::<&str>)?;
             let exit = MenuItem::with_id(app, "exit", i18n::text("tray.exit"), true, None::<&str>)?;

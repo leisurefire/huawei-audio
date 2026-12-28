@@ -14,6 +14,8 @@
       {
         "label": "main",
         "title": "耳畔 · 蓝牙音频助手",
+        "visible": false,
+        "focus": false,
         "width": 1080,
         "height": 780,
         "minWidth": 740,

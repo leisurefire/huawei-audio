@@ -57,6 +57,10 @@ unsafe extern "system" fn host_proc(hwnd:HWND,msg:u32,w:WPARAM,l:LPARAM,_id:usiz
 
  result
 }
+pub fn show_on_startup(args: impl IntoIterator<Item = impl AsRef<str>>) -> bool {
+    !args.into_iter().any(|arg| matches!(arg.as_ref(), "--autostart" | "--toast-activate"))
+}
+
 pub fn install(window:&tauri::WebviewWindow)->Result<(),String>{
  let hwnd=window.hwnd().map_err(|e|e.to_string())?.0 as HWND;
  unsafe{
@@ -76,7 +80,34 @@ pub fn install(window:&tauri::WebviewWindow)->Result<(),String>{
   clip_host(host);
   let margins=MARGINS{cxLeftWidth:0,cxRightWidth:0,cyTopHeight:((40*GetDpiForWindow(hwnd))/96)as i32,cyBottomHeight:0};
   DwmExtendFrameIntoClientArea(hwnd,&margins);
-  SetWindowPos(hwnd,std::ptr::null_mut(),0,0,0,0,SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED);
+  let flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED;
+  if SetWindowPos(hwnd,std::ptr::null_mut(),0,0,0,0,flags)==0 {
+   return Err(format!("无法更新主窗口边框：{}",std::io::Error::last_os_error()))
+  }
  }
  Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::show_on_startup;
+
+    #[test]
+    fn main_window_starts_hidden_with_native_caption_controls() {
+        let config: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let main = config["app"]["windows"].as_array().unwrap().iter()
+            .find(|w| w["label"] == "main").unwrap();
+        assert_eq!(main["visible"], false);
+        assert_eq!(main["focus"], false);
+        assert_eq!(main["decorations"], true);
+    }
+
+    #[test]
+    fn only_interactive_launches_reveal_the_main_window() {
+        assert!(show_on_startup(std::iter::empty::<&str>()));
+        assert!(show_on_startup(["--ui-preview", "--preview-device=studio"]));
+        assert!(!show_on_startup(["--autostart"]));
+        assert!(!show_on_startup(["--toast-activate"]));
+        assert!(!show_on_startup(["--autostart", "--toast-activate"]));
+    }
 }
