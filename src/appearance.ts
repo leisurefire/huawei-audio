@@ -9,6 +9,12 @@ export type ArtworkColor={name:string;image:string;source:string;imageColorId?:s
 export type ProductArtwork={kind:string;names:string[];modelId:string|null;marketingName:string|null;defaultColorId:string|null;colors:Record<string,ArtworkColor>;fallback?:ArtworkColor;source:string|null;missingReason?:string};
 export const productArtwork=artwork as unknown as readonly ProductArtwork[];
 const unavailableImages=new Set<string>();
+// Catalog metadata is immutable. Keep failed image selection dynamic.
+const artworkByKind=new Map<string,ProductArtwork[]>();
+for(const p of productArtwork){
+ const group=artworkByKind.get(p.kind)??[];
+ group.push(p);artworkByKind.set(p.kind,group);
+}
 const sameName=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase();
 const localImage=(path:string)=>/^\/products\/[a-zA-Z0-9][a-zA-Z0-9._-]*\.(png|webp|svg)$/.test(path);
 const validColor=(id:string,color:ArtworkColor)=>/^[0-9A-F]{2}$/.test(id)&&!!color.name&&localImage(color.image);
@@ -16,7 +22,7 @@ const normalizedId=(value:unknown,length:number)=>typeof value==='string'&&new R
 
 /** A display identity only. This catalog never grants access to device controls. */
 function artworkFor(kind:string,identity?:ProductIdentity|null,deviceName?:string){
- const candidates=productArtwork.filter(p=>p.kind===kind);
+ const candidates=artworkByKind.get(kind)??[];
  if(deviceName){
   const named=candidates.find(p=>p.names.some(n=>sameName(n,deviceName)));
   if(named)return named;
@@ -25,9 +31,10 @@ function artworkFor(kind:string,identity?:ProductIdentity|null,deviceName?:strin
  }
  return candidates.length===1?candidates[0]:deviceName?undefined:candidates[0];
 }
-function minimumColor(profile?:ProductArtwork){
- return profile?Object.entries(profile.colors).filter(([id,color])=>validColor(id,color)).sort(([a],[b])=>parseInt(a,16)-parseInt(b,16))[0]:undefined;
-}
+const minimumColors=new Map(productArtwork.map(profile=>[
+ profile,Object.entries(profile.colors).filter(([id,color])=>validColor(id,color)).sort(([a],[b])=>parseInt(a,16)-parseInt(b,16))[0]
+]));
+function minimumColor(profile?:ProductArtwork){return profile?minimumColors.get(profile):undefined}
 export function resolveProductArtwork(kind:string,identity?:ProductIdentity|null,deviceName?:string){
  const profile=artworkFor(kind,identity,deviceName),fallback=minimumColor(profile);
  const modelId=normalizedId(identity?.model_id,6),colorId=normalizedId(identity?.color_id,2);
