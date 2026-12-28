@@ -24,3 +24,36 @@ docs/NOTIFICATIONS.md
 
 # Disposable runs with per-run retention manifests.
 work/runs/
+
+# Private diagnostics, installer output and signing material
+*.pfx
+*.p12
+*.key.enc
+*.mobileprovision
+*.dmp
+*.etl
+*.pcap
+*.pcapng
+*.lnk
+*.reg
+*.exe
+*.msi
+*.msix
+*.appx
+diagnostics-*.jsonl
+/diagnose*.json
+/features.json
+/runtime-status.json
+/inventory.json
+**/target/
+**/playwright/.auth/
+.vs/
+.idea/
+Thumbs.db
+.DS_Store
+
+# Retired icon drafts and their generation notes. Keep the selected v12 sources.
+/assets/branding/earpan-fluid-v*
+/assets/branding/earpan-freeclip-v*
+/assets/branding/earpan-harmony-v*
+/assets/branding/earpan-headphones-blue-white-v11.*
