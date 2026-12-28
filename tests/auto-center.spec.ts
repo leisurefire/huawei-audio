@@ -1,3 +1,4 @@
+import {productArtwork} from '../src/appearance';
 import {chooseSelectValue} from './select-helpers';
 import {test,expect,type Page} from '@playwright/test';
 import {demoStudio} from '../src/studio';
@@ -132,7 +133,7 @@ test('Studio groups settings, leaves noise level blank when off, and moves produ
  await page.locator('#studio-mode-0').click();await expect(page.locator('#studio-level')).toHaveCount(0);await expect(page.locator('#studio-mode-0')).toHaveAttribute('aria-pressed','true');
  await page.locator('#studio-mode-1').click();await chooseSelectValue(page,'studio-level','3');await expect(page.locator('.noise-heading .select-value')).toHaveText('智慧动态');
  await page.locator('#studio-level-trigger').click();const menu=page.locator('.select-menu');await expect(menu).toBeVisible();expect((await menu.boundingBox())!.width).toBeLessThan(220);await page.keyboard.press('Escape');
- await page.locator('#about').click();await expect(page.locator('.catalog-card')).toHaveCount(30);await expect(page.locator('h1')).toHaveText('关于耳畔');await page.screenshot({path:info.outputPath('about.png')});
+ await page.locator('#about').click();await expect(page.locator('.catalog-card')).toHaveCount(productArtwork.length);await expect(page.locator('h1')).toHaveText('关于耳畔');await page.screenshot({path:info.outputPath('about.png')});
  await page.locator('#device-page').click();await expect(page.locator('#device-catalog')).toHaveCount(0);
 });
 test('playing badge follows confirmed peer state and stops for stale records or reduced motion',async({page},info)=>{

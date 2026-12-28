@@ -1,4 +1,6 @@
 {
+  "catalog.choiceReadOnly": "仅尝试读取电量和降噪模式，待实机验证。",
+  "catalog.honorReadOnly": "沿用 FreeBuds 4i 协议，只读，待实机验证。",
   "appearance.a10f79ad92": "（默认）",
   "appearance.26e09e9ebf": "（产品示意）",
   "appearance.5171a99e07": "配色未识别",

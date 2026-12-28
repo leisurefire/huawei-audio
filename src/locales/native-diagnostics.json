@@ -1,5 +1,21 @@
 [
   {
+    "source": "此机型不支持配色查询",
+    "translation": "Color lookup is unavailable for this model"
+  },
+  {
+    "source": "荣耀亲选设备仅支持读取电量和降噪模式",
+    "translation": "Only battery and noise control mode can be read on this HONOR CHOICE device"
+  },
+  {
+    "source": "未取得有效的荣耀亲选电量数据",
+    "translation": "No valid HONOR CHOICE battery data"
+  },
+  {
+    "source": "未取得有效的荣耀亲选降噪模式",
+    "translation": "No valid HONOR CHOICE noise control mode"
+  },
+  {
     "source": "未知机型",
     "translation": "Unknown model"
   },

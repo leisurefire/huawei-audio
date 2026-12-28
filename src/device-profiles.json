@@ -1243,5 +1243,45 @@
       "255": "关闭",
       "0": "调节音量"
     }
+  },
+  {
+    "kind": "choicex5",
+    "names": [
+      "HONOR CHOICE Earbuds X5"
+    ],
+    "port": 0,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc"
+    ],
+    "resource_ids": [],
+    "source": "honor-choice-spp",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "透传"
+    }
+  },
+  {
+    "kind": "choicex5pro",
+    "names": [
+      "HONOR CHOICE Earbuds X5 Pro"
+    ],
+    "port": 0,
+    "form": "buds",
+    "model": null,
+    "settle_ms": 0,
+    "features": [
+      "anc"
+    ],
+    "resource_ids": [],
+    "source": "honor-choice-spp",
+    "anc_modes": {
+      "0": "关闭",
+      "1": "降噪",
+      "2": "透传"
+    }
   }
 ]

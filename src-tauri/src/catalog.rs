@@ -26,6 +26,7 @@ pub struct Profile {
 }
 impl Profile {
     pub fn has(&self, feature: &str) -> bool { self.features.iter().any(|s| s == feature) }
+    pub fn choice(&self) -> bool { matches!(self.kind.as_str(), "choicex5" | "choicex5pro") }
     pub fn extended(&self) -> bool { !["freeclip", "studio"].contains(&self.kind.as_str()) }
     pub fn tws(&self) -> bool { !["headband", "neckband"].contains(&self.form.as_str()) }
 }
@@ -44,7 +45,7 @@ pub fn by_name(name: &str) -> Option<&'static Profile> { profiles().iter().find(
             assert!(kinds.insert(&p.kind));assert!([0,1,16].contains(&p.port));
             for name in &p.names { assert!(names.insert(name)); assert_eq!(by_name(name).unwrap().kind,p.kind); }
         }
-        assert_eq!(names.len(),31);assert_eq!(profiles().len(),27);
+        assert_eq!(names.len(),33);assert_eq!(profiles().len(),29);
         for name in ["HUAWEI FreeClip 3","HUAWEI FreeBuds Pro 50","My FreeBuds","Debug: Virtual device"] { assert!(by_name(name).is_none()); }
         assert_eq!(by_name(" HONOR Earbuds 2 Lite ").unwrap().port,16);
         assert_eq!(by_name("FreeBuds 3").unwrap().port,1);

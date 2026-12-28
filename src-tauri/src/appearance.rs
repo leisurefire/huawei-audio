@@ -7,6 +7,7 @@ pub struct Identity{pub model_id:String,pub color_id:String}
 // Explicit CLI only. A single identity query; no serial/name/MAC in the report.
 pub fn diagnose(id:&str,kind:&str)->Result<serde_json::Value,String>{
  let p=crate::catalog::by_kind(kind).ok_or("未知机型")?;
+ if p.choice(){return Err("此机型不支持配色查询".into())}
  let s=crate::bluetooth::Session::open_profile(id,p.port,p.settle_ms)?;
  let tags=[2,7,10,15,25];
  let fields=s.read([1,7],&tags)?;

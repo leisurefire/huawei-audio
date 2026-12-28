@@ -1,4 +1,6 @@
 {
+  "catalog.choiceReadOnly": "Battery and noise control mode are read only. Hardware testing pending.",
+  "catalog.honorReadOnly": "Read-only via the FreeBuds 4i protocol. Hardware testing pending.",
   "appearance.a10f79ad92": " (default)",
   "appearance.26e09e9ebf": " (illustration)",
   "appearance.5171a99e07": "Color not identified",

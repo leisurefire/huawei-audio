@@ -370,7 +370,7 @@ fn connected_kind(id:&str)->Result<String,String>{
 }
 pub fn battery_only(id:&str)->Result<Reading,String>{
     let kind=connected_kind(id)?;
-    if crate::catalog::by_kind(&kind).is_some_and(|p|p.extended()){return crate::supported::read(id)}
+    if let Some(p)=crate::catalog::by_kind(&kind).filter(|p|p.extended()){return crate::supported::read(id,p)}
     if kind=="studio"{return crate::studio::read(id)}
     if kind!="freeclip"{return Err("此控制仅支持已连接且身份校验通过的一代 FreeClip".into())}
     crate::device_io::battery(id,||{
@@ -381,7 +381,7 @@ pub fn battery_only(id:&str)->Result<Reading,String>{
 }
 pub fn read(id: &str) -> Result<Reading, String> {
     let kind=connected_kind(id)?;
-    if crate::catalog::by_kind(&kind).is_some_and(|p|p.extended()){return crate::supported::read(id)}
+    if let Some(p)=crate::catalog::by_kind(&kind).filter(|p|p.extended()){return crate::supported::read(id,p)}
     if kind=="studio"{return crate::studio::read(id)}
     if kind!="freeclip"{return Err("此控制仅支持已连接且身份校验通过的一代 FreeClip".into())}
     let s = Session::open(id)?;

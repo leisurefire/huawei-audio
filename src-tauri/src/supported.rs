@@ -1,6 +1,7 @@
 //! Source-backed profiles. Names select a candidate; only a verified product
 //! identity and a valid fresh state can authorize a single confirmed setting.
 use crate::{bluetooth::{self, Reading, Session}, catalog::{self, Profile}, protocol::{self, Fields}};
+#[path="choice.rs"] mod choice;
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -40,27 +41,41 @@ fn identity(p:&Profile, f:&Fields)->Result<(String,String,Option<crate::appearan
     // An exact-looking prefix without the validated product code is read-only.
     Ok((model,firmware,appearance,precise))
 }
-fn identity_session(id:&str)->Result<(&'static Profile,Session,Reading,bool),String> {
+fn connected_profile(id:&str)->Result<&'static Profile,String> {
     let device=bluetooth::devices()?.into_iter().find(|d|d.id==id&&d.connected).ok_or("请先在 Windows 蓝牙设置中连接设备")?;
     let p=catalog::by_kind(&device.kind).filter(|p|p.extended()).ok_or("此入口仅用于扩展机型")?;
     crate::diagnostics::record("device_profile",serde_json::json!({"kind":p.kind,"channel":p.port,"windowsConnected":device.connected}));
+    Ok(p)
+}
+fn identity_session(id:&str)->Result<(&'static Profile,Session,Reading,bool),String> {
+    let p=connected_profile(id)?;
+    let (session,reading,verified)=identify(id,p)?;
+    Ok((p,session,reading,verified))
+}
+fn identify(id:&str,p:&Profile)->Result<(Session,Reading,bool),String> {
+    if p.choice(){return Err("荣耀亲选设备仅支持读取电量和降噪模式".into())}
     let s=Session::open_profile(id,p.port,p.settle_ms)?;
     let f=s.read([1,7],&[2,7,10,15,25])?;
     let result=identity(p,&f);
     crate::diagnostics::record("device_identity",serde_json::json!({"kind":p.kind,"accepted":result.is_ok(),"verified":result.as_ref().map(|v|v.3).unwrap_or(false)}));
     let (model,firmware,appearance,verified)=result?;
     let reading=Reading{model,firmware,appearance,battery:[None;4],charging:None,eq:None,presets:vec![],sampled:crate::events::now()};
-    Ok((p,s,reading,verified))
+    Ok((s,reading,verified))
 }
-fn open(id:&str)->Result<(&'static Profile,Session,Reading,bool),String> {
-    let(p,s,mut reading,verified)=identity_session(id)?;
+fn open(id:&str,p:&Profile)->Result<(Session,Reading,bool),String> {
+    let(s,mut reading,verified)=identify(id,p)?;
     reading=crate::device_io::battery(id,||{let b=s.read([1,8],&[1,2,3])?;
     let mut battery=crate::events::battery(&b,p.tws());
     if p.form=="glasses" {battery[3]=None;}
     reading.battery=battery;reading.charging=crate::events::charging(&b);reading.sampled=crate::events::now();Ok(reading)})?;
-    Ok((p,s,reading,verified))
+    Ok((s,reading,verified))
 }
-pub fn read(id:&str)->Result<Reading,String>{let(_,_,reading,_)=open(id)?;Ok(reading)}
+// The caller has just enumerated this connected device for the basic read.
+// Writes and their readbacks always re-enumerate via identity_session.
+pub fn read(id:&str,p:&Profile)->Result<Reading,String>{
+    if p.choice(){return choice::read(id,p)}
+    let(_,reading,_)=open(id,p)?;Ok(reading)
+}
 fn query(key:&str)->Option<([u8;2],&'static [u8])>{Some(match key{
     "anc"=>([0x2b,0x2a],&[1,2]), "eq"=>([0x2b,0x4a],&[1,2,3]),
     "auto_pause"=>([0x2b,0x11],&[1]), "dual"=>([0x2b,0x2f],&[1]),
@@ -83,7 +98,9 @@ fn states(p:&Profile,mut read:impl FnMut([u8;2],&[u8])->Result<Fields,String>)->
     (values,stopped)
 }
 pub fn probe(id:&str)->Result<Snapshot,String>{
-    let(p,s,mut reading,identity_verified)=open(id)?;
+    let p=connected_profile(id)?;
+    if p.choice(){return choice::probe(id,p)}
+    let(s,mut reading,identity_verified)=open(id,p)?;
     let(states,stopped)=states(p,|cmd,tags|s.read(cmd,tags));
     if let Some(eq)=states.iter().find(|v|v.key=="eq"&&v.error.is_none()) {
         reading.eq=eq.fields.get(&2).filter(|v|v.len()==1).map(|v|v[0]);
@@ -141,7 +158,7 @@ fn state_key(key:&str)->Option<&'static str>{if let Some(source)=crate::clip2::s
     "latency"=>"latency", "quality"=>"quality", "double_left"|"double_right"=>"double",
     "triple_left"|"triple_right"=>"triple", "swipe"=>"swipe", _=>return None,
 })}
-fn supports(p:&Profile,source:&str)->bool{p.has(source)||(p.kind=="freeclip2"&&crate::clip2::SOURCES.contains(&source))}
+fn supports(p:&Profile,source:&str)->bool{!p.choice()&&(p.has(source)||(p.kind=="freeclip2"&&crate::clip2::SOURCES.contains(&source)))}
 fn read_state(s:&Session,source:&str)->Result<Fields,String>{
     if crate::clip2::SOURCES.contains(&source){return crate::clip2::read(s,source)}
     let(cmd,tags)=query(source).ok_or("未知读取命令")?;s.read(cmd,tags)
@@ -230,6 +247,18 @@ fn set_inner(id:&str,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Re
 #[cfg(test)] mod tests {
     use super::*;
     fn info(model:&str,id:&str)->Fields {[(15,model.as_bytes().to_vec()),(7,b"6.0.0".to_vec()),(10,format!("{model}-{id}").into_bytes()),(2,vec![u8::from_str_radix(&id[2..4],16).unwrap(),u8::from_str_radix(&id[4..],16).unwrap()]),(25,vec![2])].into()}
+    #[test] fn honor_aliases_route_to_4i_without_granting_writes(){
+        for name in ["HONOR Earbuds 2", "HONOR Earbuds 2 SE", "HONOR Earbuds 2 Lite"] {
+            let profile=catalog::by_name(name).unwrap();
+            assert_eq!((profile.kind.as_str(),profile.port),("buds4i",16));
+            assert!(!profile.choice());
+            assert!(!identity(profile,&info("UNKNOWN","00000A")).unwrap().3);
+            assert!(identity(profile,&info("BTFT0027","000167")).is_err());
+            let before=state("anc",[(1,vec![0,1])].into());
+            assert!(controls(profile,&before,false).iter().all(|c|c.options.is_empty()));
+            assert!(plan(profile,&before,false,"anc_mode",0,1,None).is_err());
+        }
+    }
     #[test] fn identity_rejects_renamed_and_conflicting_devices(){
         let p=catalog::by_kind("buds7").unwrap();
         assert!(identity(p,&info("BTFTTEST","000174")).is_ok());
@@ -246,7 +275,7 @@ fn set_inner(id:&str,key:&str,value:u8,expected:u8,expected_mode:Option<u8>)->Re
         assert!(stopped);assert_eq!(calls,2);assert!(values[0].error.is_none());assert!(values[1..].iter().all(|v|v.error.is_some()));
     }
     #[test] fn model_profiles_only_issue_documented_read_queries(){
-        for p in catalog::profiles().iter().filter(|p|p.extended()) {
+        for p in catalog::profiles().iter().filter(|p|p.extended()&&!p.choice()) {
             let (values,stopped)=states(p,|cmd,tags|{let frame=crate::protocol::query(cmd,tags);let(_,fields)=crate::protocol::parse(&frame).unwrap();assert!(fields.values().all(Vec::is_empty));Ok(Fields::new())});
             assert!(!stopped);assert_eq!(values.len(),p.features.len());
         }

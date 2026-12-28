@@ -12,10 +12,13 @@ export function renderProductCatalog(open:boolean,devices:readonly Device[]){
   const device=matches.find(d=>d.connected)??matches[0];
   const name=localizeMetadata(profile?.display_name??product.names[0]);
   const acceptance=acceptanceFor(product.kind);
+  const note=profile?.source==='honor-choice-spp'?t('catalog.choiceReadOnly'):
+   product.names[0].startsWith('HONOR Earbuds 2')?t('catalog.honorReadOnly'):null;
   return `<article class="catalog-card" role="listitem" data-product-name="${esc(product.names[0])}" data-product-kind="${esc(product.kind)}">
    ${productImage(product.kind,null,product.names[0]).replace('<img ','<img loading="lazy" ')}
    <strong>${esc(name)}</strong>
    ${acceptance?`<small class="validation-badge" title="${esc(acceptance.detail)}">${esc(acceptance.label)}</small><small>${esc(acceptance.detail)}</small>`:''}
+   ${note?`<small>${esc(note)}</small>`: ''}
    ${product.names.length>1?`<small>${product.names.slice(1).map(esc).join(' · ')}</small>`:''}
    <small>${productColor(product.kind,null,product.names[0])}</small>
    <span class="catalog-status ${device?.connected?'connected':''}">${device?.connected?t('product_catalog.5be0323e8a'):device?t('product_catalog.ad37e4a66a'):t('product_catalog.60f17905c7')}</span>

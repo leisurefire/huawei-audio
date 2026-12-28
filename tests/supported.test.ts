@@ -62,6 +62,20 @@ test('extended peer details contain no write actions even for a capable peer',()
  const html=supportedPeerSheet({address:'001122334455',name:'<手机>',state:1,preferred:0,auto_connect:1},false);assert.ok(html.includes('&lt;手机&gt;'));assert.ok(html.includes('仅查看连接记录'));assert.ok(!html.includes('data-peer='));assert.ok(!html.includes('data-studio-peer='));assert.ok(!html.includes('id="peer-delete"'));
 });
 test('demo profiles without resource identities preserve readings but remain read only',()=>{
- const profiles=deviceProfiles.filter(p=>isExtended(p.kind)&&!p.resource_ids.length);assert.equal(profiles.length,10);
+ const profiles=deviceProfiles.filter(p=>isExtended(p.kind)&&!p.resource_ids.length);assert.equal(profiles.length,12);
  for(const p of profiles){const snapshot=demoSupported(p.kind);assert.equal(snapshot.identity_verified,false);assert.ok(snapshot.reading.battery.some(v=>v!==null));assert.ok(snapshot.controls.every(c=>c.options.length===0));assert.equal(snapshot.states.length,p.features.length);const html=supportedCards(p.kind,snapshot,false,true,'');assert.ok(html.includes('当前设备身份尚未核实'));assert.ok(!html.includes('data-supported='));}
+});
+
+test('HONOR CHOICE cannot inherit 4i controls, firmware, or artwork',()=>{
+ for(const kind of ['choicex5','choicex5pro'] as const){
+  const p=deviceProfiles.find(p=>p.kind===kind)!;
+  assert.deepEqual(p.features,['anc']);assert.equal(p.port,0);
+  const s=demoSupported(kind);
+  assert.equal(s.reading.model,'');assert.equal(s.reading.firmware,'');assert.equal(s.reading.battery[0],null);
+  assert.equal(s.identity_verified,false);
+  const html=supportedCards(kind,s,false,true,'');
+  assert.match(html,/仅尝试读取电量和降噪模式/);
+  assert.doesNotMatch(html,/data-supported=|data-peer=|data-clip2-probe/);
+  assert.doesNotMatch(productImage(kind,null,p.names[0]),/<img|FreeBuds/);
+ }
 });

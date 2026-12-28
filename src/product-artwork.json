@@ -1324,5 +1324,29 @@
     "colors": {},
     "source": null,
     "missingReason": "蓝牙别名缺少 SE/Lite 后缀，未证实精确产品外观；不借用其他型号图片。"
+  },
+  {
+    "kind": "choicex5",
+    "names": [
+      "HONOR CHOICE Earbuds X5"
+    ],
+    "modelId": null,
+    "marketingName": null,
+    "defaultColorId": null,
+    "colors": {},
+    "source": null,
+    "missingReason": "暂无经核实的荣耀亲选产品图及配色编号，使用通用耳机轮廓。"
+  },
+  {
+    "kind": "choicex5pro",
+    "names": [
+      "HONOR CHOICE Earbuds X5 Pro"
+    ],
+    "modelId": null,
+    "marketingName": null,
+    "defaultColorId": null,
+    "colors": {},
+    "source": null,
+    "missingReason": "暂无经核实的荣耀亲选产品图及配色编号，使用通用耳机轮廓。"
   }
 ]
