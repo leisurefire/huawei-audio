@@ -597,7 +597,7 @@ function render(ensureDevice=true){if(ensureDevice)queueMicrotask(()=>{void ensu
  }
  if(refreshBusy&&d?.connected)root.querySelector('#device-connections h2,#studio-connections h2')?.insertAdjacentHTML('beforeend',`<span class="heading-loading" role="status" aria-label="${t('main.f5a28f2151')}">${starRing()}</span>`);
  // Automatic refresh is shared by every product layout.
- root.querySelectorAll('#read,#scan,#scan-empty,#retry-scan,#probe,#studio-probe,#supported-probe,#refresh-connections,#quick-theme,#quick-notify,.sample,.quick-battery>.section-heading>.muted').forEach(e=>e.remove());
+ root.querySelectorAll('#read,#scan,#scan-empty,#retry-scan,#probe,#studio-probe,#refresh-connections,#quick-theme,#quick-notify,.sample,.quick-battery>.section-heading>.muted').forEach(e=>e.remove());
  if(panel&&!d){const host=root.querySelector('.device-content');if(host)host.innerHTML=historyCards();}
  if(!d&&scanning){const host=root.querySelector('.device-content');if(host)host.innerHTML=`<section class="card empty">${loadingStatus(t('main.1dd8638c9f'),'medium')}</section>`;}
  if(panel&&d){const tile=root.querySelector('.device-tile');tile?.classList.add('connected-product');}

@@ -7,7 +7,7 @@ export const deviceProfiles=rows as unknown as readonly DeviceProfile[];
 const byKind=new Map<string,DeviceProfile>(deviceProfiles.map(p=>[p.kind,p]));
 export function profileFor(kind:string|undefined){return kind===undefined?undefined:byKind.get(kind)}
 /** User-reported model acceptance, separate from live identity/write authorization. */
-export function acceptanceFor(kind:string|undefined){return kind==='freeclip2'?{label:t('catalog.e48df758cf'),detail:t('catalog.dffb6db2f9'),connectionNote:t('catalog.0a67fd5015')}:null}
+export function acceptanceFor(kind:string|undefined){return kind==='freeclip2'?{label:t('catalog.e48df758cf'),detail:t('catalog.dffb6db2f9')}:null}
 export function formFor(kind:string|undefined):DeviceForm{return profileFor(kind)?.form??'buds'}
 export function isExtended(kind:string|undefined){return kind!=='freeclip'&&kind!=='studio'&&!!profileFor(kind)}
 export function isDeviceKind(kind:string|null):kind is DeviceKind{return !!kind&&!!profileFor(kind)}

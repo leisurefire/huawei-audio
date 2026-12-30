@@ -1,7 +1,7 @@
 import {localizeDiagnostic} from './diagnostic-copy.ts';
 import {localizedLabels,t,localizeMetadata} from './i18n.ts';
-import {starRing,loadingStatus} from './ui/loading.ts';
-import {profileFor,acceptanceFor,type DeviceKind} from './catalog.ts';
+import {loadingStatus} from './ui/loading.ts';
+import {profileFor,type DeviceKind} from './catalog.ts';
 import {settingControl} from './setting-control.ts';
 import {deviceIcon} from './devices.ts';
 import {escapeHtml as esc} from './ui/html.ts';
@@ -58,8 +58,6 @@ export function stateValue(kind:string,state:SupportedState){
  return Object.keys(state.fields).length?t('supported.5c90cab436'):t('supported.461b1917e3');
 }
 export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,busy:boolean,connected:boolean,peers:string,reading=false){
- const acceptance=acceptanceFor(kind);
- const detail=profileFor(kind)?.source==='honor-choice-spp'?t('catalog.choiceReadOnly'):t('supported.226588d664');
  const mode=s?.controls.find(c=>c.key==='anc_mode')?.value;
  const groups=[{name:t('supported.e3908bbbb9'),id:'supported-sound',keys:['anc','eq','quality','latency']},{name:t('supported.ce519b5266'),id:'supported-gestures',keys:['auto_pause','double','triple','long','swipe','power','language']},{name:t('supported.8d07216266'),id:'supported-connectivity',keys:['dual']}];
  if(kind==='freeclip2')groups.push({name:t('supported.e5ded2df45'),id:'supported-clip2-extras',keys:[...clip2Sources]});
@@ -72,12 +70,24 @@ export function supportedCards(kind:DeviceKind,s:SupportedSnapshot|undefined,bus
   return `<section class="card feature-card supported-group" id="${group.id}"><h2>${group.name}</h2>${probe}${controls.map(c=>{
    const valid=c.value!==null&&Number.isInteger(c.value)&&c.options.includes(c.value),options=[...new Set(c.options)].filter(v=>Number.isInteger(v)&&v>=0&&v<=255);
    const label=supportedLabel(kind,c.key),value=c.value===null?t('supported.3b33079800'):supportedOptionLabel(kind,c.key,c.value,mode);
-   if(!valid||!options.length)return settingRow({label,description:t('supported.04f486309c'),content:`<span class="state-value">${esc(value)}</span>`,readOnly:true,className:'supported-readonly'});
+   if(!valid||!options.length||!s?.identity_verified)return settingRow({label,icon:settingIcon(c.key),description:s?.identity_verified?t('supported.04f486309c'):undefined,content:`<span class="state-value">${esc(value)}</span>`,readOnly:true,className:'supported-readonly'});
    return settingRow({label,description:settingDescription(c.key),icon:settingIcon(c.key),controlId:`supported-${c.key}`,content:settingControl('supported',c.key,label,c.value,Object.fromEntries(options.map(v=>[v,supportedOptionLabel(kind,c.key,v,mode)])),busy||!connected||!s?.identity_verified,settingDescription(c.key))});
-  }).join('')}${states.map(state=>settingRow({label:supportedLabel(kind,state.key),description:state.error?(extra?t('supported.01dfd6f175'):t('supported.4ee08efdc7')):t('supported.04f486309c'),content:`<span class="state-value">${esc(stateValue(kind,state))}</span>`,readOnly:true,className:'supported-readonly'})).join('')}</section>`;
+  }).join('')}${states.map(state=>settingRow({label:supportedLabel(kind,state.key),icon:settingIcon(state.key),description:state.error?(extra?t('supported.01dfd6f175'):t('supported.4ee08efdc7')):undefined,content:`<span class="state-value">${esc(stateValue(kind,state))}</span>`,readOnly:true,className:'supported-readonly'})).join('')}</section>`;
  }).join('');
  const failures=s?.states.filter(state=>state.error)??[];
- return `<section class="card feature-card compatibility-status" id="supported-overview"><div class="section-heading"><h2>${t('supported.71a31c4ed5')}</h2><button id="supported-probe" ${busy||reading||!connected?'disabled':''}>${reading?starRing()+t('supported.86b6d0d630'):s?t('supported.7814074f07'):t('supported.719629d821')}</button></div><p class="muted"><span class="validation-badge">${esc(acceptance?.label??t('supported.988b37d19b'))}</span> ${esc(acceptance?.detail??detail)}</p>${acceptance?`<p class="muted">${esc(acceptance.connectionNote)}</p>`:''}${!s?`<p class="muted">${reading&&connected?loadingStatus(t('supported.ab6bb29db4')):t('supported.f10cee99d7')}</p>`:!s.identity_verified?`<p class="muted">${t('supported.2af4e3f313')}</p>`:''}${s&&!s.states.length?`<p class="muted">${t('supported.cef5b477ee')}</p>`:''}${failures.length?`<p class="muted">${t('supported.187cdcd96a', {p0: failures.length})}</p><details class="diagnostics"><summary>${t('supported.334ebb3f2d')}</summary>${failures.map(state=>`<p>${t('common.labelValue',{label:esc(supportedLabel(kind,state.key)),value:esc(localizeDiagnostic(state.error))})}</p>`).join('')}</details>`:''}</section>${cards}${profileFor(kind)?.features.includes('dual')?`<section class="card feature-card" id="device-connections"><h2>${t('supported.64e9c22929')}</h2><p class="muted">${t('supported.bf44d36ad9')}</p>${s?.peers_error?`<p class="muted">${t('supported.c87e7d10e1')}</p>`:s&&!s.peers_complete?`<p class="muted">${t('supported.4b5c74e9ad')}</p>`:''}${peers}</section>`:''}`;
+ let status='';
+ if(connected&&!s)status=reading?loadingStatus(t('supported.ab6bb29db4')):t('supported.f10cee99d7');
+ else if(s&&!s.identity_verified)status=profileFor(kind)?.source==='honor-choice-spp'?t('catalog.choiceReadOnly'):t('supported.2af4e3f313');
+ else if(s&&!s.states.length&&!s.controls.length)status=t('supported.cef5b477ee');
+ const details=failures.length?`<details class="diagnostics" data-reconcile-key="failures-${kind}">
+   <summary>${t('supported.187cdcd96a',{p0:failures.length})}</summary>
+   ${failures.map(state=>`<p>${t('common.labelValue',{label:esc(supportedLabel(kind,state.key)),value:esc(localizeDiagnostic(state.error))})}</p>`).join('')}
+  </details>`:'';
+ const overview=status||details?`<section class="compatibility-status" id="supported-overview" aria-label="${t('supported.71a31c4ed5')}">
+   ${status?`<div class="capability-summary" role="status">${reading&&!s?'':glyph('info')}${status}</div>`:''}
+   ${details}
+  </section>`:'';
+ return `${overview}${cards}${profileFor(kind)?.features.includes('dual')?`<section class="card feature-card" id="device-connections"><h2>${t('supported.64e9c22929')}</h2><p class="muted">${t('supported.bf44d36ad9')}</p>${s?.peers_error?`<p class="muted">${t('supported.c87e7d10e1')}</p>`:s&&!s.peers_complete?`<p class="muted">${t('supported.4b5c74e9ad')}</p>`:''}${peers}</section>`:''}`;
 }
 export function supportedPeerSheet(p:Peer,stale:boolean){return peerDialog(p.name,`<div class="peer-sheet-status"><span class="peer-icon">${glyph(deviceIcon(p.name))}</span><span>${stale?t('supported.6c5da65631'):esc(peerStateLabel(p.state))}</span></div><p class="muted">${t('supported.4031fdedd7')}</p>`) }
 // Basic periodic readings contain no EQ probe. Keep that independent setting,

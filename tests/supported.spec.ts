@@ -9,7 +9,14 @@ test('every extended model has a discoverable explicit demo without legacy contr
  for(const p of deviceProfiles.filter(p=>isExtended(p.kind))){
   await page.goto('/?demo=1&device='+p.kind);await expect(page.locator('.device-summary h2')).toHaveText(p.names[0]);await expect(page.locator('#supported-probe')).toHaveCount(0);
   await expect(page.locator('#probe,#studio-probe,#eq-select')).toHaveCount(0);await expect(page.locator('.batteries>div')).toHaveCount(batterySlots(p.kind).length);
-  await expect(page.locator('.validation-badge')).toHaveText('待实机验证');await expect(page.locator('#device-catalog')).toBeHidden();
+  const snapshot=demoSupported(p.kind);
+  if(!snapshot.identity_verified){
+   await expect(page.locator('#supported-overview')).toContainText('只读');
+   await expect(page.locator('.supported-group :is(input,select):enabled')).toHaveCount(0);
+  }else if(snapshot.states.length||snapshot.controls.length){
+   await expect(page.locator('#supported-overview')).toHaveCount(0);
+  }
+  await expect(page.locator('#device-catalog')).toBeHidden();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(740);
  }
 });
@@ -48,6 +55,6 @@ test('notification battery slots use the notified device rather than the selecte
  await expect(page.locator('.batteries>div')).toHaveCount(3);await expect(page.locator('.batteries')).toContainText('左镜腿');await expect(page.locator('.batteries')).not.toContainText('充电盒');await expect(page.locator('.product')).toHaveAttribute('aria-label',/Eyewear 2/);
 });
 test('extended peers are read only and compact glasses never show case or legacy settings',async({page})=>{
- await page.goto('/?demo=1&device=buds7i');await page.locator('#peer-card-001122334455').click();await expect(page.getByRole('dialog')).toContainText('仅查看连接记录');await expect(page.locator('[data-peer],[data-studio-peer],#peer-delete')).toHaveCount(0);await page.keyboard.press('Escape');await expect(page.locator('#peer-card-001122334455')).toBeFocused();
+ await page.goto('/?demo=1&device=buds7i');await page.locator('#peer-card-001122334455').click();await expect(page.getByRole('dialog')).toContainText('在系统蓝牙设置中管理此设备的连接');await expect(page.locator('[data-peer],[data-studio-peer],#peer-delete')).toHaveCount(0);await page.keyboard.press('Escape');await expect(page.locator('#peer-card-001122334455')).toBeFocused();
  await page.emulateMedia({colorScheme:'dark'});await page.setViewportSize({width:420,height:650});await page.addInitScript(()=>localStorage.setItem('preferences',JSON.stringify({theme:'dark'})));await page.goto('/?demo=1&panel=1&device=eyewear2');await expect(page.locator('.batteries')).toContainText('左镜腿');await expect(page.locator('.batteries')).not.toContainText('充电盒');await expect(page.locator('#supported-swipe')).toHaveCount(0);await expect(page.locator('#supported-double_left')).toBeEnabled();expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(420);await expect(page.locator('html')).toHaveAttribute('data-theme','system');
 });

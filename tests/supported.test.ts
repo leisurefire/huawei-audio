@@ -40,7 +40,10 @@ test('unknown and failed states are readable without fabricated interactive choi
  const html=supportedCards('buds7',snapshot,false,true,'');assert.ok(html.includes('设备值 222'));assert.ok(html.includes('读取 &lt;失败&gt;'));assert.ok(!html.includes('data-supported='));
  assert.equal(stateValue('buds7',{key:'eq',fields:{2:[222]},error:null}),'设备值 222');
  snapshot.controls=[{key:'eq',value:5,options:[5,9]}];const valid=supportedCards('buds7',snapshot,false,true,'');assert.ok(valid.includes('value="5"'));assert.ok(valid.includes('value="9"'));assert.ok(!valid.includes('value="2"'));
- snapshot.identity_verified=false;assert.match(supportedCards('buds7',snapshot,false,true,''),/id="supported-eq"[^>]*disabled/);
+ snapshot.identity_verified=false;
+ const locked=supportedCards('buds7',snapshot,false,true,'');
+ assert.match(locked,/只读/);assert.match(locked,/均衡/);
+ assert.doesNotMatch(locked,/data-supported=|id="supported-eq"/);
 });
 test('setting updates preserve unrelated state and do not make battery samples fresh',()=>{
  const before=demoSupported('buds7');before.reading.sampled=100;
@@ -59,11 +62,11 @@ test('later basic battery reads survive successful and uncertain setting writes'
  for(const result of [mergeSupportedUpdate(latest,update),invalidateSupportedControl(latest,'latency','未知结果')]){assert.deepEqual(result.reading.battery,basic.battery);assert.equal(result.reading.sampled,200);}
 });
 test('extended peer details contain no write actions even for a capable peer',()=>{
- const html=supportedPeerSheet({address:'001122334455',name:'<手机>',state:1,preferred:0,auto_connect:1},false);assert.ok(html.includes('&lt;手机&gt;'));assert.ok(html.includes('仅查看连接记录'));assert.ok(!html.includes('data-peer='));assert.ok(!html.includes('data-studio-peer='));assert.ok(!html.includes('id="peer-delete"'));
+ const html=supportedPeerSheet({address:'001122334455',name:'<手机>',state:1,preferred:0,auto_connect:1},false);assert.ok(html.includes('&lt;手机&gt;'));assert.ok(html.includes('在系统蓝牙设置中管理此设备的连接'));assert.ok(!html.includes('data-peer='));assert.ok(!html.includes('data-studio-peer='));assert.ok(!html.includes('id="peer-delete"'));
 });
 test('demo profiles without resource identities preserve readings but remain read only',()=>{
  const profiles=deviceProfiles.filter(p=>isExtended(p.kind)&&!p.resource_ids.length);assert.equal(profiles.length,12);
- for(const p of profiles){const snapshot=demoSupported(p.kind);assert.equal(snapshot.identity_verified,false);assert.ok(snapshot.reading.battery.some(v=>v!==null));assert.ok(snapshot.controls.every(c=>c.options.length===0));assert.equal(snapshot.states.length,p.features.length);const html=supportedCards(p.kind,snapshot,false,true,'');assert.ok(html.includes('当前设备身份尚未核实'));assert.ok(!html.includes('data-supported='));}
+ for(const p of profiles){const snapshot=demoSupported(p.kind);assert.equal(snapshot.identity_verified,false);assert.ok(snapshot.reading.battery.some(v=>v!==null));assert.ok(snapshot.controls.every(c=>c.options.length===0));assert.equal(snapshot.states.length,p.features.length);const html=supportedCards(p.kind,snapshot,false,true,'');assert.ok(html.includes('只读'));assert.ok(!html.includes('data-supported='));}
 });
 
 test('HONOR CHOICE cannot inherit 4i controls, firmware, or artwork',()=>{
@@ -74,7 +77,7 @@ test('HONOR CHOICE cannot inherit 4i controls, firmware, or artwork',()=>{
   assert.equal(s.reading.model,'');assert.equal(s.reading.firmware,'');assert.equal(s.reading.battery[0],null);
   assert.equal(s.identity_verified,false);
   const html=supportedCards(kind,s,false,true,'');
-  assert.match(html,/仅尝试读取电量和降噪模式/);
+  assert.match(html,/电量与降噪模式 · 只读/);
   assert.doesNotMatch(html,/data-supported=|data-peer=|data-clip2-probe/);
   assert.doesNotMatch(productImage(kind,null,p.names[0]),/<img|FreeBuds/);
  }
