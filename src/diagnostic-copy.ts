@@ -5,19 +5,45 @@ import {currentLocale} from './i18n.ts';
 const escapePattern=(s:string)=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 // Normalize positional Rust placeholders while retaining named UI parameters.
 const positional=(s:string)=>{let i=0;return s.replace(/\{[^{}]*\}/g,()=>`{arg${i++}}`)};
-const pairs=[...messages.map(({source,translation})=>({zh:positional(source),en:positional(translation)})),
- ...Object.entries(zh).map(([key,value])=>({zh:value,en:en[key as keyof typeof en]}))];
-const patterns=pairs.flatMap(pair=>[pair.zh,pair.en].map(source=>{
- const parts=source.split(/(\{\w+\})/g),slots=parts.filter((_,i)=>i%2).map(s=>s.slice(1,-1));
- return {...pair,slots,pattern:new RegExp('^'+parts.map((s,i)=>i%2?'([\\s\\S]*?)':escapePattern(s)).join('')+'$'),weight:source.replace(/\{\w+\}/g,'').length};
-})).sort((a,b)=>b.weight-a.weight);
+type Copy={zh:string;en:string};
+type Template=Copy&{prefix:string;slots:string[];pattern:RegExp;weight:number};
+
+function buildIndex(){
+ const exact=new Map<string,Copy>();
+ const templates:Template[]=[];
+ function add(pair:Copy){
+  for(const source of [pair.zh,pair.en]){
+   if(!source.includes('{')){
+    if(!exact.has(source))exact.set(source,pair);
+    continue;
+   }
+   const parts=source.split(/(\{\w+\})/g);
+   const slots=parts.filter((_,i)=>i%2).map(s=>s.slice(1,-1));
+   const pattern=new RegExp('^'+parts.map((s,i)=>i%2?'([\\s\\S]*?)':escapePattern(s)).join('')+'$');
+   templates.push({...pair,slots,pattern,prefix:parts[0],weight:source.replace(/\{\w+\}/g,'').length});
+  }
+ }
+ for(const {source,translation} of messages)add({zh:positional(source),en:positional(translation)});
+ for(const [key,value] of Object.entries(zh))add({zh:value,en:en[key as keyof typeof en]});
+ templates.sort((a,b)=>b.weight-a.weight);
+ return {exact,templates};
+}
+
+// A normal launch with no feedback should not compile any diagnostic templates.
+let index:ReturnType<typeof buildIndex>|undefined;
 /** Relocalize retained app feedback at render time, without changing raw state or unknown OS details. */
 export function localizeDiagnostic(value:string|null|undefined,depth=0):string{
  if(!value||depth>6)return value??'';
- for(const {pattern,slots,...copy} of patterns){
+ const {exact,templates}=index??=buildIndex();
+ const lang=currentLocale()==='en'?'en':'zh';
+ const literal=exact.get(value);
+ if(literal)return literal[lang];
+ for(const copy of templates){
+  if(copy.prefix&&!value.startsWith(copy.prefix))continue;
+  const {pattern,slots}=copy;
   const match=value.match(pattern);if(!match)continue;
   const params=Object.fromEntries(slots.map((name,i)=>[name,match[i+1]]));
-  return copy[currentLocale()==='en'?'en':'zh'].replace(/\{(\w+)\}/g,(slot,name)=>Object.hasOwn(params,name)?localizeDiagnostic(params[name],depth+1):slot);
+  return copy[lang].replace(/\{(\w+)\}/g,(slot,name)=>Object.hasOwn(params,name)?localizeDiagnostic(params[name],depth+1):slot);
  }
  return value;
 }
