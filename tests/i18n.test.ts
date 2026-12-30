@@ -130,6 +130,6 @@ test('changing display language preserves notification deduplication and user de
 
 test('translations keep untrusted placeholders as values and preserve the Chinese fallback',()=>{
  setLocale('en');assert.equal(t('notice.connection',{device:'设备 {device} $&'}),'设备 {device} $& connected');
- setLocale('zh-CN');assert.equal(t('language.title'),'语言');assert.equal(localizeDiagnostic('响应超时'),'响应超时');
+ setLocale('zh-CN');assert.equal(t('language.title'),'界面语言');assert.equal(localizeDiagnostic('响应超时'),'响应超时');
  assert.equal(t('notice.connection',{device:'耳机'}),'耳机已连接');setLocale('en');
 });

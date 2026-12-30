@@ -1,7 +1,7 @@
 import {deviceAlerts} from './ui/device-alerts.ts';
 import {localizeDiagnostic} from './diagnostic-copy.ts';
 import {t,currentLocale,syncLanguagePreference,readLanguagePreference,saveLanguagePreference,languagePreference,languageStorageKey} from './i18n.ts';
-import {renderLanguageSettings} from './language-settings.ts';
+import {renderGeneralSettings} from './general-settings.ts';
 import './ui/styles.css';
 import {studioAncCard,studioExtraCards,studioExtraSources,mergeStudioExtra,invalidateStudioExtra,restoreStudioExtraValue,demoStudioExtra,extraOption,editAncCycle,ancCycleTarget,syncStudioAnc,type StudioExtra} from './studio-extra.ts';
 const studioExtras=new Map<string,StudioExtra[]>();
@@ -11,12 +11,11 @@ import './ui/text-interaction.ts';
 import {compareRelease,renderAppInfo,type UpdateCheck} from './app-updates.ts';
 import {emptyDevices,offlineActions} from './ui/connection-actions.ts';
 import {version as appVersion} from '../src-tauri/tauri.conf.json';
-import {renderStartupSettings,type StartupState} from './startup-settings.ts';
+import type {StartupState} from './startup-settings.ts';
 import {renderDiagnostics,type DiagnosticStatus,type DiagnosticView} from './diagnostics.ts';
 import {starRing,loadingStatus,markSettingPending} from './ui/loading.ts';
 import {settingRow} from './ui/setting-row.ts';
 import {settingIcon} from './ui/setting-icons.ts';
-import {selectControl} from './ui/controls.ts';
 import {deviceSummary,deviceInformation} from './ui/device-sections.ts';
 import {groupDeviceModules} from './ui/device-layout.ts';
 import {filterSettings} from './ui/settings-search.ts';
@@ -40,7 +39,7 @@ import {settingDescription,freeclipEqDescription} from './ui/setting-copy.ts';
 import {labels,optionLabel,eqLabel,peerActionAllowed,demoFeatures,type Features,type Setting,type Peer} from './features';
 import {invoke} from '@tauri-apps/api/core';
 import {listen} from '@tauri-apps/api/event';
-import {capability,EventTracker,preferences,type Device,type Reading,type Notice} from './model';
+import {capability,EventTracker,isLowThreshold,preferences,type Preferences,type Device,type Reading,type Notice} from './model';
 import {acceptsEvent,mergeBatteryEvent,readingChange,sameEq,validAnc,type EventBatch} from './events';
 import {renderNotificationSettings,parseNotificationStatus,notificationActionAllowed,notificationTestFeedback,type NotificationAction,type NotificationSettingsState,type NotificationPreference} from './notification-settings';
 import {deviceProfiles,profileFor,isExtended,isDeviceKind,batterySlots} from './catalog';
@@ -445,7 +444,7 @@ async function supportedAction(key?:string,value?:number){
    if(update.state.key!==sourceKey(key))throw Error(t('main.7c66b38b8e'));
    result=mergeSupportedUpdate(latestSupportedReading(supported.get(d.id)??before!,readings.get(d.id)),update);
   }else result=demo?demoSupported(d.kind):await invoke<SupportedSnapshot>('probe_supported',{id:d.id});
-  if(g===generation&&devices.find(x=>x.id===d.id)?.connected){supported.set(d.id,result);readings.set(d.id,result.reading);if(!key&&!result.peers_error&&profileFor(d.kind)?.features.includes('dual'))rememberPeers(d.id,result.peers)}
+  if(g===generation&&devices.find(x=>x.id===d.id)?.connected){supported.set(d.id,result);if(key)readings.set(d.id,result.reading);else receiveReading(d.id,result.reading,false);if(!key&&!result.peers_error&&profileFor(d.kind)?.features.includes('dual'))rememberPeers(d.id,result.peers)}
  }catch(e){if(g===generation){if(isIoDeferred(e)){if(key)error=t('main.344a0729dc');else deferInitial(d.id);return}if(key&&before){const result=invalidateSupportedControl(latestSupportedReading(supported.get(d.id)??before,readings.get(d.id)),key,localizeDiagnostic(String(e)));supported.set(d.id,result);readings.set(d.id,result.reading)}else if(!before)supported.delete(d.id);error=localizeDiagnostic(String(e))}}
  finally{if(key)busy=false;else refreshBusy=false;render();if(key&&focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}
 }
@@ -502,7 +501,7 @@ async function studioAction(key?:string,value?:number){const d=current();if(!d||
    if(!key&&result.anc_cycle&&cycleRevision===ancCycleRevision)studioExtras.set(d.id,syncStudioAnc(studioExtras.get(d.id)??[],result.anc_cycle));
    const latest=latestStudio(d.id);
    if(!key&&latest){if(result.anc_sampled!==undefined&&result.anc_sampled<(ancUpdated.get(d.id)??0)){result.anc=latest.anc;result.anc_sampled=ancUpdated.get(d.id);}if(result.reading.sampled<latest.reading.sampled)result.reading={...result.reading,battery:latest.reading.battery,charging:latest.reading.charging,sampled:latest.reading.sampled};}
-   if(!key||key==='mode'||key==='level')ancUpdated.set(d.id,result.anc_sampled??Date.now());studios.set(d.id,result);readings.set(d.id,result.reading);if(!key&&!result.peers_error&&result.peers)rememberPeers(d.id,result.peers)
+   if(!key||key==='mode'||key==='level')ancUpdated.set(d.id,result.anc_sampled??Date.now());studios.set(d.id,result);if(key)readings.set(d.id,result.reading);else receiveReading(d.id,result.reading,false);if(!key&&!result.peers_error&&result.peers)rememberPeers(d.id,result.peers)
   }
  }catch(e){if(g===generation){
   if(isIoDeferred(e)){if(key)studioFeedback={id:d.id,key,text:t('main.344a0729dc')};else if(!before)deferInitial(d.id);return}
@@ -575,13 +574,12 @@ function render(ensureDevice=true){if(ensureDevice)queueMicrotask(()=>{void ensu
  root.innerHTML=`<div data-busy="${busy}" class="shell ${panel?'compact':''}">${!panel?renderSidebar(orderedDevices(visibleDevices(),deviceOrder),d?.id,about?'about':settings?'settings':'devices',sidebarCollapsed):''}<main class="${about?'about-page':settings?'preferences-page':'devices-page'}"><header data-tauri-drag-region="deep"><div><h1>${about?t('main.c946c05ffe'):settings?t('main.57907a69fc'):panel?t('main.51da9693e6'):t('main.0542b7f634')}</h1></div></header>
  ${demo?`<div class="banner" data-tone="neutral">${t('main.7684d243f0', {p0: native&&!panel?`<button id="preview-center" class="preview-center-button">${t('main.779dbc8328')}</button>`:''})}</div>`:!native?`<div class="banner" data-tone="neutral">${t('main.d9ec9f1a38')}</div>`:''}
  ${deviceAlerts(scanError,error,notificationError,showStudioAlerts?(studioExtras.get(d!.id)??[]):[],showStudioAlerts&&studioFeedback?.id===d?.id?studioFeedback:null)}
- ${about?`${renderAppInfo(appVersion,updateCheck,native&&!demo,releaseOpenFailed)}${renderDiagnostics(diagnosticView,native&&!demo)}${catalogPanel()}`:settings?`${renderLanguageSettings(busy||refreshBusy)}${renderStartupSettings(startupState,native&&!demo)}${renderNotificationSettings(prefs,notificationEnvironment,notificationSettings)}`:`<div class="device-content">${d?'':emptyDevices(false,native&&!demo)}
+ ${about?`${renderAppInfo(appVersion,updateCheck,native&&!demo,releaseOpenFailed)}${renderDiagnostics(diagnosticView,native&&!demo)}${catalogPanel()}`:settings?`${renderGeneralSettings(startupState,native&&!demo,busy||refreshBusy,localStorage.getItem('center-material')==='solid')}${renderNotificationSettings(prefs,notificationEnvironment,notificationSettings)}`:`<div class="device-content">${d?'':emptyDevices(false,native&&!demo)}
  </div>${demo?`<section class="demo-controls"><button id="simulate-connect">${t('main.a50e428e63')}</button><button id="simulate-low">${t('main.27ddbfa1c4')}</button><button id="simulate-fail">${t('main.c545027a07')}</button></section>`:''}`}
  <div id="device-order-status" class="visually-hidden" role="status" aria-live="polite"></div></main></div>
  ${notice?`<div class="toast" role="status"><strong>${esc(notice.title)}</strong><p>${esc(notice.detail)}</p><button id="dismiss">${t('main.27413c3156')}</button></div>`:''}
 `;
  desktopLayout(d,r);quickLayout(d,r);extendedLayout(d,r);
- if(settings&&!panel)root.querySelector('main>header')?.insertAdjacentHTML('afterend',`<section class="card feature-card" id="appearance-settings" aria-labelledby="appearance-title"><h2 id="appearance-title">${t('main.57c622d704')}</h2>${settingRow({label:t('main.1090cc501b'),description:t('main.2ccd80fcfe'),icon:'theme',controlId:'center-material',content:selectControl({id:'center-material',label:t('main.1090cc501b'),describedBy:'center-material-description',value:localStorage.getItem('center-material')==='solid'?'solid':'native',options:[{value:'native',label:t('main.3e4c1fd5f9')},{value:'solid',label:t('main.773ab07d48')}]})})}</section>`);
  if(settings&&!panel)root.querySelector('main')?.insertAdjacentHTML('beforeend',`<p id="preferences-search-empty" class="preferences-search-empty" role="status" hidden>${t('main.d6f233acb7')}</p>`);
  if(d?.connected&&busy&&pendingControl)markSettingPending(root.querySelector('#'+pendingControl.id)?.closest('.feature-row,.setting-line')??null);
  if(d&&batterySlots(d.kind).length===1){const ring=root.querySelector('.device-content .battery-ring'),tile=root.querySelector(panel?'.device-tile':'.device-summary');if(ring&&tile){tile.append(ring);tile.classList.add('has-battery-ring');root.querySelector(panel?'.quick-battery':'.battery-line')?.remove();}}
@@ -597,7 +595,7 @@ function render(ensureDevice=true){if(ensureDevice)queueMicrotask(()=>{void ensu
  }
  if(refreshBusy&&d?.connected)root.querySelector('#device-connections h2,#studio-connections h2')?.insertAdjacentHTML('beforeend',`<span class="heading-loading" role="status" aria-label="${t('main.f5a28f2151')}">${starRing()}</span>`);
  // Automatic refresh is shared by every product layout.
- root.querySelectorAll('#read,#scan,#scan-empty,#retry-scan,#probe,#studio-probe,#supported-probe,#refresh-connections,#quick-theme,#quick-notify,#notification-refresh,.sample,.quick-battery>.section-heading>.muted').forEach(e=>e.remove());
+ root.querySelectorAll('#read,#scan,#scan-empty,#retry-scan,#probe,#studio-probe,#supported-probe,#refresh-connections,#quick-theme,#quick-notify,.sample,.quick-battery>.section-heading>.muted').forEach(e=>e.remove());
  if(panel&&!d){const host=root.querySelector('.device-content');if(host)host.innerHTML=historyCards();}
  if(!d&&scanning){const host=root.querySelector('.device-content');if(host)host.innerHTML=`<section class="card empty">${loadingStatus(t('main.1dd8638c9f'),'medium')}</section>`;}
  if(panel&&d){const tile=root.querySelector('.device-tile');tile?.classList.add('connected-product');}
@@ -644,6 +642,13 @@ function applyLanguage(){
  document.title=t(panel?'window.center':noticeWindow?'window.notice':'window.main');
  render(false);
  void syncNativeLanguage();
+}
+function saveNotificationPreference(next:Preferences,refresh:boolean){
+ try{
+  localStorage.setItem('preferences',JSON.stringify(next));
+  prefs=next;
+ }catch{error=t('preferences.saveError');refresh=true}
+ if(refresh)render(false);
 }
 function bind(){
  const language=document.querySelector<HTMLSelectElement>('#display-language');
@@ -696,15 +701,28 @@ function bind(){
  document.querySelectorAll<HTMLButtonElement>('[data-catalog-device]').forEach(b=>b.onclick=()=>{settingSearch='';about=false;settings=false;selectProduct(b.dataset.catalogDevice!);pageScroller()?.scrollTo({top:0});document.getElementById('read')?.focus({preventScroll:true})});
  document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach(b=>b.onclick=()=>{if(!about&&!settings&&selected===b.dataset.device)return;settingSearch='';about=false;settings=false;selectProduct(b.dataset.device!);pageScroller()?.scrollTo({top:0,behavior:'instant'});[...document.querySelectorAll<HTMLButtonElement>('[data-device]')].find(item=>item.dataset.device===b.dataset.device)?.focus({preventScroll:true})});
  on('about',()=>{if(about)return;settingSearch='';about=true;settings=false;catalogOpen=true;render();void diagnosticAction('refresh');pageScroller()?.scrollTo({top:0,behavior:'instant'})});on('settings',()=>{if(settings)return;settingSearch='';about=false;settings=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'});void notificationAction('refresh');void syncStartup()});on('device-page',()=>{if(!about&&!settings)return;settingSearch='';about=false;settings=false;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});
- for(const action of ['refresh','test','open-settings'] as const)on('notification-'+action,()=>{void notificationAction(action)});
- document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{const key=input.dataset.notificationPreference as NotificationPreference;prefs[key]=input.checked;localStorage.setItem('preferences',JSON.stringify(prefs))});
+ for(const action of ['test','open-settings'] as const)on('notification-'+action,()=>{void notificationAction(action)});
+ document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{
+  const key=input.dataset.notificationPreference as NotificationPreference;
+  saveNotificationPreference({...prefs,[key]:input.checked},key==='low');
+ });
+ const threshold=document.querySelector<HTMLSelectElement>('#low-threshold');
+ if(threshold)threshold.onchange=()=>{
+  const value=Number(threshold.value);
+  if(prefs.low&&isLowThreshold(value))saveNotificationPreference({...prefs,lowThreshold:value},true);
+ };
  on('startup-retry',()=>{void syncStartup()});
  const startupInput=document.getElementById('startup-enabled') as HTMLInputElement|null;
  if(startupInput)startupInput.onchange=()=>{void syncStartup(startupInput.checked)};
  on('dismiss',()=>{notice=null;render();if(native&&noticeWindow)void invoke('hide_window')});
  const material=document.querySelector<HTMLSelectElement>('#center-material');
- if(material)material.onchange=()=>{localStorage.setItem('center-material',material.value);void syncCenterMaterial()?.catch(()=>{error=t('main.2ccd80fcfe');render(false)})};
- on('simulate-connect',()=>acceptDevices(devices.map(x=>x.id===current()?.id?{...x,connected:!x.connected}:x)));on('simulate-low',()=>{const d=current();if(d){const r={...(isExtended(d.kind)?demoSupportedReading(d.kind):{model:d.kind==='studio'?'BTFM0001':'BTFT0017',firmware:t('main.193538685f'),eq:null,presets:[]}),battery:[15,15,18,null],sampled:Date.now()} as Reading;readings.set(d.id,r);tracker.battery(d,r,prefs).forEach(announce);render()}});on('simulate-fail',()=>{const d=current();if(d)readings.delete(d.id);error=t('main.6cc4d95158');render()});
+ if(material)material.onchange=()=>{
+  try{
+   localStorage.setItem('center-material',material.value);
+   void syncCenterMaterial()?.catch(()=>{error=t('preferences.materialError');render(false)});
+  }catch{error=t('preferences.saveError');render(false)}
+ };
+ on('simulate-connect',()=>acceptDevices(devices.map(x=>x.id===current()?.id?{...x,connected:!x.connected}:x)));on('simulate-low',()=>{const d=current();if(d){const r={...(isExtended(d.kind)?demoSupportedReading(d.kind):{model:d.kind==='studio'?'BTFM0001':'BTFT0017',firmware:t('main.193538685f'),eq:null,presets:[]}),battery:[Math.min(15,prefs.lowThreshold),15,18,null],sampled:Date.now()} as Reading;readings.set(d.id,r);tracker.battery(d,r,prefs).forEach(announce);render()}});on('simulate-fail',()=>{const d=current();if(d)readings.delete(d.id);error=t('main.6cc4d95158');render()});
 }
 window.addEventListener('languagechange',()=>{if(readLanguagePreference()==='system')applyLanguage()});
 window.addEventListener('storage',event=>{

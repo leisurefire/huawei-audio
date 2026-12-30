@@ -35,9 +35,26 @@ mod clip2;
 async fn probe_clip2_extra(id:String,key:String)->Result<supported::Update,String>{
  tauri::async_runtime::spawn_blocking(move||device_io::read(format!("clip2_extra:{key}:{id}"),||{let _operation=control::Operation::acquire()?;supported::probe_clip2_extra(&id,&key)})).await.map_err(|e|e.to_string())?
 }
+// Only the main webview owns low-battery reminders. Forward the reading
+// from a Control Center probe without opening another Bluetooth session.
+fn forward_panel_reading(window: &tauri::WebviewWindow, id: &str, reading: &bluetooth::Reading) {
+    if window.label() == "center" && !preview_mode() {
+        let _ = window.emit_to("main", "reading", serde_json::json!({
+            "id": id, "result": { "Ok": reading }
+        }));
+    }
+}
 #[tauri::command]
-async fn probe_supported(id:String)->Result<supported::Snapshot,String>{
- tauri::async_runtime::spawn_blocking(move||device_io::read(format!("probe_supported:{id}"),||{let _operation=control::Operation::acquire()?;supported::probe(&id)})).await.map_err(|e|e.to_string())?
+async fn probe_supported(window: tauri::WebviewWindow, id: String) -> Result<supported::Snapshot, String> {
+    let target = id.clone();
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
+        device_io::read(format!("probe_supported:{id}"), || {
+            let _operation = control::Operation::acquire()?;
+            supported::probe(&id)
+        })
+    }).await.map_err(|e| e.to_string())??;
+    forward_panel_reading(&window, &target, &snapshot.reading);
+    Ok(snapshot)
 }
 #[tauri::command]
 async fn set_supported(id:String,key:String,value:u8,expected:u8,expected_mode:Option<u8>)->Result<supported::Update,String>{
@@ -220,7 +237,17 @@ fn show(app: &tauri::AppHandle, label: &str) {
     }
 }
 #[tauri::command]
-async fn probe_studio(id:String)->Result<studio::Snapshot,String>{tauri::async_runtime::spawn_blocking(move||device_io::read(format!("probe_studio:{id}"),||{let _operation=control::Operation::acquire()?;studio::probe(&id)})).await.map_err(|e|e.to_string())?}
+async fn probe_studio(window: tauri::WebviewWindow, id: String) -> Result<studio::Snapshot, String> {
+    let target = id.clone();
+    let snapshot = tauri::async_runtime::spawn_blocking(move || {
+        device_io::read(format!("probe_studio:{id}"), || {
+            let _operation = control::Operation::acquire()?;
+            studio::probe(&id)
+        })
+    }).await.map_err(|e| e.to_string())??;
+    forward_panel_reading(&window, &target, &snapshot.reading);
+    Ok(snapshot)
+}
 #[tauri::command]
 async fn set_studio(id:String,key:String,value:u8,expected:u8,expected_mode:u8)->Result<studio::SettingUpdate,String>{tauri::async_runtime::spawn_blocking(move||{let _g=device_io::foreground(&id)?;let _operation=control::Operation::acquire()?;studio::set(&id,&key,value,expected,expected_mode)}).await.map_err(|e|e.to_string())?}
 #[tauri::command]

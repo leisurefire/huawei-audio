@@ -43,7 +43,7 @@ test('failed writes show unknown state and retry reads actual state without writ
  const toggle=page.getByRole('switch',{name:'开机自启',exact:true});
  await expect(toggle).toBeEnabled();await page.evaluate(()=>{(window as any).failStartup=true});
  await toggle.click();await expect(toggle).toBeDisabled();
- await expect(page.locator('section[aria-labelledby="startup-title"] [role=alert]')).toContainText('系统拒绝写入');
+ await expect(page.locator('#startup-settings [role=alert]')).toContainText('系统拒绝写入');
  await page.evaluate(()=>{const w=window as any;w.failStartup=false;w.startup=true});
  await page.locator('#startup-retry').click();await expect(toggle).toBeChecked();await expect(toggle).toBeEnabled();
  expect(await page.evaluate(()=>(window as any).startupCalls)).toEqual([true]);

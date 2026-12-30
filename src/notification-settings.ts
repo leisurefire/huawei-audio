@@ -1,10 +1,11 @@
 import {localizeDiagnostic} from './diagnostic-copy.ts';
 import {t} from './i18n.ts';
 import {starRing} from './ui/loading.ts';
-import {switchControl} from './ui/controls.ts';
+import {switchControl,selectControl} from './ui/controls.ts';
 import {settingRow} from './ui/setting-row.ts';
 import {escapeHtml as esc} from './ui/html.ts';
-import type {Preferences} from './model.ts';
+import {lowThresholds,type Preferences} from './model.ts';
+import type {IconName} from './icons.ts';
 
 export type NotificationEnvironment = 'native'|'browser'|'preview';
 export type NotificationAction = 'refresh'|'test'|'open-settings';
@@ -86,10 +87,21 @@ export function notificationTestFeedback(result:unknown):string {
  return t('notification_settings.9a8a557510');
 }
 
-export function renderNotificationSettings(prefs:Pick<Preferences,NotificationPreference>,environment:NotificationEnvironment,state:NotificationSettingsState):string {
+export function renderNotificationSettings(prefs:Pick<Preferences,NotificationPreference|'lowThreshold'>,environment:NotificationEnvironment,state:NotificationSettingsState):string {
  const copy=notificationStatusCopy(environment,state.status);
  const statusCopy=state.busy==='refresh'?{...copy,title:t('notification_settings.cddaf0e579')}:copy;
  const disabled=(action:NotificationAction)=>notificationActionAllowed(action,environment,state)?'':' disabled';
- const choices:[NotificationPreference,string,string][]=[['connected',t('notification_settings.a436154184'),t('notification_settings.b31311a385')],['disconnected',t('notification_settings.33f4195f62'),t('notification_settings.a9a928e430')],['low',t('notification_settings.2974f97b5a'),t('notification_settings.07f4f7f144')]];
- return `<section id="notification-settings" class="card feature-card notification-settings" aria-labelledby="notification-settings-title"><div class="section-heading"><h2 id="notification-settings-title">${t('notification_settings.f48f870e1f')}</h2><button id="notification-refresh" aria-busy="${state.busy==='refresh'}"${disabled('refresh')}>${state.busy==='refresh'?starRing()+t('notification_settings.d302f90b09'):t('notification_settings.802a407c77')}</button></div><div class="notification-permission" data-tone="${statusCopy.tone}" role="status" aria-live="polite"><strong>${state.busy==='refresh'?starRing():''}${esc(statusCopy.title)}</strong><p class="muted">${esc(statusCopy.detail)}</p></div><div class="notification-preferences">${choices.map(([key,label,description])=>settingRow({label,description,controlId:`notification-pref-${key}`,content:switchControl({id:`notification-pref-${key}`,label,describedBy:`notification-pref-${key}-description`,data:{'notification-preference':key},checked:prefs[key]})})).join('')}</div><div class="notification-actions"><button id="notification-open-settings" aria-busy="${state.busy==='open-settings'}"${disabled('open-settings')}>${t('notification_settings.a0825d91f7', {p10: state.busy==='open-settings'?starRing():''})}</button><button id="notification-test" aria-busy="${state.busy==='test'}"${disabled('test')}>${state.busy==='test'?starRing()+t('notification_settings.26ef00b7d0'):t('notification_settings.a6df8d6615')}</button></div>${state.error?`<p class="notification-result is-error" role="alert">${esc(localizeDiagnostic(state.error))}</p>`:''}${state.feedback?`<p class="notification-result" role="status">${esc(localizeDiagnostic(state.feedback))}</p>`:''}</section>`;
+ const choices:[NotificationPreference,IconName,string,string][]=[
+  ['connected','bluetooth',t('notification_settings.a436154184'),t('notification_settings.b31311a385')],
+  ['disconnected','disconnected',t('notification_settings.33f4195f62'),t('notification_settings.a9a928e430')],
+  ['low','battery',t('notification_settings.2974f97b5a'),t('notification_settings.07f4f7f144',{level:prefs.lowThreshold})],
+ ];
+ const thresholds=settingRow({
+  label:t('notification.threshold'),icon:'bell',controlId:'low-threshold',
+  content:selectControl({
+   id:'low-threshold',label:t('notification.threshold'),disabled:!prefs.low,value:prefs.lowThreshold,
+   options:lowThresholds.map(value=>({value,label:value+'%'})),
+  }),
+ });
+ return `<section id="notification-settings" class="card feature-card notification-settings" aria-labelledby="notification-settings-title"><h2 id="notification-settings-title">${t('notification_settings.f48f870e1f')}</h2><div class="notification-permission" data-tone="${statusCopy.tone}" role="status" aria-live="polite"><strong>${state.busy==='refresh'?starRing():''}${esc(statusCopy.title)}</strong><p class="muted">${esc(statusCopy.detail)}</p></div><div class="notification-preferences">${choices.map(([key,icon,label,description])=>settingRow({icon,label,description,controlId:`notification-pref-${key}`,content:switchControl({id:`notification-pref-${key}`,label,describedBy:`notification-pref-${key}-description`,data:{'notification-preference':key},checked:prefs[key]})})).join('')}${thresholds}</div><div class="notification-actions"><button id="notification-open-settings" aria-busy="${state.busy==='open-settings'}"${disabled('open-settings')}>${t('notification_settings.a0825d91f7', {p10: state.busy==='open-settings'?starRing():''})}</button><button id="notification-test" aria-busy="${state.busy==='test'}"${disabled('test')}>${state.busy==='test'?starRing()+t('notification_settings.26ef00b7d0'):t('notification_settings.a6df8d6615')}</button></div>${state.error?`<p class="notification-result is-error" role="alert">${esc(localizeDiagnostic(state.error))}</p>`:''}${state.feedback?`<p class="notification-result" role="status">${esc(localizeDiagnostic(state.feedback))}</p>`:''}</section>`;
 }

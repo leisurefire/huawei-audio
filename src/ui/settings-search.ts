@@ -8,7 +8,7 @@ export function filterSettings(root:ParentNode,query:string):void {
  const matches=(value:string|null|undefined)=>!q||(value??'').toLocaleLowerCase().includes(q);
  const cards=[...page.querySelectorAll<HTMLElement>(':scope>.desktop-scroll>.card')];
  for(const card of cards){
-  const rows=[...card.querySelectorAll<HTMLElement>('.feature-row,.setting-line')];
+  const rows=[...card.querySelectorAll<HTMLElement>('.preference-item,.notification-preferences>.feature-row')];
   const groupMatch=matches(card.querySelector('h2')?.textContent)
    ||(q&&[...card.querySelectorAll('.notification-permission,.notification-result,.notification-actions')].some(item=>matches(item.textContent)));
   for(const row of rows)row.hidden=!!q&&!groupMatch&&!matches(row.textContent);

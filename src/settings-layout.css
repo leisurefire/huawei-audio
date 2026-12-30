@@ -7,6 +7,9 @@
 .shell .card.feature-card h2>.ui-icon{display:none}
 .shell .card .feature-row{min-height:var(--settings-row);padding:10px 0;margin:0;gap:12px;border-radius:0;font-size:var(--settings-body);line-height:var(--settings-line);font-weight:400;letter-spacing:normal}
 .shell .card .feature-row:last-child{border-bottom:0}
+.preference-item:has(~.preference-item:not([hidden])){border-bottom:1px solid var(--line)}
+.preferences-page .feature-label>.ui-icon,#local-diagnostics .feature-label>.ui-icon{color:var(--muted)}
+.shell .notification-preferences .feature-row:not(:has(~.feature-row:not([hidden]))){border-bottom:0}
 .shell .card .feature-row>.muted{font-size:var(--settings-body);line-height:var(--settings-line);margin:0;text-align:right;max-width:58%;overflow-wrap:anywhere}
 .shell .card .feature-label{gap:12px;line-height:var(--settings-line);min-width:0}
 .shell .card .feature-label>span{font-weight:400}
