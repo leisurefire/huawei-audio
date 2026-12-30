@@ -10,7 +10,7 @@ async function setup(page:Page,preview=false){
    if(command==='autostart_status')return false;
    if(command==='list_devices')return [];
    if(command==='device_events')return {events:[],cursor:0};
-   if(command==='notification_status'){w.notificationCalls.push(command);if(w.failNotificationStatus)throw Error('通知查询暂时失败');return structuredClone(w.notificationStatus)}
+   if(command==='notification_status'){w.notificationCalls.push(command);if(w.holdStatus)await new Promise(resolve=>w.releaseStatus=()=>{w.holdStatus=false;resolve(true)});if(w.failNotificationStatus)throw Error('通知查询暂时失败');return structuredClone(w.notificationStatus)}
    if(command==='test_notification'){w.notificationCalls.push(command);if(w.failNotificationTest)throw Error('测试通知未提交：系统拒绝');if(w.holdNotificationTest)return new Promise(resolve=>w.resolveNotificationTest=()=>resolve('submitted-to-windows'));return 'submitted-to-windows'}
    if(command==='open_notification_settings'){w.notificationCalls.push(command);return null}
    if(command==='send_notification'){w.notificationCalls.push(command);throw Error('不得自动发送通知')}
@@ -34,6 +34,29 @@ test('notification settings do not send automatically and an explicit test repor
  await expect(page.locator('#notification-test .star-ring')).toHaveCount(0);await expect(page.locator('#notification-test')).toHaveAttribute('aria-busy','false');
  expect(await page.evaluate(()=>(window as any).notificationCalls.filter((x:string)=>x==='test_notification'))).toHaveLength(1);
  await page.reload();await page.locator('#settings').click();await expect(page.getByRole('switch',{name:'设备断开',exact:true})).not.toBeChecked();
+});
+
+test('an asynchronous permission refresh preserves input focus, selection and the mounted sidebar',async({page})=>{
+ await setup(page);await page.goto('/');await page.locator('#settings').click();
+ await expect(page.locator('#notification-test')).toBeEnabled();
+ await page.evaluate(()=>{
+  const w=window as any;
+  w.holdStatus=true;
+  w.changes=0;
+  w.observer=new MutationObserver((list)=>w.changes+=list.length);
+  w.observer.observe(document.querySelector('aside'),{attributes:true,subtree:true,childList:true});
+  window.dispatchEvent(new Event('focus'));
+ });
+ await expect(page.locator('#notification-test')).toBeDisabled();
+ const search=page.locator('#setting-search');
+ await search.fill('提醒');
+ await search.evaluate((el:HTMLInputElement)=>el.setSelectionRange(0,1));
+ await page.evaluate(()=>(window as any).releaseStatus());
+ await expect(page.locator('#notification-test')).toBeEnabled();
+ await expect(search).toBeFocused();
+ expect(await search.evaluate((el:HTMLInputElement)=>[el.selectionStart,el.selectionEnd])).toEqual([0,1]);
+ await expect(page.locator('#notification-pref-connected')).toBeHidden();
+ expect(await page.evaluate(()=>{const w=window as any;w.observer.disconnect();return w.changes})).toBe(0);
 });
 
 test('missing registration, first notification and Windows restrictions remain distinct',async({page})=>{

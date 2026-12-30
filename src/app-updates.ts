@@ -28,7 +28,7 @@ export function compareRelease(current:string,tag:unknown):UpdateCheck {
 export function renderAppInfo(version:string,check:UpdateCheck,native:boolean,openFailed:boolean){
  const busy=check.state==='busy',available=check.state==='available';
  const status=native?t(`updates.${check.state}`,'version' in check?{version:check.version}:{}):t('updates.preview');
- return `<section class="card about-card" aria-labelledby="app-title">
+ return `<section class="card about-card" id="app-info" aria-labelledby="app-title">
   <div class="app-identity"><img src="/app-icon.png" alt="" width="56" height="56"><div><h2 id="app-title">${t('main.e06ddf8080')}</h2>
    <p class="muted">${t('main.5f76b2bf82')} <span id="app-version">${esc(version)}</span></p></div>
    <button id="check-app-updates" aria-describedby="app-updates-status" aria-busy="${busy}" ${busy||!native?'disabled':''}>${busy?starRing():glyph('refresh')}${t('main.7f68ebad19')}</button>

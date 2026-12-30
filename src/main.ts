@@ -11,7 +11,8 @@ import './ui/text-interaction.ts';
 import {compareRelease,renderAppInfo,type UpdateCheck} from './app-updates.ts';
 import {emptyDevices,offlineActions} from './ui/connection-actions.ts';
 import {version as appVersion} from '../src-tauri/tauri.conf.json';
-import type {StartupState} from './startup-settings.ts';
+import {renderStartupSettings,type StartupState} from './startup-settings.ts';
+import {enhanceControls} from './components.ts';
 import {renderDiagnostics,type DiagnosticStatus,type DiagnosticView} from './diagnostics.ts';
 import {starRing,loadingStatus,markSettingPending} from './ui/loading.ts';
 import {settingRow} from './ui/setting-row.ts';
@@ -72,10 +73,34 @@ let prefs=preferences(localStorage.getItem('preferences')),devices:Device[]=[],s
 const sidebarCollapsedKey='sidebar-collapsed-v1';
 let sidebarCollapsed=localStorage.getItem(sidebarCollapsedKey)==='true',settingSearch='';
 let refreshBusy=false;
+// Native responses may arrive after navigation. Only patch their own mounted
+// section, leaving device lists, catalog images and unrelated controls alone.
+function updateSection(id:string,markup:()=>string,bindSection:()=>void){
+ const current=document.getElementById(id);
+ if(!current)return;
+ const template=document.createElement('template');
+ template.innerHTML=markup();
+ patch(current,template.content.firstElementChild!);
+ enhanceControls(current);
+ bindSection();
+ if(settings&&settingSearch)filterSettings(document,settingSearch);
+}
+function updateAppInfo(){
+ updateSection('app-info',()=>renderAppInfo(appVersion,updateCheck,native&&!demo,releaseOpenFailed),bindAppInfo);
+}
+function updateDiagnostics(){
+ updateSection('local-diagnostics',()=>renderDiagnostics(diagnosticView,native&&!demo),bindDiagnostics);
+}
+function updateStartup(){
+ updateSection('startup-settings',()=>renderStartupSettings(startupState,native&&!demo),bindStartup);
+}
+function updateNotifications(){
+ updateSection('notification-settings',()=>renderNotificationSettings(prefs,notificationEnvironment,notificationSettings),bindNotifications);
+}
 let updateCheck:UpdateCheck={state:'idle'},releaseOpenFailed=false;
 async function checkForUpdates(){
  if(!native||demo||!about||updateCheck.state==='busy')return;
- updateCheck={state:'busy'};releaseOpenFailed=false;render(false);
+ updateCheck={state:'busy'};releaseOpenFailed=false;updateAppInfo();
  try{
   updateCheck=compareRelease(appVersion,await invoke('check_app_update'));
  }catch(e){
@@ -83,7 +108,7 @@ async function checkForUpdates(){
  }
  if(about){
   const restore=document.activeElement===document.body;
-  render(false);
+  updateAppInfo();
   if(restore)document.getElementById('check-app-updates')?.focus({preventScroll:true});
  }
 }
@@ -91,7 +116,7 @@ async function openReleases(){
  if(!native||demo||!about)return;
  try{await invoke('open_app_releases');releaseOpenFailed=false}
  catch{releaseOpenFailed=true}
- if(about)render(false);
+ if(about)updateAppInfo();
 }
 async function openBluetoothSettings(){
  if(!native||demo)return;
@@ -101,11 +126,11 @@ async function openBluetoothSettings(){
 let diagnosticView:DiagnosticView={status:null,busy:false,error:''};
 async function diagnosticAction(action:'refresh'|'set'|'open',enabled?:boolean){
  if(!native||demo||diagnosticView.busy)return;
- diagnosticView.busy=true;diagnosticView.error='';render();
+ diagnosticView.busy=true;diagnosticView.error='';updateDiagnostics();
  try{
   if(action==='open')await invoke('open_diagnostic_directory');
   diagnosticView.status=await invoke<DiagnosticStatus>(action==='set'?'set_diagnostic_logging':'diagnostic_status',action==='set'?{enabled}:{});
- }catch(e){diagnosticView.error=localizeDiagnostic(String(e))}finally{diagnosticView.busy=false;render()}
+ }catch(e){diagnosticView.error=localizeDiagnostic(String(e))}finally{diagnosticView.busy=false;updateDiagnostics()}
 }
 let pendingEq:number|null=null;
 const isIoDeferred=(e:unknown)=>/EARPAN_IO_DEFERRED|设备操作正在进行|另一个耳畔读取、观察或控制操作正在进行/.test(String(e));
@@ -162,19 +187,20 @@ const notificationEnvironment=demo?'preview':native?'native':'browser';
 const startupState:StartupState={enabled:null,busy:false,error:''};
 async function syncStartup(enabled?:boolean){
  if(!native||demo||startupState.busy)return;
- startupState.busy=true;startupState.error='';render();
+ startupState.busy=true;startupState.error='';updateStartup();
  try{
   const result=enabled===undefined?await invoke<unknown>('autostart_status'):await invoke<unknown>('set_autostart',{enabled});
   if(typeof result!=='boolean')throw Error(t('main.9d9231d89a'));
   startupState.enabled=result;
  }catch(e){
   startupState.enabled=null;startupState.error=t('main.3570077ee6')+localizeDiagnostic(String(e));
- }finally{startupState.busy=false;render();}
+ }finally{startupState.busy=false;updateStartup();}
 }
 const notificationSettings:NotificationSettingsState={status:null,busy:null,error:'',feedback:''};
 async function notificationAction(action:NotificationAction){
  if(!notificationActionAllowed(action,notificationEnvironment,notificationSettings))return;
- const focused=document.activeElement?.id;notificationSettings.busy=action;notificationSettings.error='';notificationSettings.feedback='';render();
+ const focused=action==='refresh'?undefined:document.activeElement?.id;
+ notificationSettings.busy=action;notificationSettings.error='';notificationSettings.feedback='';updateNotifications();
  try{
   if(action==='refresh')notificationSettings.status=parseNotificationStatus(await invoke('notification_status'));
   else if(action==='test'){
@@ -182,7 +208,10 @@ async function notificationAction(action:NotificationAction){
    notificationSettings.status=parseNotificationStatus(await invoke('notification_status'));
   }else {await invoke('open_notification_settings');notificationSettings.feedback=t('main.0a275af9c8')}
  }catch(e){notificationSettings.error=localizeDiagnostic(String(e));if(action==='refresh')notificationSettings.status=null;}
- finally{notificationSettings.busy=null;render();if(focused)document.getElementById(focused)?.focus({preventScroll:true})}
+ finally{
+  notificationSettings.busy=null;updateNotifications();
+  if(focused&&document.activeElement===document.body)document.getElementById(focused)?.focus({preventScroll:true});
+ }
 }
 const features=new Map<string,Features>();
 const studios=new Map<string,StudioSnapshot>();
@@ -649,8 +678,8 @@ function saveNotificationPreference(next:Preferences,refresh:boolean){
  try{
   localStorage.setItem('preferences',JSON.stringify(next));
   prefs=next;
- }catch{error=t('preferences.saveError');refresh=true}
- if(refresh)render(false);
+ }catch{error=t('preferences.saveError');render(false);return}
+ if(refresh)updateNotifications();
 }
 function focusCatalog(){
  if(!catalogOpen){catalogOpen=true;render(false)}
@@ -675,19 +704,42 @@ if(!panel&&!noticeWindow)document.addEventListener('keydown',event=>{
  const input=document.querySelector<HTMLInputElement>('#setting-search');
  if(about||input)handleSearchKeys(event,()=>about?focusCatalog():focusSearch(input));
 });
+function bindAppInfo(){
+ on('check-app-updates',()=>void checkForUpdates());
+ on('open-app-releases',()=>void openReleases());
+}
+function bindDiagnostics(){
+ on('diagnostics-refresh',()=>void diagnosticAction('refresh'));
+ on('diagnostics-open',()=>void diagnosticAction('open'));
+ const diagnosticSwitch=document.getElementById('diagnostics-enabled') as HTMLInputElement|null;if(diagnosticSwitch)diagnosticSwitch.onchange=()=>void diagnosticAction('set',diagnosticSwitch.checked);
+}
+function bindNotifications(){
+ for(const action of ['test','open-settings'] as const)on('notification-'+action,()=>{void notificationAction(action)});
+ document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{
+  const key=input.dataset.notificationPreference as NotificationPreference;
+  saveNotificationPreference({...prefs,[key]:input.checked},key==='low');
+ });
+ const threshold=document.querySelector<HTMLSelectElement>('#low-threshold');
+ if(threshold)threshold.onchange=()=>{
+  const value=Number(threshold.value);
+  if(prefs.low&&isLowThreshold(value))saveNotificationPreference({...prefs,lowThreshold:value},true);
+ };
+}
+function bindStartup(){
+ on('startup-retry',()=>{void syncStartup()});
+ const startupInput=document.getElementById('startup-enabled') as HTMLInputElement|null;
+ if(startupInput)startupInput.onchange=()=>{void syncStartup(startupInput.checked)};
+}
 function bind(){
  const language=document.querySelector<HTMLSelectElement>('#display-language');
  if(language)language.onchange=()=>{try{saveLanguagePreference(languagePreference(language.value));applyLanguage()}catch{error=t('language.saveError');render(false)}};
 
  document.querySelectorAll<HTMLButtonElement>('[data-clip2-probe]').forEach(button=>button.onclick=()=>void probeClip2Extra(button.dataset.clip2Probe!));
- on('check-app-updates',()=>void checkForUpdates());
- on('open-app-releases',()=>void openReleases());
+ bindAppInfo();
  on('open-bluetooth',()=>void openBluetoothSettings());
  on('browse-products',()=>showAbout(true));
  on('catalog-toggle',()=>{catalogOpen=!catalogOpen;render(false)});
- on('diagnostics-refresh',()=>void diagnosticAction('refresh'));
- on('diagnostics-open',()=>void diagnosticAction('open'));
- const diagnosticSwitch=document.getElementById('diagnostics-enabled') as HTMLInputElement|null;if(diagnosticSwitch)diagnosticSwitch.onchange=()=>void diagnosticAction('set',diagnosticSwitch.checked);
+ bindDiagnostics();
  syncCenterDrag();
  for(const id of ['sidebar-devices','recent-devices']){const list=document.getElementById(id);if(list)bindDeviceReorder(list,reorderDevice);}
  document.querySelectorAll('[data-sort-device]').forEach(item=>item.setAttribute('aria-keyshortcuts','Alt+ArrowUp Alt+ArrowDown'));
@@ -730,19 +782,8 @@ function bind(){
  });
  on('about',()=>{if(!about)showAbout()});
  on('settings',()=>{if(settings)return;settingSearch='';about=false;settings=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'});void notificationAction('refresh');void syncStartup()});on('device-page',()=>{if(!about&&!settings)return;settingSearch='';about=false;settings=false;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});
- for(const action of ['test','open-settings'] as const)on('notification-'+action,()=>{void notificationAction(action)});
- document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{
-  const key=input.dataset.notificationPreference as NotificationPreference;
-  saveNotificationPreference({...prefs,[key]:input.checked},key==='low');
- });
- const threshold=document.querySelector<HTMLSelectElement>('#low-threshold');
- if(threshold)threshold.onchange=()=>{
-  const value=Number(threshold.value);
-  if(prefs.low&&isLowThreshold(value))saveNotificationPreference({...prefs,lowThreshold:value},true);
- };
- on('startup-retry',()=>{void syncStartup()});
- const startupInput=document.getElementById('startup-enabled') as HTMLInputElement|null;
- if(startupInput)startupInput.onchange=()=>{void syncStartup(startupInput.checked)};
+ bindNotifications();
+ bindStartup();
  on('dismiss',()=>{notice=null;render();if(native&&noticeWindow)void invoke('hide_window')});
  const material=document.querySelector<HTMLSelectElement>('#center-material');
  if(material)material.onchange=()=>{
