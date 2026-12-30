@@ -5,7 +5,13 @@ export function reconcile(parent:Element,next:Element){
  for(const fresh of desired){
   let old=cursor;
   const identity=key(fresh);
-  if(identity){const found=Array.from(parent.childNodes).find(n=>key(n)===identity||(fresh instanceof HTMLSelectElement&&n instanceof Element&&n.querySelector('select')?.id===identity));if(found){old=found; if(old!==cursor)parent.insertBefore(old,cursor)}else{parent.insertBefore(fresh.cloneNode(true),cursor);continue}}
+  if(identity){
+   const matches=(n:Node)=>key(n)===identity||(fresh instanceof HTMLSelectElement&&n instanceof Element&&n.classList.contains('select-control')&&n.querySelector('select')?.id===identity);
+   // Most lists keep their order. Only search unconsumed siblings on a move.
+   while(old&&!matches(old))old=old.nextSibling;
+   if(!old){parent.insertBefore(fresh.cloneNode(true),cursor);continue}
+   if(old!==cursor)parent.insertBefore(old,cursor);
+  }
   if(!old){parent.append(fresh.cloneNode(true));continue}
   if(old instanceof Element&&old.classList.contains('select-control')&&fresh instanceof HTMLSelectElement){
    const select=old.querySelector('select')!;patch(select,fresh);const value=old.querySelector('.select-value');if(value&&value.textContent!==select.selectedOptions[0]?.textContent)value.textContent=select.selectedOptions[0]?.textContent??'';old.classList.toggle('is-disabled',select.disabled);
@@ -15,7 +21,7 @@ export function reconcile(parent:Element,next:Element){
  }
  while(cursor){const next=cursor.nextSibling;cursor.remove();cursor=next}
 }
-function patch(old:Node,fresh:Node){
+export function patch(old:Node,fresh:Node){
  if(old instanceof Element&&fresh instanceof Element){
   const control=old instanceof HTMLSelectElement;
   for(const attr of Array.from(old.attributes)){if(old instanceof HTMLDialogElement&&attr.name==='open')continue;if(control&&['data-enhanced','aria-haspopup','aria-expanded','aria-controls','aria-activedescendant'].includes(attr.name))continue;if(!fresh.hasAttribute(attr.name))old.removeAttribute(attr.name)}

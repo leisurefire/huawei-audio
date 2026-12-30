@@ -1,9 +1,19 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
-import {acceptsEvent,mergeBatteryEvent,validAnc,type DeviceEvent} from '../src/events.ts';
+import {acceptsEvent,mergeBatteryEvent,readingChange,validAnc,type DeviceEvent} from '../src/events.ts';
 import {chargingLabel,type Device,type Reading} from '../src/model.ts';
 const device:Device={id:'fixture',kind:'freeclip',name:'Fixture',connected:true};
 const event:DeviceEvent={id:'fixture',model:'BTFT0017',sequence:1,sampled:2000,battery:[70,null,null,null],charging:true,anc:null,in_ear:null,peers_changed:false};
 const reading:Reading={model:'BTFT0017',firmware:'fixture',battery:[80,80,79,60],charging:null,eq:9,presets:[1,9],sampled:1000};
+test('reading updates distinguish timestamps, charge, identity and EQ options',()=>{
+ assert.equal(readingChange(undefined,reading),'full');
+ assert.equal(readingChange(reading,{...structuredClone(reading),sampled:2000}),'none');
+ for(const patch of [{charging:true},{charging:false},{battery:[80,80,79,0]},{battery:[80,80,79]}]){
+  assert.equal(readingChange(reading,{...reading,...patch}),'battery');
+ }
+ for(const patch of [{firmware:'v2'},{model:'other'},{appearance:{model_id:'00003B',color_id:'02'}},{eq:1},{presets:[9,1]},{presets:[]}]){
+  assert.equal(readingChange(reading,{...reading,...patch}),'full');
+ }
+});
 test('charging unknown is distinct from an explicit not-charging state',()=>{assert.equal(chargingLabel(),'充电状态未知');assert.equal(chargingLabel(reading),'充电状态未知');assert.equal(chargingLabel({...reading,charging:false}),'未在充电');assert.equal(chargingLabel({...reading,charging:true}),'正在充电')});
 test('events require current connection epoch, exact model and bounded age',()=>{
  assert.equal(acceptsEvent(event,device,1000,3000),true);

@@ -45,17 +45,19 @@ export function enhanceSelects(root:ParentNode=document):void {
   let opened=false,active=-1,menu:HTMLDivElement|null=null,signature='';
   let search='',lastKey=0;
   const sync=()=>{
-   trigger.disabled=select.disabled;
+   if(trigger.disabled!==select.disabled)trigger.disabled=select.disabled;
    if(select.id){
-    trigger.id=select.id+'-trigger';
+    if(trigger.id!==select.id+'-trigger')trigger.id=select.id+'-trigger';
     for(const label of Array.from(select.labels??[]))if(label.htmlFor===select.id)label.htmlFor=trigger.id;
    }
    for(const attr of ['aria-label','aria-describedby','aria-labelledby']){
     const text=select.getAttribute(attr);
+    if(text===trigger.getAttribute(attr))continue;
     if(text)trigger.setAttribute(attr,text);else trigger.removeAttribute(attr);
    }
-   value.textContent=select.selectedOptions[0]?.textContent??'';
-   wrap.title=value.textContent;
+   const caption=select.selectedOptions[0]?.textContent??'';
+   if(value.textContent!==caption)value.textContent=caption;
+   if(wrap.title!==caption)wrap.title=caption;
    wrap.classList.toggle('is-disabled',select.disabled);
    // Refreshed options must not leave actionable stale menu items behind.
    if(opened&&(select.disabled||signature!==optionSignature(select)))closeMenu();

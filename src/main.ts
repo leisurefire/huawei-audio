@@ -30,7 +30,7 @@ import {createCenterMotion,type Edge} from './center-motion';
 import {renderProductCatalog} from './product-catalog';
 import {enterSurface,exitSurface} from './motion';
 import {productImage,installArtworkFallbacks} from './appearance';
-import {reconcile} from './reconcile';
+import {patch,reconcile} from './reconcile';
 import {peerCards,peerSheet,peerActionPendingText,loadRecords,connectedFirst} from './devices';
 import {studioCards,demoStudio,mergeStudioSetting,invalidateStudioSetting,type StudioSnapshot,type StudioSettingUpdate} from './studio';
 import {decorate} from './decorate';
@@ -39,7 +39,7 @@ import {labels,optionLabel,eqLabel,peerActionAllowed,demoFeatures,type Features,
 import {invoke} from '@tauri-apps/api/core';
 import {listen} from '@tauri-apps/api/event';
 import {capability,EventTracker,preferences,type Device,type Reading,type Notice} from './model';
-import {acceptsEvent,mergeBatteryEvent,validAnc,type EventBatch} from './events';
+import {acceptsEvent,mergeBatteryEvent,readingChange,sameEq,validAnc,type EventBatch} from './events';
 import {renderNotificationSettings,parseNotificationStatus,notificationActionAllowed,notificationTestFeedback,type NotificationAction,type NotificationSettingsState,type NotificationPreference} from './notification-settings';
 import {deviceProfiles,profileFor,isExtended,isDeviceKind,batterySlots} from './catalog';
 import {supportedCards,supportedPeerSheet,demoSupported,demoSupportedReading,mergeSupportedUpdate,invalidateSupportedControl,latestSupportedReading,sourceKey,type SupportedSnapshot,type SupportedUpdate} from './supported';
@@ -147,7 +147,7 @@ const studios=new Map<string,StudioSnapshot>();
 const supported=new Map<string,SupportedSnapshot>();
 let catalogOpen=false;
 const connectedSince=new Map<string,number>(),ancUpdated=new Map<string,number>(),batteryEventUpdated=new Map<string,number>();
-const wearStates=new Map<string,string>(),pendingPeers=new Set<string>(),peersRefreshed=new Map<string,number>();
+const wearStates=new Map<string,{worn:boolean;sampled:number}>(),pendingPeers=new Set<string>(),peersRefreshed=new Map<string,number>();
 let eventCursor:number|null=null,eventPolling=false,eventTimer:ReturnType<typeof setTimeout>|undefined;
 function scheduleEventSync(delay=50){
  if(eventTimer!==undefined)return;
@@ -161,23 +161,35 @@ async function syncDeviceEvents(){
   if(busy){scheduleEventSync(250);return}
   if(!Array.isArray(batch?.events)||!Number.isSafeInteger(batch.cursor))return;
   const previous=eventCursor;eventCursor=batch.cursor;
+  const visible=settings||about?undefined:current()?.id;
+  let full=false,batteryChanged=false;
   for(const e of batch.events){
    const d=devices.find(d=>d.id===e.id);
    if(previous===null||e.sequence<=previous||!acceptsEvent(e,d,connectedSince.get(e.id)??Infinity))continue;
    const r=readings.get(e.id);
    if(r&&(e.battery||e.charging!==null)&&e.sampled>=(batteryEventUpdated.get(e.id)??0)){
-    const next=mergeBatteryEvent(r,e);readings.set(e.id,next);batteryEventUpdated.set(e.id,e.sampled);
+    const next=mergeBatteryEvent(r,e);
+    if(e.id===visible&&readingChange(r,next)==='battery')batteryChanged=true;
+    readings.set(e.id,next);batteryEventUpdated.set(e.id,e.sampled);
     const s=studios.get(e.id);if(s)s.reading={...s.reading,battery:next.battery,charging:next.charging,sampled:next.sampled};
     updateNotice(e.id,next);if(!panel&&!noticeWindow)tracker.battery(d!,next,prefs).forEach(announce);
    }
    const s=studios.get(e.id);
-   if(s&&validAnc(e.anc)&&e.sampled>=(ancUpdated.get(e.id)??0)){s.anc=e.anc;ancUpdated.set(e.id,e.sampled)}
-   if(d?.kind==='freeclip'&&(e.in_ear===0||e.in_ear===1))wearStates.set(e.id,t('main.9291fafc80', {p0: e.in_ear===1?t('main.53f17aaf6f'):t('main.61221a067c'), p1: new Date(e.sampled).toLocaleTimeString(currentLocale())}));
+   if(s&&e.anc&&validAnc(e.anc)&&e.sampled>=(ancUpdated.get(e.id)??0)){
+    if(e.id===visible&&(s.anc?.mode!==e.anc.mode||s.anc?.level!==e.anc.level))full=true;
+    s.anc=e.anc;ancUpdated.set(e.id,e.sampled);
+   }
+   if(d?.kind==='freeclip'&&(e.in_ear===0||e.in_ear===1)){
+    wearStates.set(e.id,{worn:e.in_ear===1,sampled:e.sampled});
+    if(e.id===visible&&!panel)full=true;
+   }
    if(e.peers_changed&&e.sampled>(peersRefreshed.get(e.id)??0)){
+    if(e.id===visible)full=true;
     pendingPeers.add(e.id);const snapshot=s??features.get(e.id);if(snapshot)snapshot.peers_error=t('main.3bc2600170');
    }
   }
-  if(batch.events.length)render();
+  if(full)render();
+  else if(batteryChanged&&visible)paintBattery(visible,readings.get(visible)!);
  }catch{/* Local mailbox failure does not change device state or send Bluetooth commands. */}
  finally{eventPolling=false}
  if(pendingPeers.size&&document.hasFocus()){
@@ -245,6 +257,10 @@ async function ensureInitial(){
  if(isExtended(d.kind)){await supportedAction();return}
  await read();if(d.kind==='freeclip'&&current()?.id===d.id&&current()?.connected&&readings.has(d.id))await featureAction();
 }
+function wearLabel(id:string){
+ const state=wearStates.get(id);
+ return state?t('main.9291fafc80',{p0:t(state.worn?'main.53f17aaf6f':'main.61221a067c'),p1:new Date(state.sampled).toLocaleTimeString(currentLocale())}):t('main.d62b96d5b2');
+}
 function featureCards(d:Device){
  const f=features.get(d.id);
  const rows=f?.settings.map(s=>{
@@ -252,15 +268,25 @@ function featureCards(d:Device){
   const description=!s.options.length?t('main.04f486309c'):settingDescription(s.key);
   return settingRow({label,description,icon:settingIcon(s.key),controlId:`feature-${s.key}`,content:settingControl('feature',s.key,label,s.value,Object.fromEntries(s.options.map(v=>[v,optionLabel(s.key,v)])),busy||!d.connected||s.value===null||!s.options.includes(s.value),description)});
  }).join('');
- return `<section class="card feature-card" id="freeclip-interaction"><div class="section-heading"><h2>${t('main.2d61109475')}</h2></div>${rows??`<p class="muted">${refreshBusy&&d.connected?loadingStatus(t('main.cb5c898774')):t('main.dcd8c2e05e')}</p>`}<p class="muted wear-status">${esc(wearStates.get(d.id)??t('main.d62b96d5b2'))}</p></section><section class="card feature-card" id="device-connections"><h2>${t('main.7e708dd49f')}</h2>${f?.peers_error?`<p class="muted">${t('main.6d5bb2522f')}</p>`:''}${deviceCards()}</section>`;
+ return `<section class="card feature-card" id="freeclip-interaction"><div class="section-heading"><h2>${t('main.2d61109475')}</h2></div>${rows??`<p class="muted">${refreshBusy&&d.connected?loadingStatus(t('main.cb5c898774')):t('main.dcd8c2e05e')}</p>`}<p class="muted wear-status">${esc(wearLabel(d.id))}</p></section><section class="card feature-card" id="device-connections"><h2>${t('main.7e708dd49f')}</h2>${f?.peers_error?`<p class="muted">${t('main.6d5bb2522f')}</p>`:''}${deviceCards()}</section>`;
 }
 async function featureAction(key?:string,value?:number,address?:string,action?:string){const focusKey=document.activeElement?.id;const d=current();if(!d||d.kind!=='freeclip'||busy||(!key&&!address&&refreshBusy))return;const foreground=!!key||!!address;if(address){peerRevision++;peerFailure=null;peerPending={id:d.id,address,action:action!,text:peerActionPendingText(action!)}}const revision=peerRevision;if(foreground)busy=true;else refreshBusy=true;error='';const g=generation;render();try{let f=features.get(d.id);if(demo){if(!f)f=demoFeatures();if(key){const s=f.settings.find(s=>s.key===key);if(s&&s.options.includes(value!))s.value=value!}else if(address){const p=f.peers.find(p=>p.address===address);if(p&&peerActionAllowed(p,action!)){if(action==='connect')p.state=1;if(action==='disconnect')p.state=0;if(action==='preferred'){for(const row of f.peers)row.preferred=0;p.preferred=1}if(action==='clear_preferred'){for(const row of f.peers)if(row.preferred!==null)row.preferred=0}if(action==='auto_on')p.auto_connect=1;if(action==='auto_off')p.auto_connect=0;if(action==='unpair')f.peers=f.peers.filter(x=>x.address!==address)}}}else if(address){const peers=await invoke<Peer[]>('manage_peer',{id:d.id,address,action});if(f){f.peers=peers;f.peers_error=null}}else if(key){const s=await invoke<Setting>('set_feature',{id:d.id,key,value});if(f)f.settings=f.settings.map(x=>x.key===key?s:x)}else{f=await invoke<Features>('probe_features',{id:d.id})}if(g===generation&&(foreground||revision===peerRevision)&&f){features.set(d.id,f);if(!f.peers_error)rememberPeers(d.id,f.peers)}}catch(e){if(isIoDeferred(e)){if(foreground)error=t('main.344a0729dc');else deferInitial(d.id);return}if(address&&isConnectionAction(action!)){const f=features.get(d.id);if(f)f.peers_error=t('main.4ad529c99a');await recoverPeerConnection(d,address,action!,g);return}error=localizeDiagnostic(String(e));if(key){const f=features.get(d.id);if(f)f.settings=f.settings.map(s=>s.key===key?{...s,value:null,options:[],error:localizeDiagnostic(String(e))}:s)}else if(address){const f=features.get(d.id);if(f){f.peers=[];f.peers_error=t('main.92484a9a37')+localizeDiagnostic(String(e))}}else if(!features.has(d.id)){features.delete(d.id)}}finally{if(address)peerPending=null;if(foreground)busy=false;else refreshBusy=false;render();if(foreground&&focusKey)document.getElementById(focusKey)?.focus({preventScroll:true})}}
 
 const icon=(studio=false,r?:Reading,d=current())=>productImage(d?.kind??studio,(r??readings.get(d?.id??''))?.appearance,d?.name);
 
-function applyTheme(){const previewTheme=demo?params.get('previewTheme'):null;document.documentElement.dataset.theme=previewTheme==='light'||previewTheme==='dark'?previewTheme:'system';if(native){void invoke<boolean>('set_native_theme',{theme:prefs.theme}).then(ok=>{document.documentElement.dataset.mica=String(ok);return invoke('center_appearance',{solid:localStorage.getItem('center-material')==='solid'})}).catch(()=>{document.documentElement.dataset.mica='false'})}}
-function save(){localStorage.setItem('preferences',JSON.stringify(prefs));applyTheme();}
+function syncCenterMaterial(){
+ if(native&&!noticeWindow)return invoke('center_appearance',{solid:localStorage.getItem('center-material')==='solid'});
+}
+function applyTheme(){
+ const previewTheme=demo?params.get('previewTheme'):null;
+ document.documentElement.dataset.theme=previewTheme==='light'||previewTheme==='dark'?previewTheme:'system';
+ if(native&&!noticeWindow)void invoke<boolean>('set_native_theme',{theme:prefs.theme}).then(ok=>{
+  document.documentElement.dataset.mica=String(ok);
+  return syncCenterMaterial();
+ }).catch(()=>{document.documentElement.dataset.mica='false'});
+}
 function current(){const rows=visibleDevices();return rows.find(d=>d.id===selected)??rows.find(d=>d.connected)??rows[0];}
+const lastNoticeUpdate=new Map<string,{key:string;time:number}>();
 const pendingConnectionNotices=new Map<string,string>();
 async function announce(n:Notice){
  if(demo){notice=n;render();return}if(!native||panel||noticeWindow)return;
@@ -272,9 +298,20 @@ async function announce(n:Notice){
   if(pendingConnectionNotices.get(id)!==token||!devices.some(d=>d.id===id&&d.connected)||!prefs.connected)return;
   pendingConnectionNotices.delete(id);
  }
- try{await invoke('notify',{notice:{...n,device_name:d?.name??n.detail,appearance:r?.appearance??null,battery:n.kind!=='disconnected'&&r&&Date.now()-r.sampled<=15000?r.battery:[]}})}catch(e){notificationError=localizeDiagnostic(String(e));render()}
+ try{await invoke('notify',{notice:{...n,device_name:d?.name??n.detail,appearance:r?.appearance??null,battery:n.kind!=='disconnected'&&r&&Date.now()-r.sampled<=15000?r.battery:[]}});lastNoticeUpdate.delete(id)}catch(e){notificationError=localizeDiagnostic(String(e));render()}
 }
-function updateNotice(id:string,r:Reading){if(native&&!demo&&!panel&&!noticeWindow&&Date.now()-r.sampled<=60000)void invoke<{group:string;status:string}[]>('update_notification',{id,kind:devices.find(d=>d.id===id)?.kind,battery:r.battery}).then(results=>{if(results.some(r=>r.status==='failed'))throw new Error(t('main.c5283a7534'))}).catch(e=>{notificationError=localizeDiagnostic(String(e));render()});}
+function updateNotice(id:string,r:Reading){
+ if(!native||demo||panel||noticeWindow||Date.now()-r.sampled>60000)return;
+ const previous=lastNoticeUpdate.get(id),entry={key:JSON.stringify(r.battery),time:Date.now()};
+ if(previous?.key===entry.key&&entry.time-previous.time<60000)return;
+ lastNoticeUpdate.set(id,entry);
+ void invoke<{group:string;status:string}[]>('update_notification',{id,kind:devices.find(d=>d.id===id)?.kind,battery:r.battery}).then(results=>{
+  if(results.some(r=>r.status==='failed'))throw new Error(t('main.c5283a7534'));
+ }).catch(e=>{
+  if(lastNoticeUpdate.get(id)!==entry)return;
+  lastNoticeUpdate.delete(id);notificationError=localizeDiagnostic(String(e));render();
+ });
+}
 function ingest(next:Device[]){
  const connected=connecting&&next.some(d=>d.id===connecting&&d.connected);
  if(connected){connecting='';clearTimeout(connectionTimer)}
@@ -284,7 +321,7 @@ function ingest(next:Device[]){
  for(const d of devices){
   const replacement=currentById.get(d.id);
   if(d.connected&&(!replacement?.connected||replacement.kind!==d.kind||replacement.name!==d.name)){
-   pendingConnectionNotices.delete(d.id);connectedSince.delete(d.id);ancUpdated.delete(d.id);batteryEventUpdated.delete(d.id);
+   lastNoticeUpdate.delete(d.id);pendingConnectionNotices.delete(d.id);connectedSince.delete(d.id);ancUpdated.delete(d.id);batteryEventUpdated.delete(d.id);
    wearStates.delete(d.id);pendingPeers.delete(d.id);peersRefreshed.delete(d.id);initializedDevices.delete(d.id);
    readings.delete(d.id);features.delete(d.id);studios.delete(d.id);studioExtras.delete(d.id);supported.delete(d.id);generation++;
   }
@@ -474,7 +511,10 @@ function captureView(){
 }
 function syncSettingsSearch(){
  const search=document.querySelector<HTMLInputElement>('#setting-search');
- if(search){search.value=settingSearch;filterSettings(document,settingSearch);}
+ if(search){
+  if(search.value!==settingSearch)search.value=settingSearch;
+  if(settingSearch)filterSettings(document,settingSearch);
+ }
 }
 function restoreView(v:ReturnType<typeof captureView>){
  const search=document.querySelector<HTMLInputElement>('#setting-search');
@@ -545,7 +585,7 @@ async function read(preset?:number){const d=current();if(!d||busy||(preset===und
  if(started===generation)mergeEqUpdate(d.id,update);
  return;
 }
-const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>('read_device',{id:d.id});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){readings.set(d.id,r);updateNotice(d.id,r);if(!panel&&!noticeWindow)tracker.battery(d,r,prefs).forEach(announce);}}catch(e){if(isIoDeferred(e)){if(foreground)error=t('main.344a0729dc');else deferInitial(d.id);return}if(foreground){const previous=readings.get(d.id);if(previous)readings.set(d.id,{...previous,eq:null,presets:[]});}error=localizeDiagnostic(String(e));}finally{if(foreground){busy=false;pendingEq=null;}else refreshBusy=false;render()}}
+const r=demo?(d.kind==='studio'?demoStudio().reading:isExtended(d.kind)?demoSupportedReading(d.kind):{model:'BTFT0017',firmware:'HarmonyOS 6.0.0.296(F001H003C00)',battery:[82,82,79,65],eq:1,presets:[1,10,3,9],sampled:Date.now()} as Reading):await invoke<Reading>('read_device',{id:d.id});if(started===generation&&current()?.id===d.id&&devices.find(x=>x.id===d.id)?.connected){receiveReading(d.id,r,false);}}catch(e){if(isIoDeferred(e)){if(foreground)error=t('main.344a0729dc');else deferInitial(d.id);return}if(foreground){const previous=readings.get(d.id);if(previous)readings.set(d.id,{...previous,eq:null,presets:[]});}error=localizeDiagnostic(String(e));}finally{if(foreground){busy=false;pendingEq=null;}else refreshBusy=false;render()}}
 let nativeLanguageSync=Promise.resolve();
 function syncNativeLanguage(){
  const locale=currentLocale();
@@ -605,27 +645,43 @@ function bind(){
  document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach(b=>b.onclick=()=>{if(!about&&!settings&&selected===b.dataset.device)return;settingSearch='';about=false;settings=false;selectProduct(b.dataset.device!);pageScroller()?.scrollTo({top:0,behavior:'instant'});[...document.querySelectorAll<HTMLButtonElement>('[data-device]')].find(item=>item.dataset.device===b.dataset.device)?.focus({preventScroll:true})});
  on('about',()=>{if(about)return;settingSearch='';about=true;settings=false;catalogOpen=true;render();void diagnosticAction('refresh');pageScroller()?.scrollTo({top:0,behavior:'instant'})});on('settings',()=>{if(settings)return;settingSearch='';about=false;settings=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'});void notificationAction('refresh');void syncStartup()});on('device-page',()=>{if(!about&&!settings)return;settingSearch='';about=false;settings=false;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});
  for(const action of ['refresh','test','open-settings'] as const)on('notification-'+action,()=>{void notificationAction(action)});
- document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{const key=input.dataset.notificationPreference as NotificationPreference;prefs[key]=input.checked;save();render()});
+ document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{const key=input.dataset.notificationPreference as NotificationPreference;prefs[key]=input.checked;localStorage.setItem('preferences',JSON.stringify(prefs))});
  on('startup-retry',()=>{void syncStartup()});
  const startupInput=document.getElementById('startup-enabled') as HTMLInputElement|null;
  if(startupInput)startupInput.onchange=()=>{void syncStartup(startupInput.checked)};
  on('dismiss',()=>{notice=null;render();if(native&&noticeWindow)void invoke('hide_window')});
  const material=document.querySelector<HTMLSelectElement>('#center-material');
- if(material)material.onchange=()=>{localStorage.setItem('center-material',material.value);applyTheme()};
+ if(material)material.onchange=()=>{localStorage.setItem('center-material',material.value);void syncCenterMaterial()?.catch(()=>{error=t('main.2ccd80fcfe');render(false)})};
  on('simulate-connect',()=>acceptDevices(devices.map(x=>x.id===current()?.id?{...x,connected:!x.connected}:x)));on('simulate-low',()=>{const d=current();if(d){const r={...(isExtended(d.kind)?demoSupportedReading(d.kind):{model:d.kind==='studio'?'BTFM0001':'BTFT0017',firmware:t('main.193538685f'),eq:null,presets:[]}),battery:[15,15,18,null],sampled:Date.now()} as Reading;readings.set(d.id,r);tracker.battery(d,r,prefs).forEach(announce);render()}});on('simulate-fail',()=>{const d=current();if(d)readings.delete(d.id);error=t('main.6cc4d95158');render()});
 }
 window.addEventListener('languagechange',()=>{if(readLanguagePreference()==='system')applyLanguage()});
 window.addEventListener('storage',event=>{
  if(event.key===languageStorageKey){applyLanguage();return;}
- if(event.key===null)applyLanguage();
+ if(event.key==='preferences'){prefs=preferences(localStorage.getItem('preferences'));if(settings)render(false);return;}
+ if(event.key==='center-material'){if(settings)render(false);return;}
+ if(noticeWindow&&event.key!==null)return;
  if(event.key===orderStorageKey){deviceOrder=loadDeviceOrder(localStorage.getItem(orderStorageKey));render();return;}
  if(event.key===sidebarCollapsedKey){sidebarCollapsed=localStorage.getItem(sidebarCollapsedKey)==='true';render();return;}
- if(panel&&native&&!demo)selected=localStorage.getItem(selectedProductKey)??selected;
+ if(event.key===selectedProductKey){
+  if(panel&&native&&!demo){selected=localStorage.getItem(selectedProductKey)??selected;render()}
+  return;
+ }
+ if(event.key===peerStorageKey){
+  peerRecords=loadRecords(localStorage.getItem(peerStorageKey));
+  if(!settings&&!about&&peerView().stale)render(false);
+  return;
+ }
+ if(event.key===historyKey){
+  history=loadHistory(localStorage.getItem(historyKey));syncDeviceOrder();
+  if(panel&&!current())render(false);
+  return;
+ }
+ if(event.key!==null)return;
+ if(panel&&native&&!demo)selected=localStorage.getItem(selectedProductKey)??'';
  history=loadHistory(localStorage.getItem(historyKey));syncDeviceOrder();
  sidebarCollapsed=localStorage.getItem(sidebarCollapsedKey)==='true';
  peerRecords=loadRecords(localStorage.getItem(peerStorageKey));
- if(event.key===null||event.key==='preferences'||event.key==='center-material'){prefs=preferences(localStorage.getItem('preferences'));applyTheme();}
- render();
+ prefs=preferences(localStorage.getItem('preferences'));applyTheme();applyLanguage();
 });
 document.title=t(panel?'window.center':noticeWindow?'window.notice':'window.main');
 await syncNativeLanguage();
@@ -637,7 +693,7 @@ if(native&&!demo&&!noticeWindow){
   const d=devices.find(d=>d.id===p.id);
   if(busy||!d?.connected||p.sampled<(connectedSince.get(p.id)??Infinity)||p.sampled<(peersRefreshed.get(p.id)??0))return;
   const s=d.kind==='studio'?studios.get(p.id):d.kind==='freeclip'?features.get(p.id):undefined;
-  if(s){Object.assign(s,p.connections);peersRefreshed.set(p.id,p.sampled);pendingPeers.delete(p.id);if(!p.connections.peers_error&&p.connections.peers)rememberPeers(p.id,p.connections.peers);render()}
+  if(s){Object.assign(s,p.connections);peersRefreshed.set(p.id,p.sampled);pendingPeers.delete(p.id);if(!p.connections.peers_error&&p.connections.peers)rememberPeers(p.id,p.connections.peers);if(!settings&&!about&&current()?.id===p.id)render(false)}
  });
  await listen('device-events-ready',()=>scheduleEventSync());
  await syncDeviceEvents();
@@ -658,11 +714,49 @@ if(native&&!demo){
 
 function mergeEqUpdate(id:string,update:Pick<Reading,'eq'|'presets'>){
  const previous=readings.get(id);
- if(previous&&devices.some(d=>d.id===id&&d.connected))readings.set(id,{...previous,eq:update.eq,presets:update.presets});
+ if(!previous||!devices.some(d=>d.id===id&&d.connected)||sameEq(previous,update))return false;
+ readings.set(id,{...previous,eq:update.eq,presets:update.presets});
+ return true;
 }
-if(native){void listen<{id:string;result:{Ok?:Pick<Reading,'eq'|'presets'>}}>('eq-update',e=>{
- if(e.payload.result.Ok){mergeEqUpdate(e.payload.id,e.payload.result.Ok);render(false)}
-});void listen<{id:string;result:{Ok?:Reading;Err?:string}}>('reading',e=>{const d=devices.find(d=>d.id===e.payload.id);if((!d||d.connected)&&e.payload.result.Ok){readings.set(e.payload.id,e.payload.result.Ok);updateNotice(e.payload.id,e.payload.result.Ok);if(d&&!panel&&!noticeWindow)tracker.battery(d,e.payload.result.Ok,prefs).forEach(announce)}else if(e.payload.result.Err&&!isIoDeferred(e.payload.result.Err)){/* A read failure does not invalidate unrelated confirmed settings. */}render()});}
+function paintBattery(id:string,reading:Reading){
+ const device=current();
+ if(settings||about||device?.id!==id)return;
+ const old=root.querySelector('.device-content .batteries');
+ if(!old)return;
+ const template=document.createElement('template');
+ template.innerHTML=batteryMarkup(reading,device.kind);
+ patch(old,template.content.firstElementChild!);
+}
+function receiveReading(id:string,reading:Reading,paint=true){
+ const device=devices.find(d=>d.id===id);
+ if(device&&!device.connected)return;
+ const previous=readings.get(id);
+ if(previous&&reading.sampled<previous.sampled)return;
+ readings.set(id,reading);
+ if(device&&!panel&&!noticeWindow){
+  updateNotice(id,reading);
+  tracker.battery(device,reading,prefs).forEach(announce);
+ }
+ // Even a background reading updates the cache, expiry and notification logic.
+ if(!paint||settings||about)return;
+ const change=readingChange(previous,reading);
+ if(change==='none')return;
+ if(noticeWindow){
+  if(notice&&(notice.device_id?notice.device_id===id:device&&notice.detail.includes(device.name)))render(false);
+  return;
+ }
+ if(!device||current()?.id!==id)return;
+ if(change==='battery')paintBattery(id,reading);
+ else render(false);
+}
+if(native){
+ void listen<{id:string;result:{Ok?:Pick<Reading,'eq'|'presets'>}}>('eq-update',({payload})=>{
+  if(payload.result.Ok&&mergeEqUpdate(payload.id,payload.result.Ok)&&!about&&!settings&&!noticeWindow&&current()?.id===payload.id)render(false);
+ });
+ void listen<{id:string;result:{Ok?:Reading;Err?:string}}>('reading',({payload})=>{
+  if(payload.result.Ok)receiveReading(payload.id,payload.result.Ok);
+ });
+}
 if(native&&!demo&&!noticeWindow){
  // A full snapshot already includes peers. One clock avoids opening two
  // sessions at the minute boundary and keeps peer sheets refreshing.

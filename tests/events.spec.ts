@@ -56,14 +56,14 @@ test('Studio valid mode events update controls, preserve focused input, and neve
    if(cmd==='device_events')return {cursor:w.sequence,events:args.after===null?[]:w.events.filter((e:any)=>e.sequence>args.after)};
    if(cmd==='probe_studio')return {reading:reading(),anc:{mode:1,level:0},anc_sampled:Date.now(),auto_pause:1,dual_enabled:1,peers:[],peers_error:null,errors:[]};
    if(cmd==='refresh_studio_connections'){w.peerReads++;return {dual_enabled:1,peers:[],peers_error:null,peers_complete:true}}
-   if(cmd.startsWith('set_')&&cmd!=='set_native_theme')w.writes.push(args);
+   if(cmd.startsWith('set_')&&!['set_native_theme','set_display_language'].includes(cmd))w.writes.push({cmd,args});
    if(cmd==='update_notification')return [];
    return 1;
   }};
  });
  await page.goto('/');await expect(page.locator('#studio-mode-1')).toHaveAttribute('aria-pressed','true');await expect(page.locator('.charging-status')).toHaveText('未在充电');
- await page.locator('#studio-eq').focus();await page.evaluate(()=>{const w=window as any;w.publish({anc:{mode:2,level:1},battery:[68,null,null,null],charging:true});w.publish({peers_changed:true});w.publish({peers_changed:true})});
- await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-level')).toHaveValue('1');await expect(page.locator('.charging-status')).toHaveText('正在充电');await expect(page.locator('.batteries')).toContainText('68');await expect(page.locator('#studio-eq')).toBeFocused();
+ const eq=page.getByRole('combobox',{name:'音效',exact:true});await eq.focus();await expect(eq).toBeFocused();await page.evaluate(()=>{const w=window as any;w.publish({anc:{mode:2,level:1},battery:[68,null,null,null],charging:true});w.publish({peers_changed:true});w.publish({peers_changed:true})});
+ await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-level')).toHaveValue('1');await expect(page.locator('.charging-status')).toHaveText('正在充电');await expect(page.locator('.batteries')).toContainText('68');await expect(eq).toBeFocused();
  expect(await page.evaluate(()=>(window as any).peerReads)).toBe(1);
  await page.evaluate(()=>{const w=window as any;w.publish({anc:{mode:2,level:3}});w.publish({sampled:Date.now()-10000,anc:{mode:1,level:0}});w.publish({model:'BTFT0017',anc:{mode:1,level:0}})});
  await page.waitForTimeout(1200);await expect(page.locator('#studio-mode-2')).toHaveAttribute('aria-pressed','true');await expect(page.locator('#studio-level')).toHaveValue('1');expect(await page.evaluate(()=>(window as any).writes)).toEqual([]);
