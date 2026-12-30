@@ -65,7 +65,7 @@ export function renderProductCatalog(open:boolean,devices:readonly Device[]){
   </button></h2>
   <div id="device-catalog" ${open?'':'hidden'}>${open?`
    <div class="catalog-toolbar">
-    <input id="catalog-search" type="search" class="search-control" aria-label="${label}" placeholder="${label}" aria-controls="catalog-results">
+    <input id="catalog-search" type="search" aria-keyshortcuts="Control+f" class="search-control" aria-label="${label}" placeholder="${label}" aria-controls="catalog-results">
     <div class="catalog-brands" role="group" aria-label="${t('catalog.brand')}">${controls}</div>
    </div>
    <p id="catalog-count" role="status">${t('catalog.results',{count:productArtwork.length})}</p>

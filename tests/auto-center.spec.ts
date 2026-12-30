@@ -128,7 +128,7 @@ test('outside-window close event and reduced motion dismiss immediately; compact
 });
 test('Studio groups settings, leaves noise level blank when off, and moves products into About',async({page},info)=>{
  await page.goto('/?demo=1&device=studio');
- for(const [id,title] of [['studio-sound','声音'],['studio-wearing','佩戴'],['studio-anc-settings','ANC 键循环'],['studio-interaction','手势测试'],['studio-extras','其他扩展功能测试']])await expect(page.locator(`#${id}>h2,#${id}>.section-heading>h2,#${id}>.module-subtitle,#${id}>.section-heading>.module-subtitle`)).toHaveText(title);
+ for(const [id,title] of [['studio-sound','声音'],['studio-wearing','佩戴'],['studio-anc-settings','ANC 键循环'],['studio-interaction','触控手势 · 实验性'],['studio-extras','扩展功能 · 实验性']])await expect(page.locator(`#${id}>h2,#${id}>.section-heading>h2,#${id}>.module-subtitle,#${id}>.section-heading>.module-subtitle`)).toHaveText(title);
  await expect(page.locator('#catalog-toggle')).toHaveCount(0);
  await page.locator('#studio-mode-0').click();await expect(page.locator('#studio-level')).toHaveCount(0);await expect(page.locator('#studio-mode-0')).toHaveAttribute('aria-pressed','true');
  await page.locator('#studio-mode-1').click();await chooseSelectValue(page,'studio-level','3');await expect(page.locator('.noise-heading .select-value')).toHaveText('智慧动态');

@@ -413,7 +413,7 @@ function ingest(next:Device[]){
 function battery(r?:Reading,kind=current()?.kind as string|undefined){return batteryMarkup(r,kind)}
 function desktopLayout(d:Device|undefined,r:Reading|undefined){
  if(panel)return;
-  if(!about&&(settings||d))root.querySelector('main>header')?.insertAdjacentHTML('beforeend',`<div class="device-tools"><input id="setting-search" type="search" aria-label="${settings?t('main.44016e1594'):t('main.aeb712bd28')}" placeholder="${t('main.2874151bd3')}"></div>`);
+  if(!about&&(settings||d))root.querySelector('main>header')?.insertAdjacentHTML('beforeend',`<div class="device-tools"><input id="setting-search" type="search" aria-keyshortcuts="Control+f" aria-label="${settings?t('main.44016e1594'):t('main.aeb712bd28')}" placeholder="${t('main.2874151bd3')}"></div>`);
  if(settings||about||!d||isExtended(d.kind))return;
  const host=root.querySelector('.device-content');if(!host)return;const c=capability(d,r);
  host.innerHTML=`${deviceSummary(d,r,demo)}<h3 class="group-label">${t('main.e3908bbbb9')}</h3><section class="card">${settingRow({label:t('main.5e9d80d0e3'),description:r?.eq!=null?freeclipEqDescription():t('main.12c29ab5a9'),layout:'setting',icon:'sliders',controlId:'eq-select',content:numericSelectControl({id:'eq-select',label:t('main.5e9d80d0e3'),describedBy:'eq-select-description',disabled:busy||!d.connected||!c.eq||r?.eq==null,value:r?.eq,options:(d.kind!=='freeclip'?[]:r?.presets.length?r.presets:[1,9]).map(value=>({value,label:eqLabel(value)}))})})}</section>${d.kind==='freeclip'?featureCards(d):d.kind==='studio'?studioCards(studios.get(d.id),busy,d.connected,deviceCards()):''}${deviceInformation(d,r)}`;

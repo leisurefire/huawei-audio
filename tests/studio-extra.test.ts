@@ -136,7 +136,7 @@ test('control center gets ordinary ANC only and read-only recovery never claims 
  assert.doesNotMatch(html,/已重新读取当前组合/);assert.match(deviceAlerts('','','',[recovered]),/已重新读取当前组合/);assert.doesNotMatch(html,/已保存/);
  assert.doesNotMatch(html,/data-studio-extra-read=|<button|刷新/);
  assert.equal((html.match(/type="checkbox"/g)??[]).length,3);
- assert.doesNotMatch(html,/手势测试|双击|长按动作/);
+ assert.doesNotMatch(html,/触控手势|双击|长按动作/);
 });
 
 test('all eight checkbox subsets map only to four documented enum codes, never a bitmask',()=>{

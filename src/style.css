@@ -140,8 +140,8 @@ select:disabled,input:disabled{opacity:var(--disabled-opacity);cursor:not-allowe
 .quick-tile>.ui-icon{display:none}.quick-tile .product{width:42px!important;height:44px!important;margin:0!important;gap:2px}
 .compact .quick-battery,.compact .quick-sound{padding:16px;margin:12px 0;border-radius:16px;box-shadow:none}
 .quick-battery .batteries{margin:12px 0}.quick-battery .batteries strong{font-size:20px}
-.compact .quick-sound .eq-options{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.compact .quick-sound .eq-options button{display:flex;flex-direction:column;background:transparent;border:0;padding:4px 0}
+.compact .quick-sound .eq-options{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;gap:8px}
+.compact .quick-sound .eq-options button{display:flex;flex-direction:column;justify-content:flex-start;min-width:0;gap:9px;background:transparent;border:0;padding:4px 0;font-size:14px;line-height:20px;overflow-wrap:anywhere}
 .compact .quick-sound .eq-options button .ui-icon{border-radius:50%;background:var(--control)}
 .compact .quick-sound .eq-options button[aria-pressed=true] .ui-icon{background:var(--blue);color:var(--on-blue)}
 .shell:not(.compact) .nav>[data-glyph]{width:32px;height:32px;padding:6px;display:grid;place-items:center;border-radius:50%;background:var(--blue);color:var(--on-blue);flex:none}
@@ -161,12 +161,10 @@ select:disabled,input:disabled{opacity:var(--disabled-opacity);cursor:not-allowe
 .compact .quick-battery>.muted{font-size:10px;margin-top:6px}
 .compact .quick-sound{background:transparent;border:0;padding:8px 0;margin-top:12px}
 .compact .quick-sound .section-heading{padding:0 4px}.compact .quick-sound h2{font-size:13px;font-weight:500}
-.compact .quick-sound .eq-options button{gap:9px}
 .compact .quick-tile{font-size:16px;min-height:78px}
 .compact .quick-tile small{font-size:12px}
 .compact .quick-tile .quick-disc{width:48px;height:48px}
 .compact .quick-disc .ui-icon{width:24px;height:24px}
-.compact .quick-sound .eq-options button{font-size:14px}
 .compact .quick-sound .eq-options button .ui-icon{width:56px;height:56px;padding:16px}
 .notification>.eyebrow[data-tauri-drag-region]{display:block;min-height:24px}
 /* Integrated caption; reserve the DWM buttons and keep the app brand. */
