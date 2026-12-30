@@ -4,6 +4,7 @@ import {selectControl,switchControl} from './ui/controls.ts';
 import {settingRow} from './ui/setting-row.ts';
 import './ui/styles.css';
 import './ui/text-interaction.ts';
+import './ui/loading-motion-large.css';
 import './component-review.css';
 import {enhanceControls} from './components';
 import {glyph} from './icons';

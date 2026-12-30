@@ -13,7 +13,7 @@
 .star-ring-scene{position:relative;display:block;width:1em;height:1em;isolation:isolate}
 .star-ring-track{position:absolute;display:block;inset:0;width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:var(--ring-stroke);stroke-opacity:.65;z-index:1;animation:star-ring-float var(--orbit-period) linear var(--orbit-delay) infinite}
 .star-ring-track circle{vector-effect:non-scaling-stroke}
-.star-ring-comet{position:absolute;inset:0;z-index:0;animation:var(--orbit-position) var(--orbit-period) linear var(--orbit-delay) infinite,star-ring-depth var(--orbit-period) steps(1,end) var(--orbit-delay) infinite}
+.star-ring-comet{position:absolute;inset:0;z-index:0;animation:star-ring-position var(--orbit-period) linear var(--orbit-delay) infinite,star-ring-depth var(--orbit-period) steps(1,end) var(--orbit-delay) infinite}
 .star-ring-tail{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible}
 .star-ring-trail{fill:none;stroke:currentColor;stroke-width:calc(var(--comet-stroke) * var(--star-scale));stroke-linecap:round;stroke-linejoin:round;animation:var(--orbit-curve) var(--orbit-period) linear var(--orbit-delay) infinite}
 .star-ring-sample{fill:white;r:calc(var(--comet-stroke) * var(--star-scale) / 2);opacity:calc(var(--star-depth-alpha) * var(--sample-alpha));animation:var(--sample-motion) var(--orbit-period) linear var(--orbit-delay) infinite}

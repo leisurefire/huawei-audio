@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {projectOrbit,loadingFrame,ringDeviation,ringRadiusRatio,cometDiameter,trailAngle,cometSampleOpacity,orbitPath} from '../src/ui/loading-geometry.ts';
 
 test('camera reference points include the Skia Y convention and native matrix swap',()=>{
@@ -35,4 +36,36 @@ test('tail alpha is composited per projected sample rather than faded as a group
  }
  // At quarter-cycle two overlapping samples are brighter than either sample.
  assert.ok(1-(1-cometSampleOpacity(0,.2))*(1-cometSampleOpacity(1,.2))>.3);
+});
+
+test('generated mask positions and interpolated curve follow the camera within 0.05 CSS px',()=>{
+ const motion=(file:string)=>readFileSync(new URL('../src/ui/'+file,import.meta.url),'utf8');
+ const app=motion('loading-motion.css');
+ assert.doesNotMatch(app,/star-ring-curve-large/);
+ for(const [name,size] of Object.entries({small:20,medium:36,large:72})){
+  const css=name==='large'?motion('loading-motion-large.css'):app;
+  const frames=(key:string)=>css.split('@keyframes '+key+'{')[1].split('\n}')[0].trim().split('\n')
+   .map(row=>row.match(/-?\d+(?:\.\d+)?/g)!.map(Number));
+  const curve=frames('star-ring-curve-'+name);
+  const mask=Array.from({length:20},(_,i)=>frames('star-ring-sample-'+name+'-'+i));
+  assert.equal(curve[0][0],0);assert.equal(curve.at(-1)![0],100);
+  let worst=0;
+  for(let i=1;i<curve.length;i++){
+   for(const t of [0,.25,.5,.75,1]){
+    const lerp=(a:number,b:number)=>a+(b-a)*t;
+    const angle=loadingFrame(lerp(curve[i-1][0],curve[i][0])/100,size).angle;
+    const check=(rows:number[][],target:number[])=>{
+     for(let j=0;j<target.length;j+=2){
+      const error=(k:number)=>lerp(rows[i-1][k+1],rows[i][k+1])-target[k];
+      worst=Math.max(worst,Math.hypot(error(j),error(j+1))*size/64);
+     }
+    };
+    check(curve,orbitPath(angle,size).match(/-?\d+\.\d+/g)!.map(Number));
+    mask.forEach((rows,index)=>{
+     const {x,y}=projectOrbit(angle-3*index,size);check(rows,[x,y]);
+    });
+   }
+  }
+  assert.ok(worst<.05,`${name}: ${worst} px`);
+ }
 });

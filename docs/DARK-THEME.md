@@ -53,7 +53,7 @@
 
 拖尾使用 20 个间隔 3° 的投影样点生成 alpha mask：每个样点先乘本帧透明度，再按 `0.82^index` 衰减，以 source-over 叠加。可见形状是一条等宽、圆端的连续弧线，覆盖 57°，而非将相同衰减系数直接套到屏幕弧长。这样保留投影压缩时的亮度积累及小球接合。每实例遮罩 ID 唯一；重绘时通过局部 reconcile key 保留遮罩及动画节点。
 
-运行 `npm run generate:loading` 更新 `loading-motion.css`；构建会检查生成结果是否一致。源码参数参考图、各角度验证与回归输出位于 `work/runs/20261024T042234Z-official-orbit/`，到期 2026-11-07。参考图是按源码参数绘制的浏览器对照，不是真机录像。
+运行 `npm run generate:loading` 生成主程序使用的 `loading-motion.css` 和组件预览页专用的 `loading-motion-large.css`。构建时校验两份文件。20、36、72 px 分别按每圈 60、80、120 段采样，轨迹和透明度遮罩使用相同的时间点。`tests/loading-geometry.test.ts` 逐段核对插值结果与投影坐标，误差上限为 0.05 CSS px。源码参数参考图、各角度验证与回归输出位于 `work/runs/20261024T042234Z-official-orbit/`，到期 2026-11-07。参考图是按源码参数绘制的浏览器对照，不是真机录像。
 
 ## 验证
 
