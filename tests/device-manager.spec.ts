@@ -38,20 +38,20 @@ test('device sheet deletes only after confirmation and keeps last records on fai
  await expect(page.locator('[data-open-peer]')).toHaveCount(3);expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('peer-records')!)['test-studio'].peers.length)).toBe(3);expect(await page.evaluate(()=>(window as any).writes.length)).toBe(1);
 });
 test('battery updates preserve live page nodes, image and open menu',async({page})=>{
- await setup(page);await page.goto('/');await expect(page.locator('.product img')).toHaveAttribute('src','/products/00003B-02.png');
- await page.locator('#studio-eq-trigger').click();const nodes=await page.evaluateHandle(()=>[document.querySelector('.shell'),document.querySelector('main'),document.querySelector('.product img'),document.querySelector('#studio-eq'),document.querySelector('.select-menu')]);
+ await setup(page);await page.goto('/');await expect(page.locator('.summary-card .product img')).toHaveAttribute('src','/products/00003B-02.png');
+ await page.locator('#studio-eq-trigger').click();const nodes=await page.evaluateHandle(()=>[document.querySelector('.shell'),document.querySelector('main'),document.querySelector('.summary-card .product img'),document.querySelector('#studio-eq'),document.querySelector('.select-menu')]);
  await page.evaluate(()=>{for(let i=0;i<5;i++)(window as any).emitReading()});
- expect(await page.evaluate(old=>{const selectors=['.shell','main','.product img','#studio-eq','.select-menu'];return old.every((node:any,i:number)=>node===document.querySelector(selectors[i])&&node.isConnected)},nodes)).toBe(true);
+ expect(await page.evaluate(old=>{const selectors=['.shell','main','.summary-card .product img','#studio-eq','.select-menu'];return old.every((node:any,i:number)=>node===document.querySelector(selectors[i])&&node.isConnected)},nodes)).toBe(true);
  await expect(page.locator('.batteries strong')).toContainText('67');await expect(page.locator('.select-menu')).toBeVisible();
  await page.screenshot({path:'evidence/huawei-dropdown.png'});await page.keyboard.press('Escape');await expect(page.locator('dialog[open]')).toHaveCount(0);
  await page.locator('#peer-card-001122334455').click();await page.screenshot({path:'evidence/huawei-peer-sheet.png'});await page.keyboard.press('Escape');await expect(page.locator('dialog[open]')).toHaveCount(0);
- await page.locator('main').evaluate(e=>e.scrollTop=0);await page.screenshot({path:'evidence/huawei-device-page.png'});
+ await page.locator('#desktop-scroll').evaluate(e=>e.scrollTop=0);await page.screenshot({path:'evidence/huawei-device-page.png'});
  await page.setViewportSize({width:740,height:620});expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(740);
 });
 
 test('unavailable color defaults to the smallest Studio color and connected cards precede offline cards',async({page})=>{
  await setup(page,false);await page.goto('/');
- await expect(page.locator('.product img')).toHaveAttribute('src','/products/00003B-02.png');
+ await expect(page.locator('.summary-card .product img')).toHaveAttribute('src','/products/00003B-02.png');
  await expect(page.locator('.info-rows')).toContainText('（默认）');
  await expect(page.locator('[data-open-peer]').first()).toHaveAttribute('data-open-peer','001122334455');
  await expect(page.locator('[data-open-peer]').nth(1)).toHaveAttribute('data-open-peer','001122334466');

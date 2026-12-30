@@ -39,7 +39,12 @@ export function groupDeviceModules(root:HTMLElement):void {
   // as Studio's separate interaction/wearing cards, at the next heading level.
   for(const card of cards){
    card.querySelectorAll(':scope>h2,:scope>.section-heading>h2,:scope>.connections-heading>h2').forEach(heading=>{
-    const sub=document.createElement('h3');sub.className='module-subtitle';sub.innerHTML=heading.innerHTML;heading.replaceWith(sub);
+    // Single-card headings are hidden on desktop. Keep live status on the visible title.
+    if(cards.length===1){
+     const loading=heading.querySelector('.heading-loading');
+     if(loading)title.append(loading);
+    }
+    const sub=document.createElement('h3');sub.className='module-subtitle';sub.append(...heading.childNodes);heading.replaceWith(sub);
    });
    body.append(card);
   }

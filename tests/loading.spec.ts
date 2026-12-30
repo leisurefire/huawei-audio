@@ -41,7 +41,7 @@ async function setup(page:Page,kind='freeclip',held:string[]=[],panel=false){
    if(cmd==='plugin:event|listen'){listeners.set(args.event,args.handler);return 1}
    if(cmd==='preview_mode')return false;
    if(cmd==='center_ready')return {visible:true,edge:'right',generation:1};
-   if(cmd==='list_devices')return [device];
+   if(cmd==='list_devices')return [structuredClone(device)];
    if(cmd==='device_events')return {events:[],cursor:0};
    if(cmd==='read_device')return structuredClone(reading);
    if(cmd==='probe_features')return {...structuredClone(features),peers:structuredClone(peers)};
@@ -122,7 +122,7 @@ for(const kind of ['freeclip','studio'])test(`${kind} peer toggles, unpair and b
  const refresh=kind==='studio'?'refresh_studio_connections':'refresh_freeclip_connections';
  await page.evaluate(cmd=>(window as any).holds.add(cmd),refresh);
  await page.clock.runFor(30001);
- await expect(page.locator('#device-connections .star-ring,#studio-connections .star-ring')).toHaveCount(1);
+ await expect(page.locator('#module-connections-title .star-ring')).toBeVisible();
  await expectCurrentRings(page);
  await page.evaluate(cmd=>(window as any).release(cmd),refresh);
  await expect(page.locator('.star-ring')).toHaveCount(0);

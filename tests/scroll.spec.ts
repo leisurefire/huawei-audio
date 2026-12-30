@@ -10,7 +10,7 @@ test('styled native scrollbars retain horizontal wheel, vertical drag and keyboa
  const horizontal=await list.evaluate(e=>new Promise<number>(resolve=>{let previous=-1,stable=0;const frame=()=>{const value=e.scrollLeft;stable=value===previous?stable+1:0;previous=value;if(stable>=6)resolve(value);else requestAnimationFrame(frame)};frame()}));
  await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));
  expect(await list.evaluate(e=>e.scrollLeft)).toBe(horizontal);
- await page.goto('/?demo=1&device=studio');await page.evaluate(()=>document.documentElement.dataset.nativeFrame='true');await expect(page.locator('#studio-auto_pause')).toBeEnabled();const main=page.locator('main');await main.evaluate(e=>e.scrollTop=0);
+ await page.goto('/?demo=1&device=studio');await page.evaluate(()=>document.documentElement.dataset.nativeFrame='true');await expect(page.locator('#studio-auto_pause')).toBeEnabled();const main=page.locator('#desktop-scroll');await main.evaluate(e=>e.scrollTop=0);
  const box=(await main.boundingBox())!;
  await page.mouse.move(box.x+box.width-5,box.y+60);await page.mouse.down();await page.mouse.move(box.x+box.width-5,box.y+200,{steps:8});await page.mouse.up();
  await expect.poll(()=>main.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);
@@ -21,21 +21,21 @@ test('styled native scrollbars retain horizontal wheel, vertical drag and keyboa
 test('background refresh preserves middle-list scroll, search selection and open menu',async({page})=>{
  await page.goto('/?demo=1&device=freeclip');await page.evaluate(()=>document.documentElement.dataset.nativeFrame='true');
  await page.clock.fastForward(60001);
- await page.evaluate(()=>{document.querySelector('main')!.scrollTop=450;document.getElementById('feature-triple_left-trigger')!.focus({preventScroll:true})});
- const before=await page.locator('main').evaluate(e=>e.scrollTop);expect(before).toBeGreaterThan(200);
+ await page.evaluate(()=>{document.querySelector('#desktop-scroll')!.scrollTop=450;document.getElementById('feature-triple_left-trigger')!.focus({preventScroll:true})});
+ const before=await page.locator('#desktop-scroll').evaluate(e=>e.scrollTop);expect(before).toBeGreaterThan(200);
  await page.keyboard.press('Enter');await page.keyboard.press('End');const activeOption=await page.locator('.select-menu .is-active').textContent();
  for(let i=0;i<5;i++)await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));
- expect(await page.locator('main').evaluate(e=>e.scrollTop)).toBe(before);
+ expect(await page.locator('#desktop-scroll').evaluate(e=>e.scrollTop)).toBe(before);
  await expect(page.locator('#feature-triple_left-trigger')).toBeFocused();
  await expect(page.locator('#feature-triple_left-trigger')).toHaveAttribute('aria-expanded','true');
  await expect(page.locator('.select-menu .is-active')).toHaveText(activeOption!);
  await page.keyboard.press('Escape');
  await page.locator('#setting-search').fill('耳');
- await page.evaluate(()=>{const e=document.querySelector<HTMLInputElement>('#setting-search')!;e.setSelectionRange(0,1);document.querySelector('main')!.scrollTop=180});
- const filtered=await page.locator('main').evaluate(e=>e.scrollTop);
+ await page.evaluate(()=>{const e=document.querySelector<HTMLInputElement>('#setting-search')!;e.setSelectionRange(0,1);document.querySelector('#desktop-scroll')!.scrollTop=180});
+ const filtered=await page.locator('#desktop-scroll').evaluate(e=>e.scrollTop);
  for(let i=0;i<5;i++)await page.evaluate(()=>window.dispatchEvent(new StorageEvent('storage')));
  await expect(page.locator('#setting-search')).toHaveValue('耳');await expect(page.locator('#setting-search')).toBeFocused();
  expect(await page.locator('#setting-search').evaluate((e:HTMLInputElement)=>[e.selectionStart,e.selectionEnd])).toEqual([0,1]);
- expect(await page.locator('main').evaluate(e=>e.scrollTop)).toBe(filtered);
+ expect(await page.locator('#desktop-scroll').evaluate(e=>e.scrollTop)).toBe(filtered);
  await page.screenshot({path:'evidence/scroll-preserved.png'});
 });

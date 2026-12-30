@@ -16,16 +16,17 @@
 .shell:not(.compact) main>header,
 :root[data-native-frame=true] .shell:not(.compact) main>header {
   position:relative; top:auto; flex:none; height:auto; min-height:56px;
-  margin:0; padding-block:10px;
+  margin:0 10px; padding-block:10px;
   background:transparent; backdrop-filter:none; border-radius:0;
 }
 .desktop-scroll {
+  position:relative;
   flex:1; min-height:0; overflow:auto; overscroll-behavior:contain;
   margin-inline:calc(-1 * var(--page-inset));
   padding:0 var(--page-inset) 24px;
   scrollbar-gutter:stable both-edges; scroll-padding-block:20px;
 }
-.shell:not(.compact) main>header h1 { font-size:24px; font-weight:600; letter-spacing:0; }
+.shell:not(.compact) main>header h1 { font-size:24px; font-weight:600; letter-spacing:0; line-height:32px; }
 .shell:not(.compact) aside.device-sidebar {
   --sidebar-copy-width:calc(var(--sidebar-width) - 122px);
   width:var(--sidebar-width); min-width:var(--sidebar-width);
@@ -42,7 +43,7 @@
 }
 .sidebar-library { display:flex; flex-direction:column; flex:1; min-height:0; }
 .sidebar-devices {
-  overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-width:thin;
+  overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain;
   min-height:0; padding:0 2px 8px;
 }
 .sidebar-label {
@@ -134,7 +135,9 @@
 }
 .module-subtitle>.ui-icon { display:none; }
 /* A single module already has a heading. Preserve headers carrying real actions. */
-.module-body>.card:only-child>.module-subtitle,
+.shell:not(.compact) #studio-wearing>.module-subtitle,
+.shell:not(.compact) #studio-sound>.section-heading:has(>.module-subtitle:only-child),
+.shell:not(.compact) .module-body>.card:only-child>.module-subtitle,
 .module-body>.card:only-child :is(.section-heading,.connections-heading):has(>.module-subtitle:only-child) { display:none; }
 .shell:not(.compact) #module-information .setting-line { min-height:52px; font-size:14px; }
 .shell:not(.compact) #module-information .muted { font-size:13px; }
@@ -186,7 +189,7 @@
 }
 .device-sidebar :is(.brand>span,.sidebar-nav-text) { white-space:nowrap; }
 .device-sidebar .brand>span { flex:none; }
-.sidebar-empty { width:calc(var(--sidebar-width) - 24px); }
+.sidebar-empty { max-width:100%; }
 .shell:not(.compact) aside.device-sidebar.sidebar-collapsed { width:80px; min-width:80px; padding-inline:8px; }
 .shell:not(.compact) .device-sidebar.sidebar-collapsed .brand { padding-inline:16px; }
 :root[data-native-frame=true] .shell:not(.compact) .device-sidebar.sidebar-collapsed .brand { margin-inline:-8px; padding-inline:24px; }

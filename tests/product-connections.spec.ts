@@ -58,7 +58,7 @@ test('product gallery covers every product with default artwork and only opens a
   else await expect(exact.locator('.product-symbol')).toHaveCount(1);
  }
  const target=page.locator('[data-product-name="HUAWEI Eyewear 2"]');await target.getByRole('button',{name:'查看设备'}).click();
- await expect(page.locator('[data-device="HUAWEI Eyewear 2"]')).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('[data-device="HUAWEI Eyewear 2"]')).toHaveAttribute('aria-current','page');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(740);
  await page.evaluate(()=>{const w=window as any;w.emit({Ok:[]})});
  await page.locator('#about').click();await expect(page.locator('[data-catalog-device]')).toHaveCount(0);await expect(page.locator('.catalog-status').first()).toHaveText('尚未发现');

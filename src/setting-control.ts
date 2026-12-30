@@ -2,9 +2,16 @@ import {t} from './i18n.ts';
 import {selectControl,switchControl,type SelectProps} from './ui/controls.ts';
 
 /** Unknown readings must not silently select the first advertised preset. */
-export function numericSelectControl(props:Omit<SelectProps,'value'|'options'>&{value:number|null|undefined;options:Record<number,string>}){
+export function numericSelectControl(props:Omit<SelectProps,'value'|'options'>&{
+ value:number|null|undefined;
+ options:Record<number,string>|{value:number;label:string}[];
+}){
  const {value,options}=props;
- return selectControl({...props,value:value??'',options:value==null?[{value:'',label:t('setting_control.3b33079800')}]:Object.entries({...options,...(value in options?{}:{[value]:t('setting_control.3e44eb93b8', {p0: value})})}).map(([value,label])=>({value,label}))});
+ if(value==null)return selectControl({...props,value:'',options:[{value:'',label:t('setting_control.3b33079800')}]});
+ // Keep the device's preset order in both the desktop picker and Control Center.
+ const rows=Array.isArray(options)?options:Object.entries(options).map(([value,label])=>({value:Number(value),label}));
+ const known=rows.some(row=>row.value===value);
+ return selectControl({...props,value,options:known?rows:[...rows,{value,label:t('setting_control.3e44eb93b8',{p0:value})}]});
 }
 // Explicit binary semantics: a pair of arbitrary choices is still a menu.
 const binaryKeys=new Set(['auto_pause','dual_enabled','dual','low_latency','latency','swipe','head_motion_enabled','noisy_volume']);

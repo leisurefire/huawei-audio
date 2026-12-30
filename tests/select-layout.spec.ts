@@ -4,7 +4,7 @@ test('a menu closes without committing when its trigger scrolls out of its conta
  await page.clock.install();await page.emulateMedia({reducedMotion:'reduce'});
  await page.setViewportSize({width:740,height:620});await page.goto('/?demo=1&device=freeclip');await page.clock.fastForward(60001);
  const select=page.locator('#eq-select-trigger');await select.click();await page.keyboard.press('End');
- await page.locator('main').evaluate(e=>e.scrollTop=e.scrollHeight);
+ await page.locator('#desktop-scroll').evaluate(e=>e.scrollTop=e.scrollHeight);
  await expect(page.locator('.select-menu')).toHaveCount(0);await expect(select).toHaveAttribute('aria-expanded','false');
  await expect(select.locator('..').locator('select')).toHaveValue('1');
  await select.click();await expect(page.locator('.select-menu')).toBeVisible();await page.keyboard.press('Escape');
