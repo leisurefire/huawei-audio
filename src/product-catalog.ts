@@ -1,5 +1,5 @@
-import {t,localizeMetadata} from './i18n.ts';
-import {productArtwork,productImage,productColor,resolveProductArtwork} from './appearance.ts';
+import {t,currentLocale,localizeMetadata} from './i18n.ts';
+import {productArtwork,catalogArtwork,type ProductArtwork} from './appearance.ts';
 import {profileFor,acceptanceFor} from './catalog.ts';
 import {glyph} from './icons.ts';
 import {searchKey} from './ui/search.ts';
@@ -18,39 +18,53 @@ function productKey(value:string){
  return searchKey(value).replace(/^华为/,'huawei').replace(/^荣耀亲选/,'honorchoice').replace(/^荣耀/,'honor');
 }
 
-function matchesProduct(names:readonly string[],q:string){
- if(!q)return true;
- return names.some(name=>{
-  const key=productKey(name);
-  if(key.includes(q))return true;
-  // A query such as “荣耀亲选 X5 Pro” may omit the Earbuds family name.
-  const prefix=/^(honorchoice|honor|huawei)/.exec(q)?.[0];
-  return !!prefix&&key.startsWith(prefix)&&key.slice(prefix.length).includes(q.slice(prefix.length));
- });
+function productTitle(product:ProductArtwork){
+ return localizeMetadata(profileFor(product.kind)?.display_name??product.names[0]);
 }
 
-function catalogCard(product:typeof productArtwork[number],devices:readonly Device[]){
- const name=product.names[0],profile=profileFor(product.kind);
+// Build on first search, keyed by the exact model name even for shared profiles.
+let searchIndex:{locale:string;keys:Map<string,string[]>}|undefined;
+function productMatcher(q:string){
+ if(!q)return ()=>true;
+ const locale=currentLocale();
+ if(searchIndex?.locale!==locale){
+  const keys=new Map<string,string[]>();
+  for(const product of productArtwork){
+   keys.set(product.names[0],[...new Set([...product.names,productTitle(product)].map(productKey))]);
+  }
+  searchIndex={locale,keys};
+ }
+ const {keys}=searchIndex;
+ // “荣耀亲选 X5 Pro” may omit the Earbuds family name.
+ const prefix=/^(honorchoice|honor|huawei)/.exec(q)?.[0];
+ const suffix=prefix?q.slice(prefix.length):'';
+ return (name:string)=>keys.get(name)?.some(key=>
+  key.includes(q)||!!prefix&&key.startsWith(prefix)&&key.slice(prefix.length).includes(suffix)
+ )??false;
+}
+
+function catalogCard(product:ProductArtwork,devices:readonly Device[]){
+ const name=product.names[0];
  const brand=brandFor(name);
- const displayName=localizeMetadata(profile?.display_name??name);
+ const displayName=productTitle(product);
  // Search aliases are for discovery only. Device actions need a matching identity.
  const matches=devices.filter(d=>d.kind===product.kind&&product.names.some(n=>n.toLowerCase()===d.name.trim().toLowerCase()));
  const device=matches.find(d=>d.connected)??matches[0];
  const acceptance=acceptanceFor(product.kind);
- const artwork=resolveProductArtwork(product.kind,null,name);
- const color=artwork.colorName&&localizeMetadata(artwork.colorName)!==t('catalog.b93067ccd1')?productColor(product.kind,null,name):'';
+ const {image,color}=catalogArtwork(product.kind,name);
+ const action=device?esc(t('product_catalog.8686a751ec',{name:displayName})):'';
  const note=brand==='choice'?t('catalog.choiceReadOnly'):brand==='honor'?t('catalog.honorReadOnly'):'';
  const status=device?.connected?t('product_catalog.5be0323e8a'):device?t('product_catalog.ad37e4a66a'):t('product_catalog.60f17905c7');
  return `<article class="catalog-card" role="listitem" data-reconcile-key="product-${esc(name)}"
    data-product-name="${esc(name)}" data-product-kind="${esc(product.kind)}" data-brand="${brand}">
-  ${productImage(product.kind,null,name).replace('<img ','<img loading="lazy" decoding="async" ')}
+  ${image}
   <strong>${esc(displayName)}</strong>
   ${color?`<small>${color}</small>`:''}
   ${acceptance?`<small class="catalog-note" title="${esc(acceptance.detail)}">${esc(acceptance.label)}</small>`:''}
   ${note?`<small class="catalog-note">${esc(note)}</small>`:''}
   <div class="catalog-footer">
    <span class="catalog-status${device?.connected?' connected':''}">${esc(status)}</span>
-   ${device?`<button type="button" data-catalog-device="${esc(device.id)}" aria-label="${t('product_catalog.8686a751ec')}" title="${t('product_catalog.8686a751ec')}">${glyph('chevronDown')}</button>`:''}
+   ${device?`<button type="button" data-catalog-device="${esc(device.id)}" aria-label="${action}" title="${action}">${glyph('chevronDown')}</button>`:''}
   </div>
  </article>`;
 }
@@ -77,11 +91,11 @@ export function renderProductCatalog(open:boolean,devices:readonly Device[]){
 
 export function filterProductCatalog(root:ParentNode,filter:CatalogFilter){
  const cards=root.querySelectorAll<HTMLElement>('.catalog-card');
- const q=productKey(filter.query);
+ const matches=productMatcher(productKey(filter.query));
  let count=0;
- cards.forEach((card,i)=>{
+ cards.forEach(card=>{
   const brandMatch=filter.brand==='all'||filter.brand===card.dataset.brand;
-  const match=brandMatch&&(!q||matchesProduct([...productArtwork[i].names,card.querySelector('strong')!.textContent],q));
+  const match=brandMatch&&matches(card.dataset.productName??'');
   if(card.hidden===match)card.hidden=!match;
   if(match)count++;
  });
@@ -93,7 +107,7 @@ export function filterProductCatalog(root:ParentNode,filter:CatalogFilter){
  const label=t('catalog.results',{count});
  if(status&&status.textContent!==label)status.textContent=label;
  const empty=root.querySelector<HTMLElement>('#catalog-empty');
- if(empty)empty.hidden=count!==0;
+ if(empty&&empty.hidden!==(count>0))empty.hidden=count>0;
 }
 
 /** Keep images, keyboard focus and the current query through device updates. */

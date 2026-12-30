@@ -327,7 +327,7 @@
   "product_catalog.5be0323e8a": "已连接",
   "product_catalog.ad37e4a66a": "已配对 · 未连接",
   "product_catalog.60f17905c7": "尚未发现",
-  "product_catalog.8686a751ec": "查看设备",
+  "product_catalog.8686a751ec": "查看 {name}",
   "product_catalog.198a542a09": "产品库",
   "setting_control.3b33079800": "未读取",
   "setting_control.3e44eb93b8": "设备值 {p0}（未识别）",

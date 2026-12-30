@@ -2,7 +2,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {deviceProfiles} from '../src/catalog.ts';
-import {productArtwork,resolveProductArtwork,productImage,productColor} from '../src/appearance.ts';
+import {productArtwork,resolveProductArtwork,productImage,productColor,catalogArtwork} from '../src/appearance.ts';
+import {currentLocale,setLocale} from '../src/i18n.ts';
 
 test('every exact device name has an artwork entry, including protocol-sharing aliases',()=>{
  for(const profile of deviceProfiles)for(const name of profile.names){
@@ -46,10 +47,31 @@ test('absent, invalid and foreign color identities use the same model minimum wi
    const selected=resolveProductArtwork(entry.kind,identity,name);
    assert.equal(selected.image,minimum?entry.colors[minimum].image:entry.fallback?.image??null,name);
    assert.equal(selected.identified,false);assert.equal(selected.imageIsDefault,true);
-   assert.match(selected.colorLabel,minimum?/（默认）/:entry.fallback?/产品示意/:/未识别/);
+   if(minimum&&entry.colors[minimum].name==='默认色')assert.equal(selected.colorLabel,'默认色');
+   else assert.match(selected.colorLabel,minimum?/（默认）/:entry.fallback?/产品示意/:/未识别/);
    assert.match(productColor(entry.kind,identity,name),/data-color-identified="false"/);
   }
  }
+});
+
+test('generic model colors appear once in the device and catalog across languages',()=>{
+ const original=currentLocale();
+ try{
+  for(const locale of ['zh-CN','en'] as const){
+   setLocale(locale);
+   const label=locale==='en'?'Default color':'默认色';
+   const name='HUAWEI FreeBuds 4i';
+   const selected=resolveProductArtwork('buds4i',null,name);
+   assert.equal(selected.colorLabel,label);
+   assert.equal(selected.description,name+' · '+label);
+   const {image,color}=catalogArtwork('buds4i',name);
+   assert.equal(color,'');
+   assert.ok(image.includes('aria-label="'+selected.description+'"'));
+   assert.equal(image.match(/decoding="async"/g)?.length,1);
+   assert.ok(image.includes('loading="lazy"'));
+   assert.ok(!productImage('buds4i',null,name).includes('loading="lazy"'));
+  }
+ }finally{setLocale(original)}
 });
 
 test('ambiguous aliases never borrow another brand image and color words cannot choose product images',()=>{

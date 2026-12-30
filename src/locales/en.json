@@ -327,7 +327,7 @@
   "product_catalog.5be0323e8a": "Connected",
   "product_catalog.ad37e4a66a": "Paired · Disconnected",
   "product_catalog.60f17905c7": "Not discovered yet",
-  "product_catalog.8686a751ec": "View device",
+  "product_catalog.8686a751ec": "View {name}",
   "product_catalog.198a542a09": "Product catalog",
   "setting_control.3b33079800": "Not read",
   "setting_control.3e44eb93b8": "Device value {p0} (unrecognized)",

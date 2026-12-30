@@ -40,12 +40,29 @@ test('catalog handles aliases, brand filters and keyboard recovery without repla
  await expect(visible.locator('[data-catalog-device]')).toHaveCount(0);
  await page.locator('[data-catalog-brand=huawei]').click();
  await search.fill('free buds studio');
- await visible.getByRole('button',{name:'查看设备'}).click();
+ await visible.getByRole('button',{name:'查看 HUAWEI FreeBuds Studio',exact:true}).click();
  await expect(page.locator('[aria-current=page][data-device]')).toBeFocused();
  await expect(page.locator('.summary-card')).toContainText('FreeBuds Studio');
  await page.locator('#about').click();
  await expect(search).toHaveValue('');
  await expect(visible).toHaveCount(productArtwork.length);
+});
+
+test('each product action has a distinct model name and search follows the display language',async({page})=>{
+ await page.goto('/?demo=1&device=freeclip');
+ await page.locator('#about').click();
+ const search=page.locator('#catalog-search');
+ const labels=await page.locator('[data-catalog-device]').evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label')));
+ expect(labels.length).toBeGreaterThan(2);
+ expect(new Set(labels).size).toBe(labels.length);
+ await search.fill('典藏版');
+ await expect(page.locator('.catalog-card:visible')).toHaveAttribute('data-product-kind','freeclip2collector');
+ await page.locator('#settings').click();
+ await chooseSelectValue(page,'display-language','en');
+ await page.locator('#about').click();
+ await search.fill("Collector's Edition");
+ await expect(page.locator('.catalog-card:visible')).toHaveAttribute('data-product-kind','freeclip2collector');
+ await expect(page.locator('.catalog-card:visible [data-catalog-device]')).toHaveAccessibleName(/Collector's Edition/);
 });
 
 test('catalog keeps translated product names and filters accessible at minimum window size',async({page},info)=>{
@@ -58,6 +75,7 @@ test('catalog keeps translated product names and filters accessible at minimum w
  await page.locator('#about').click();
  await page.keyboard.press('Control+f');
  const visible=page.locator('.catalog-card:visible');
+ await expect(page.getByRole('button',{name:'View HUAWEI FreeClip',exact:true})).toHaveCount(1);
  await page.locator('#catalog-search').fill("Collector's Edition");
  await expect(visible).toHaveAttribute('data-product-kind','freeclip2collector');
  await page.keyboard.press('Escape');

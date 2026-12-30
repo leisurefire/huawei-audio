@@ -35,6 +35,12 @@ const minimumColors=new Map(productArtwork.map(profile=>[
  profile,Object.entries(profile.colors).filter(([id,color])=>validColor(id,color)).sort(([a],[b])=>parseInt(a,16)-parseInt(b,16))[0]
 ]));
 function minimumColor(profile?:ProductArtwork){return profile?minimumColors.get(profile):undefined}
+function colorText(name:string,illustration:boolean,showDefault:boolean){
+ const label=localizeMetadata(name);
+ if(illustration)return label+t('appearance.26e09e9ebf');
+ if(showDefault&&label!==t('catalog.b93067ccd1'))return label+t('appearance.a10f79ad92');
+ return label;
+}
 export function resolveProductArtwork(kind:string,identity?:ProductIdentity|null,deviceName?:string){
  const profile=artworkFor(kind,identity,deviceName),fallback=minimumColor(profile);
  const modelId=normalizedId(identity?.model_id,6),colorId=normalizedId(identity?.color_id,2);
@@ -44,14 +50,18 @@ export function resolveProductArtwork(kind:string,identity?:ProductIdentity|null
  const display=preferred&&!unavailableImages.has(preferred.image)?preferred:fallbackColor&&!unavailableImages.has(fallbackColor.image)?fallbackColor:undefined;
  const imageIsDefault=!exact||display!==exact;
  const colorName=exact?.name??fallbackColor?.name??'';
- const colorLabel=colorName?`${localizeMetadata(colorName)}${exact?'':fallback?t('appearance.a10f79ad92'):t('appearance.26e09e9ebf')}`:t('appearance.5171a99e07');
+ const colorLabel=colorName?colorText(colorName,!fallback,!exact):t('appearance.5171a99e07');
  const imageName=display?.imageColorId?profile?.colors[display.imageColorId]?.name??display.name:display?.name;
- const imageLabel=display?`${localizeMetadata(imageName??'')}${!fallback?t('appearance.26e09e9ebf'):imageIsDefault?t('appearance.a10f79ad92'):''}`:t('appearance.8fa682f8d6');
+ const imageLabel=display?colorText(imageName??'',!fallback,imageIsDefault):t('appearance.8fa682f8d6');
  const modelName=deviceName||profile?.marketingName||profileFor(kind)?.names[0]||t('appearance.bdea4f0a1c');
  return {kind,form:formFor(kind),modelName,image:display?.image??null,fallbackImage:fallbackColor?.image??null,colorId:exact?colorId!:fallback?.[0]??null,colorName,colorLabel,identified:!!exact,imageIsDefault,description:`${modelName} · ${imageLabel}`,profile};
 }
 export function productColor(kind:string,identity?:ProductIdentity|null,deviceName?:string){
- const selected=resolveProductArtwork(kind,identity,deviceName),color=colors[colorFamily(selected.colorName)];
+ return renderColor(resolveProductArtwork(kind,identity,deviceName));
+}
+type SelectedArtwork=ReturnType<typeof resolveProductArtwork>;
+function renderColor(selected:SelectedArtwork){
+ const color=colors[colorFamily(selected.colorName)];
  const explanation=selected.identified?t('appearance.091ed9f0ed'):selected.colorId?t('appearance.8775f07c18'):selected.image?t('appearance.3e6b50e6a8'):t('appearance.00cd8af721');
  return `<span title="${explanation}" data-color-identified="${selected.identified}">${color?`<i class="color-swatch" style="background:${color}"></i>`:''}${escapeHtml(selected.colorLabel)}</span>`;
 }
@@ -76,9 +86,22 @@ export function productImage(device:boolean|string,appearance?:ProductIdentity|s
   const profile=artworkFor(kind),named=Object.entries(profile?.colors??{}).find(([,c])=>c.name===name);
   if(profile?.modelId&&named)identity={model_id:profile.modelId,color_id:named[0]};
  }
- const selected=resolveProductArtwork(kind,identity,deviceName),description=escapeHtml(selected.description);
+ return renderImage(resolveProductArtwork(kind,identity,deviceName),identity,deviceName);
+}
+
+/** A catalog card uses one model default for the thumbnail and its caption. */
+export function catalogArtwork(kind:string,name:string){
+ const selected=resolveProductArtwork(kind,null,name);
+ return {
+  image:renderImage(selected,null,name,true),
+  color:selected.colorName&&selected.colorLabel!==t('catalog.b93067ccd1')?renderColor(selected):'',
+ };
+}
+
+function renderImage(selected:SelectedArtwork,identity?:ProductIdentity|null,deviceName?:string,lazy=false){
+ const {kind}=selected,description=escapeHtml(selected.description);
  const data=`data-artwork-kind="${escapeHtml(kind)}" data-artwork-name="${escapeHtml(deviceName??'')}" data-model-id="${normalizedId(identity?.model_id,6)??''}" data-color-id="${normalizedId(identity?.color_id,2)??''}"`;
- if(selected.image)return `<div class="product product-artwork${selected.form==='headband'?' studio':''}" ${data} role="img" aria-label="${description}" title="${description}"><img src="${selected.image}" alt="" draggable="false" decoding="async"></div>`;
+ if(selected.image)return `<div class="product product-artwork${selected.form==='headband'?' studio':''}" ${data} role="img" aria-label="${description}" title="${description}"><img${lazy?' loading="lazy"':''} src="${selected.image}" alt="" draggable="false" decoding="async"></div>`;
  return `<div class="product product-symbol ${selected.form==='headband'?'studio':'pair'}" ${data} style="color:${colors[colorFamily(selected.colorName)]??'var(--muted)'}" role="img" aria-label="${description}" title="${description}">${silhouettes[selected.form]}</div>`;
 }
 
