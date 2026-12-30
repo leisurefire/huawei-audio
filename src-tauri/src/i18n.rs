@@ -1,6 +1,6 @@
 //! Native UI copy uses the same checked-in catalogs as the webviews.
 use std::{collections::HashMap, sync::{OnceLock, atomic::{AtomicBool, Ordering}}};
-use tauri::{Manager, menu::{Menu, MenuItem}};
+use tauri::Manager;
 static ENGLISH: AtomicBool = AtomicBool::new(false);
 fn catalog(english: bool) -> &'static HashMap<String, String> {
     static ZH: OnceLock<HashMap<String, String>> = OnceLock::new();
@@ -17,10 +17,7 @@ pub fn set_display_language(app: tauri::AppHandle, locale: String) -> Result<(),
     ENGLISH.store(locale == "en", Ordering::Relaxed);
     let apply = || -> tauri::Result<()> {
         if let Some(tray) = app.tray_by_id("earpan-tray") {
-            let open = MenuItem::with_id(&app, "main", text("tray.open"), true, None::<&str>)?;
-            let center = MenuItem::with_id(&app, "center", text("tray.center"), true, None::<&str>)?;
-            let exit = MenuItem::with_id(&app, "exit", text("tray.exit"), true, None::<&str>)?;
-            tray.set_menu(Some(Menu::with_items(&app, &[&open, &center, &exit])?))?;
+            crate::tray_menu::refresh_labels(&app)?;
             tray.set_tooltip(Some(text("window.main")))?;
         }
         for (label, key) in [("main", "window.main"), ("center", "window.center"), ("notice", "window.notice")] {

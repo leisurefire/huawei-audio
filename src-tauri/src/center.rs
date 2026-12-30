@@ -9,12 +9,15 @@ pub enum Edge { Top, Bottom, Left, Right }
 pub struct State { pub generation:u64, pub edge:Edge, pub visible:bool, closing:bool }
 static STATE:Mutex<State>=Mutex::new(State{generation:0,edge:Edge::Bottom,visible:false,closing:false});
 static COMPOSITION:AtomicBool=AtomicBool::new(false);
+static SOLID:AtomicBool=AtomicBool::new(false);
 pub fn install(app:&tauri::AppHandle){
  if let Some(w)=app.get_webview_window("center"){if let Ok(hwnd)=w.hwnd(){COMPOSITION.store(earpan_composition::available(hwnd),Ordering::Relaxed);}}
 }
 pub fn composition()->bool{COMPOSITION.load(Ordering::Relaxed)}
+pub fn solid()->bool{SOLID.load(Ordering::Relaxed)}
 fn edge_id(edge:Edge)->u8{match edge{Edge::Top=>0,Edge::Bottom=>1,Edge::Left=>2,Edge::Right=>3}}
 pub fn appearance(app:&tauri::AppHandle,dark:bool,solid:bool){
+ SOLID.store(solid,Ordering::Relaxed);
  if let Some(w)=app.get_webview_window("center"){if let Ok(hwnd)=w.hwnd(){earpan_composition::appearance(hwnd,dark,solid);}}
 }
 #[derive(Clone, Copy)]

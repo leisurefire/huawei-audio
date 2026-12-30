@@ -80,12 +80,12 @@ async fn set_studio_extra(id:String,key:String,tag:u8,value:u8,expected:u8,expec
 mod protocol;
 mod frame;
 mod tray_appearance;
+mod tray_menu;
 mod notifications;
 use std::sync::{
     atomic::{AtomicBool, Ordering},
 };
 use tauri::{
-    menu::{Menu, MenuItem},
     tray::TrayIconBuilder,
     Emitter, Manager,
 };
@@ -334,10 +334,7 @@ fn main() {
                 main_window.show()?;
                 main_window.set_focus()?;
             }
-            let main = MenuItem::with_id(app, "main", i18n::text("tray.open"), true, None::<&str>)?;
-            let center = MenuItem::with_id(app, "center", i18n::text("tray.center"), true, None::<&str>)?;
-            let exit = MenuItem::with_id(app, "exit", i18n::text("tray.exit"), true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&main, &center, &exit])?;
+            let menu = tray_menu::create(app.handle())?;
             let mut light_taskbar = tray_appearance::light_taskbar();
             let tray = TrayIconBuilder::with_id("earpan-tray")
                 .icon(tray_appearance::icon(light_taskbar)?)
@@ -363,6 +360,7 @@ fn main() {
                     }
                 })
                 .build(app)?;
+            tray_menu::attach(&tray, &menu);
             let handle = app.handle().clone();
             std::thread::spawn(move || {
                 while !EXIT.load(Ordering::Relaxed) {

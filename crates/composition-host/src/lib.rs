@@ -63,6 +63,18 @@ fn color(a: u8, r: u8, g: u8, b: u8) -> Color {
         B: b,
     }
 }
+/// Neutral layer over the live backdrop of both tray surfaces.
+pub fn panel_tint(dark: bool, solid: bool) -> Color {
+    let gray = if dark { 32 } else { 243 };
+    color(if solid { 255 } else { 224 }, gray, gray, gray)
+}
+
+pub fn advanced_effects_enabled() -> bool {
+    UISettings::new()
+        .and_then(|s| s.AdvancedEffectsEnabled())
+        .unwrap_or(false)
+}
+
 fn h(s: &str) -> HSTRING {
     HSTRING::from(s)
 }
@@ -176,16 +188,8 @@ impl Host {
                 4,
             );
         }
-        let effects = UISettings::new()
-            .and_then(|s| s.AdvancedEffectsEnabled())
-            .unwrap_or(false);
-        let solid = self.solid || !effects;
-        // A neutral, dense tint limits backdrop colour contamination like a native material.
-        let c = if self.dark {
-            color(if solid { 255 } else { 224 }, 32, 32, 32)
-        } else {
-            color(if solid { 255 } else { 224 }, 243, 243, 243)
-        };
+        let solid = self.solid || !advanced_effects_enabled();
+        let c = panel_tint(self.dark, solid);
         self.tint
             .SetBrush(&self.compositor.CreateColorBrushWithColor(c)?)?;
         self.glass.SetIsVisible(!solid)?;
