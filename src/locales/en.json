@@ -1,6 +1,6 @@
 {
-  "catalog.choiceReadOnly": "Battery and noise control mode are read only. Hardware testing pending.",
-  "catalog.honorReadOnly": "Read-only via the FreeBuds 4i protocol. Hardware testing pending.",
+  "catalog.choiceReadOnly": "Battery and noise control · Read-only",
+  "catalog.honorReadOnly": "Device status · Read-only",
   "appearance.a10f79ad92": " (default)",
   "appearance.26e09e9ebf": " (illustration)",
   "appearance.5171a99e07": "Color not identified",
@@ -332,11 +332,7 @@
   "product_catalog.ad37e4a66a": "Paired · Disconnected",
   "product_catalog.60f17905c7": "Not discovered yet",
   "product_catalog.8686a751ec": "View device",
-  "product_catalog.3c1903a37a": "Collapse product catalog",
-  "product_catalog.71a695f4aa": "View supported devices",
-  "product_catalog.dcc24433a1": "{p2} models · {p3} device names",
-  "product_catalog.93844ca228": "Some models still need hardware testing. Available features depend on device responses.",
-  "product_catalog.198a542a09": "Supported audio devices",
+  "product_catalog.198a542a09": "Product catalog",
   "setting_control.3b33079800": "Not read",
   "setting_control.3e44eb93b8": "Device value {p0} (unrecognized)",
   "startup_settings.ecd23365a5": "Available in EarPan for Windows.",
@@ -700,5 +696,14 @@
   "preferences.general": "General",
   "preferences.saveError": "Couldn’t save your preference. Please try again.",
   "preferences.materialError": "Couldn’t apply this background. Choose it again to retry.",
-  "notification.threshold": "Alert level"
+  "notification.threshold": "Alert level",
+  "catalog.brand": "Brand",
+  "catalog.brand.all": "All",
+  "catalog.brand.huawei": "HUAWEI",
+  "catalog.brand.honor": "HONOR",
+  "catalog.brand.choice": "HONOR CHOICE",
+  "catalog.search": "Search model or Bluetooth name",
+  "catalog.empty": "No matching models",
+  "catalog.clear": "Clear filters",
+  "catalog.results": "Models found · {count}"
 }

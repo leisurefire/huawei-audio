@@ -159,7 +159,6 @@
 .about-page .about-card h2 { font-size:24px; font-weight:600; }
 .diagnostic-path{overflow-wrap:anywhere;font-size:12px}
 .diagnostic-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:16px}
-.shell:not(.compact) .catalog-grid { gap:12px; }
 /* Compact center keeps the same vocabulary and the native host's corner radius. */
 .compact .connected-product,.compact .quick-battery,.compact .supported-group,
 .compact .compatibility-status,.compact .known-product { border-radius:var(--radius-card); }

@@ -1,6 +1,6 @@
 {
-  "catalog.choiceReadOnly": "仅尝试读取电量和降噪模式，待实机验证。",
-  "catalog.honorReadOnly": "沿用 FreeBuds 4i 协议，只读，待实机验证。",
+  "catalog.choiceReadOnly": "电量与降噪模式 · 只读",
+  "catalog.honorReadOnly": "设备状态 · 只读",
   "appearance.a10f79ad92": "（默认）",
   "appearance.26e09e9ebf": "（产品示意）",
   "appearance.5171a99e07": "配色未识别",
@@ -332,11 +332,7 @@
   "product_catalog.ad37e4a66a": "已配对 · 未连接",
   "product_catalog.60f17905c7": "尚未发现",
   "product_catalog.8686a751ec": "查看设备",
-  "product_catalog.3c1903a37a": "收起产品库",
-  "product_catalog.71a695f4aa": "查看支持的设备",
-  "product_catalog.dcc24433a1": "{p2} 款 · {p3} 个设备名称",
-  "product_catalog.93844ca228": "部分机型尚待实机验证，具体功能以设备返回为准。",
-  "product_catalog.198a542a09": "支持的音频设备",
+  "product_catalog.198a542a09": "产品库",
   "setting_control.3b33079800": "未读取",
   "setting_control.3e44eb93b8": "设备值 {p0}（未识别）",
   "startup_settings.ecd23365a5": "在 Windows 版耳畔中设置",
@@ -700,5 +696,14 @@
   "preferences.general": "通用",
   "preferences.saveError": "偏好设置保存失败，请重试",
   "preferences.materialError": "背景材质应用失败，请重新选择",
-  "notification.threshold": "提醒电量"
+  "notification.threshold": "提醒电量",
+  "catalog.brand": "品牌",
+  "catalog.brand.all": "全部",
+  "catalog.brand.huawei": "华为",
+  "catalog.brand.honor": "荣耀",
+  "catalog.brand.choice": "荣耀亲选",
+  "catalog.search": "搜索型号或蓝牙名称",
+  "catalog.empty": "没有匹配的机型",
+  "catalog.clear": "清除筛选",
+  "catalog.results": "共 {count} 款"
 }

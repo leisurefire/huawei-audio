@@ -225,20 +225,6 @@ button.peer-tile:focus-visible{outline-offset:-3px}.peer-tile strong{font-size:1
 
 /* Product library and extended-device status surfaces. */
 .shell main{min-width:0}
-.compatibility-catalog{margin:16px 0 0;color:var(--muted)}
-#catalog-toggle{width:100%;justify-content:space-between;gap:12px;padding:12px 16px;background:transparent;font-size:13px;color:var(--muted);text-align:left}
-#catalog-toggle span{font-size:11px;white-space:nowrap}
-#device-catalog{padding:8px 16px 16px;font-size:13px}
-#device-catalog[hidden]{display:none}
-.catalog-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:16px}
-.catalog-card{min-width:0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;overflow-wrap:anywhere}
-.shell:not(.compact) .catalog-card .product,.shell.compact .catalog-card .product{width:100%;height:104px;margin:0 auto 12px;filter:none}
-.catalog-card strong{display:block;line-height:1.6}
-.catalog-status{display:block;font-size:11px;margin-top:12px}
-.catalog-status.connected{color:var(--success)}
-.catalog-card button{margin-top:8px;font-size:12px;min-height:32px}
-.catalog-grid strong{font-size:13px;font-weight:500;color:var(--text)}
-.catalog-grid small{display:block;font-size:11px;line-height:1.6;margin-top:3px}
 .validation-badge{display:inline-block;border-radius:6px;padding:2px 6px;margin:0 6px 3px 0;background:var(--control);color:var(--muted);font-size:11px;white-space:nowrap}
 .shell .compatibility-status{padding-block:2px 10px}
 .supported-readonly .state-value{max-width:60%;text-align:right;overflow-wrap:anywhere;font-size:13px;color:var(--muted);line-height:1.5}
@@ -252,7 +238,6 @@ button.peer-tile:focus-visible{outline-offset:-3px}.peer-tile strong{font-size:1
 .compact .supported-readonly .state-value{font-size:12px;max-width:58%}
 .compact .compatibility-status .muted{font-size:11px;line-height:1.6}
 .compact #supported-probe{font-size:12px;min-height:32px;padding:4px 8px}
-.compact .catalog-grid{grid-template-columns:1fr}
 @media(max-width:800px){.shell:not(.compact) .supported-readonly .state-value{max-width:55%;font-size:12px}}
 .notification-permission{padding:16px 0;border-bottom:1px solid var(--line)}
 .notification-permission strong{font-size:14px;font-weight:500}

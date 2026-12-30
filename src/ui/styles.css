@@ -11,5 +11,6 @@
 @import './loading.css';
 @import './feedback.css';
 @import './device-layout.css';
+@import './product-catalog.css';
 
 @import '../localization.css';

@@ -28,7 +28,8 @@ import {batteryMarkup} from './battery';
 import {settingControl,settingValue,numericSelectControl} from './setting-control';
 import {loadHistory,rememberConnected,panelDevices,sameInventory} from './history';
 import {createCenterMotion,type Edge} from './center-motion';
-import {renderProductCatalog} from './product-catalog';
+import {bindProductCatalog,initialCatalogFilter,renderProductCatalog} from './product-catalog';
+import {focusSearch,handleSearchKeys} from './ui/search.ts';
 import {enterSurface,exitSurface} from './motion';
 import {productImage,installArtworkFallbacks} from './appearance';
 import {patch,reconcile} from './reconcile';
@@ -186,7 +187,7 @@ async function notificationAction(action:NotificationAction){
 const features=new Map<string,Features>();
 const studios=new Map<string,StudioSnapshot>();
 const supported=new Map<string,SupportedSnapshot>();
-let catalogOpen=false;
+let catalogOpen=false,catalogFilter=initialCatalogFilter();
 const connectedSince=new Map<string,number>(),ancUpdated=new Map<string,number>(),batteryEventUpdated=new Map<string,number>();
 const wearStates=new Map<string,{worn:boolean;sampled:number}>(),pendingPeers=new Set<string>(),peersRefreshed=new Map<string,number>();
 let eventCursor:number|null=null,eventPolling=false,eventTimer:ReturnType<typeof setTimeout>|undefined;
@@ -545,12 +546,13 @@ function separateDesktopScroll(){
 }
 function captureView(){
  const active=document.activeElement as HTMLElement|null;
- const search=document.querySelector<HTMLInputElement>('#setting-search');
+ const search=document.querySelector<HTMLInputElement>('#setting-search,#catalog-search');
  const menuSelect=document.querySelector<HTMLButtonElement>('.select-trigger[aria-expanded="true"]');
  const menu=menuSelect?document.getElementById(menuSelect.getAttribute('aria-controls')??''):null;
  return {top:pageScroller()?.scrollTop??0,left:pageScroller()?.scrollLeft??0,sidebarTop:document.getElementById('sidebar-devices')?.scrollTop??0,x:scrollX,y:scrollY,focus:active?.id,sortDevice:active?.closest<HTMLElement>('[data-sort-device]')?.dataset.sortDevice,selection:active===search?[search?.selectionStart??0,search?.selectionEnd??0]:null,menu:menuSelect?.id,option:menu?[...menu.children].findIndex(x=>x.classList.contains('is-active')):-1};
 }
 function syncSettingsSearch(){
+ if(about){bindProductCatalog(root,catalogFilter);return}
  const search=document.querySelector<HTMLInputElement>('#setting-search');
  if(search){
   if(search.value!==settingSearch)search.value=settingSearch;
@@ -558,7 +560,7 @@ function syncSettingsSearch(){
  }
 }
 function restoreView(v:ReturnType<typeof captureView>){
- const search=document.querySelector<HTMLInputElement>('#setting-search');
+ const search=document.querySelector<HTMLInputElement>('#setting-search,#catalog-search');
  if(v.focus)document.getElementById(v.focus)?.focus({preventScroll:true});
  else if(v.sortDevice)[...document.querySelectorAll<HTMLElement>('[data-sort-device]')].find(item=>item.dataset.sortDevice===v.sortDevice)?.focus({preventScroll:true});
  if(search&&v.selection)search.setSelectionRange(v.selection[0],v.selection[1]);
@@ -650,6 +652,29 @@ function saveNotificationPreference(next:Preferences,refresh:boolean){
  }catch{error=t('preferences.saveError');refresh=true}
  if(refresh)render(false);
 }
+function focusCatalog(){
+ if(!catalogOpen){catalogOpen=true;render(false)}
+ document.querySelector('.compatibility-catalog')?.scrollIntoView({block:'start',behavior:'instant'});
+ focusSearch(document.querySelector('#catalog-search'));
+}
+function showAbout(browse=false){
+ settingSearch='';about=true;settings=false;catalogOpen=true;catalogFilter=initialCatalogFilter();
+ render(false);void diagnosticAction('refresh');
+ if(browse)focusCatalog();
+ else pageScroller()?.scrollTo({top:0,behavior:'instant'});
+}
+function openDevice(id:string){
+ settingSearch='';about=false;settings=false;
+ selectProduct(id);
+ pageScroller()?.scrollTo({top:0,behavior:'instant'});
+ const item=document.querySelector<HTMLElement>('[data-device][aria-current=page]');
+ item?.focus({preventScroll:true});
+ item?.scrollIntoView({block:'nearest',behavior:'instant'});
+}
+if(!panel&&!noticeWindow)document.addEventListener('keydown',event=>{
+ const input=document.querySelector<HTMLInputElement>('#setting-search');
+ if(about||input)handleSearchKeys(event,()=>about?focusCatalog():focusSearch(input));
+});
 function bind(){
  const language=document.querySelector<HTMLSelectElement>('#display-language');
  if(language)language.onchange=()=>{try{saveLanguagePreference(languagePreference(language.value));applyLanguage()}catch{error=t('language.saveError');render(false)}};
@@ -658,12 +683,8 @@ function bind(){
  on('check-app-updates',()=>void checkForUpdates());
  on('open-app-releases',()=>void openReleases());
  on('open-bluetooth',()=>void openBluetoothSettings());
- on('browse-products',()=>{
-  about=true;settings=false;catalogOpen=true;settingSearch='';
-  render(false);void diagnosticAction('refresh');
-  const target=document.getElementById('catalog-toggle');
-  target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
- });
+ on('browse-products',()=>showAbout(true));
+ on('catalog-toggle',()=>{catalogOpen=!catalogOpen;render(false)});
  on('diagnostics-refresh',()=>void diagnosticAction('refresh'));
  on('diagnostics-open',()=>void diagnosticAction('open'));
  const diagnosticSwitch=document.getElementById('diagnostics-enabled') as HTMLInputElement|null;if(diagnosticSwitch)diagnosticSwitch.onchange=()=>void diagnosticAction('set',diagnosticSwitch.checked);
@@ -680,7 +701,12 @@ function bind(){
  document.querySelectorAll<HTMLButtonElement>('[data-studio-peer]').forEach(b=>b.onclick=()=>{void studioPeerAction(b.dataset.studioPeer!,b.dataset.action!)});
 
  const eq=document.querySelector<HTMLSelectElement>('#eq-select');if(eq)eq.onchange=()=>void changeSetting(eq,value=>read(value));
- const search=document.querySelector<HTMLInputElement>('#setting-search');if(search)search.oninput=e=>{settingSearch=(e.target as HTMLInputElement).value;filterSettings(document,settingSearch)};
+ const search=document.querySelector<HTMLInputElement>('#setting-search');
+ if(search)search.oninput=()=>{
+  settingSearch=search.value;
+  filterSettings(document,settingSearch);
+  pageScroller()?.scrollTo({top:0,behavior:'instant'});
+ };
  document.querySelectorAll<HTMLButtonElement>('[data-studio-extra-read]').forEach(b=>b.onclick=()=>void studioExtraAction(b.dataset.studioExtraRead!));
  if(demo&&native&&!panel)on('preview-center',()=>void invoke('show_window',{label:'center'}));
  document.querySelectorAll<HTMLSelectElement>('[data-studio-extra]').forEach(e=>e.onchange=()=>void studioExtraAction(e.dataset.studioExtra!,e.dataset.studioExtraTag!,Number(e.value)));
@@ -693,14 +719,17 @@ function bind(){
   if(target!==undefined)void studioExtraAction('anc_cycle',tag,target).then(()=>document.getElementById(focusId)?.focus({preventScroll:true}));
   else {render();document.getElementById(focusId)?.focus({preventScroll:true});}
  });
- document.querySelectorAll<HTMLButtonElement>('[data-studio-mode]').forEach(b=>b.onclick=()=>void studioAction('mode',Number(b.dataset.studioMode)));document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-studio]').forEach(e=>e.onchange=()=>void changeSetting(e,value=>studioAction(e.dataset.studio,value)));on('catalog-toggle',()=>{catalogOpen=!catalogOpen;render()});document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-supported]').forEach(select=>select.onchange=()=>void changeSetting(select,value=>supportedAction(select.dataset.supported,value)));
+ document.querySelectorAll<HTMLButtonElement>('[data-studio-mode]').forEach(b=>b.onclick=()=>void studioAction('mode',Number(b.dataset.studioMode)));document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-studio]').forEach(e=>e.onchange=()=>void changeSetting(e,value=>studioAction(e.dataset.studio,value)));document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-supported]').forEach(select=>select.onchange=()=>void changeSetting(select,value=>supportedAction(select.dataset.supported,value)));
  document.querySelectorAll<HTMLButtonElement>('[data-eq]').forEach(b=>b.onclick=()=>void read(Number(b.dataset.eq)));
  document.querySelectorAll<HTMLSelectElement|HTMLInputElement>('[data-feature]').forEach(s=>s.onchange=()=>void changeSetting(s,value=>featureAction(s.dataset.feature,value)));
  document.querySelectorAll<HTMLButtonElement>('[data-peer]').forEach(b=>b.onclick=()=>{void featureAction(undefined,undefined,b.dataset.peer,b.dataset.action)});
  on('clear-notification-error',()=>{notificationError='';render()});on('clear-scan-error',()=>{scanError='';render()});on('clear-error',()=>{error='';render()});
- document.querySelectorAll<HTMLButtonElement>('[data-catalog-device]').forEach(b=>b.onclick=()=>{settingSearch='';about=false;settings=false;selectProduct(b.dataset.catalogDevice!);pageScroller()?.scrollTo({top:0});document.getElementById('read')?.focus({preventScroll:true})});
- document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach(b=>b.onclick=()=>{if(!about&&!settings&&selected===b.dataset.device)return;settingSearch='';about=false;settings=false;selectProduct(b.dataset.device!);pageScroller()?.scrollTo({top:0,behavior:'instant'});[...document.querySelectorAll<HTMLButtonElement>('[data-device]')].find(item=>item.dataset.device===b.dataset.device)?.focus({preventScroll:true})});
- on('about',()=>{if(about)return;settingSearch='';about=true;settings=false;catalogOpen=true;render();void diagnosticAction('refresh');pageScroller()?.scrollTo({top:0,behavior:'instant'})});on('settings',()=>{if(settings)return;settingSearch='';about=false;settings=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'});void notificationAction('refresh');void syncStartup()});on('device-page',()=>{if(!about&&!settings)return;settingSearch='';about=false;settings=false;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});
+ document.querySelectorAll<HTMLButtonElement>('[data-catalog-device]').forEach(b=>b.onclick=()=>openDevice(b.dataset.catalogDevice!));
+ document.querySelectorAll<HTMLButtonElement>('[data-device]').forEach(b=>b.onclick=()=>{
+  if(about||settings||selected!==b.dataset.device)openDevice(b.dataset.device!);
+ });
+ on('about',()=>{if(!about)showAbout()});
+ on('settings',()=>{if(settings)return;settingSearch='';about=false;settings=true;render();pageScroller()?.scrollTo({top:0,behavior:'instant'});void notificationAction('refresh');void syncStartup()});on('device-page',()=>{if(!about&&!settings)return;settingSearch='';about=false;settings=false;render();pageScroller()?.scrollTo({top:0,behavior:'instant'})});
  for(const action of ['test','open-settings'] as const)on('notification-'+action,()=>{void notificationAction(action)});
  document.querySelectorAll<HTMLInputElement>('[data-notification-preference]').forEach(input=>input.onchange=()=>{
   const key=input.dataset.notificationPreference as NotificationPreference;
