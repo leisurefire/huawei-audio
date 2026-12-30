@@ -1,0 +1,55 @@
+import {expect,test} from '@playwright/test';
+import {chooseSelectValue} from './select-helpers';
+
+test('preference search keeps related controls usable during edits and restores every row',async({page})=>{
+ await page.goto('/?demo=1&device=freeclip');
+ await page.locator('#settings').click();
+ const search=page.locator('#setting-search');
+ await page.keyboard.press('Control+f');
+ await expect(search).toBeFocused();
+ await search.fill('背景 材质');
+ await expect(page.locator('.preference-item:visible')).toHaveCount(1);
+ await expect(page.locator('#notification-settings')).toBeHidden();
+ await chooseSelectValue(page,'center-material','solid');
+ await page.keyboard.press('Control+f');
+ await page.keyboard.type('a2xxxx');
+ await expect(page.locator('#preferences-search-empty')).toBeVisible();
+ await expect(page.locator('.preferences-page .card:visible')).toHaveCount(0);
+ await search.fill('提醒电量');
+ await expect(page.locator('#notification-pref-low')).toBeVisible();
+ await expect(page.locator('#notification-pref-connected')).toBeHidden();
+ await chooseSelectValue(page,'low-threshold','10');
+ await expect(search).toHaveValue('提醒电量');
+ await expect(page.locator('#notification-pref-low')).toHaveAccessibleDescription(/10%/);
+ await search.focus();
+ await page.keyboard.press('Escape');
+ await expect(search).toHaveValue('');
+ await expect(page.locator('.preference-item:visible')).toHaveCount(3);
+ await expect(page.locator('.notification-preferences>.feature-row:visible')).toHaveCount(4);
+ await expect(page.locator('#center-material')).toHaveValue('solid');
+});
+
+test('device search understands headings, restores scroll and retains the controls for a gesture',async({page})=>{
+ await page.goto('/?demo=1&device=studio');
+ const search=page.locator('#setting-search');
+ const scroller=page.locator('#desktop-scroll');
+ await scroller.evaluate(el=>el.scrollTop=el.scrollHeight);
+ await page.keyboard.press('Control+f');
+ await search.fill('ａＮＣ 键循环');
+ await expect(page.locator('#studio-anc-settings')).toBeVisible();
+ await expect(scroller).toHaveJSProperty('scrollTop',0);
+ await expect(page.locator('#studio-sound')).toBeHidden();
+ await search.fill('双击');
+ await expect(page.locator('#studio-extra-read-double')).toBeVisible();
+ await expect(page.locator('#studio-extra-read-long')).toBeHidden();
+ await page.locator('#studio-extra-read-double').click();
+ await expect(page.locator('[data-studio-extra=double]').first()).toBeEnabled();
+ await expect(page.locator('#studio-extra-read-long')).toBeHidden();
+ await search.fill('xyzxyzxyz');
+ await expect(page.locator('#setting-search-empty')).toBeVisible();
+ await expect(page.locator('.device-module:visible')).toHaveCount(0);
+ await page.keyboard.press('Escape');
+ await expect(page.locator('#studio-extra-read-long')).toBeVisible();
+ await expect(page.locator('#studio-anc-settings')).toBeVisible();
+ await expect(page.locator('#setting-search-empty')).toBeHidden();
+});

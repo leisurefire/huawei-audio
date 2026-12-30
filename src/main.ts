@@ -582,7 +582,7 @@ function render(ensureDevice=true){if(ensureDevice)queueMicrotask(()=>{void ensu
  ${notice?`<div class="toast" role="status"><strong>${esc(notice.title)}</strong><p>${esc(notice.detail)}</p><button id="dismiss">${t('main.27413c3156')}</button></div>`:''}
 `;
  desktopLayout(d,r);quickLayout(d,r);extendedLayout(d,r);
- if(settings&&!panel)root.querySelector('main')?.insertAdjacentHTML('beforeend',`<p id="preferences-search-empty" class="preferences-search-empty" role="status" hidden>${t('main.d6f233acb7')}</p>`);
+ if(settings&&!panel)root.querySelector('main')?.insertAdjacentHTML('beforeend',`<p id="preferences-search-empty" class="search-empty" role="status" hidden>${t('main.d6f233acb7')}</p>`);
  if(d?.connected&&busy&&pendingControl)markSettingPending(root.querySelector('#'+pendingControl.id)?.closest('.feature-row,.setting-line')??null);
  if(d&&batterySlots(d.kind).length===1){const ring=root.querySelector('.device-content .battery-ring'),tile=root.querySelector(panel?'.device-tile':'.device-summary');if(ring&&tile){tile.append(ring);tile.classList.add('has-battery-ring');root.querySelector(panel?'.quick-battery':'.battery-line')?.remove();}}
  if(d&&!d.connected&&!panel&&native&&!demo)root.querySelector('.summary-card')?.insertAdjacentHTML('beforeend',offlineActions(d,knownProduct(d),connecting,busy||scanning||!!scanError));

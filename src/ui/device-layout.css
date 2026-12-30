@@ -144,8 +144,12 @@
 .module-body .peer-list { padding-block:8px 12px; }
 .module-body button.peer-tile { background:var(--canvas); border:1px solid transparent; box-shadow:none; }
 .module-body button.peer-tile.connected { background:var(--selected); }
-.device-module[hidden],.module-body>.card[hidden],.module-body .peer-tile[hidden],.module-body .noise-control[hidden] { display:none!important; }
-.setting-search-empty {
+.desktop-scroll :is(.device-module,.card,.setting-line,.feature-row,.peer-tile,.noise-control,
+  .studio-anc-cycle,.studio-extra-item,.preference-item,.wear-status,.diagnostic-actions,.search-empty)[hidden] {
+  display:none!important;
+}
+.device-module .card>:is(.setting-line,.feature-row):not(:has(~:is(.setting-line,.feature-row):not([hidden]))) { border-bottom:0; }
+.search-empty {
   padding:32px 24px; border-radius:var(--radius-card); background:var(--card);
   text-align:center; color:var(--muted); font-size:14px; grid-column:1/-1;
 }
@@ -213,8 +217,6 @@
 :root[data-mica=true] .shell:not(.compact) .device-tools #setting-search { background-color:var(--mica-card); }
 :root[data-mica=true] .shell:not(.compact) .module-body button.peer-tile { background:color-mix(in srgb,var(--canvas) 70%,transparent); }
 :root[data-mica=true] .shell:not(.compact) .module-body button.peer-tile.connected { background:var(--selected); }
-.preferences-search-empty { padding:24px; text-align:center; color:var(--muted); }
-.preferences-search-empty[hidden] { display:none; }
 
 /* Drag markers do not participate in layout or displace neighboring rows. */
 [data-sort-device] { position:relative; touch-action:pan-y; }
