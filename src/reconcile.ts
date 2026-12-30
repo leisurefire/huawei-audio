@@ -24,7 +24,7 @@ export function reconcile(parent:Element,next:Element){
 export function patch(old:Node,fresh:Node){
  if(old instanceof Element&&fresh instanceof Element){
   const control=old instanceof HTMLSelectElement;
-  for(const attr of Array.from(old.attributes)){if(old instanceof HTMLDialogElement&&attr.name==='open')continue;if(control&&['data-enhanced','aria-haspopup','aria-expanded','aria-controls','aria-activedescendant'].includes(attr.name))continue;if(!fresh.hasAttribute(attr.name))old.removeAttribute(attr.name)}
+  for(const attr of Array.from(old.attributes)){if(attr.name==='open'&&(old instanceof HTMLDialogElement||old instanceof HTMLDetailsElement))continue;if(control&&['data-enhanced','aria-haspopup','aria-expanded','aria-controls','aria-activedescendant'].includes(attr.name))continue;if(!fresh.hasAttribute(attr.name))old.removeAttribute(attr.name)}
   for(const attr of Array.from(fresh.attributes))if(old.getAttribute(attr.name)!==attr.value)old.setAttribute(attr.name,attr.value);
   if(!old.isEqualNode(fresh))reconcile(old,fresh);
   if(old instanceof HTMLSelectElement&&fresh instanceof HTMLSelectElement)old.value=fresh.value;

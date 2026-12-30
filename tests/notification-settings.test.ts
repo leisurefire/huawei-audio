@@ -7,8 +7,8 @@ function status(overrides:Partial<NotificationStatus>={}):NotificationStatus{ret
 function state(s:NotificationStatus|null=status()):NotificationSettingsState{return {status:s,busy:null,error:'',feedback:''};}
 
 test('notification copy distinguishes Windows permission from installation identity and first use',()=>{
- assert.match(notificationStatusCopy('native',status({registeredForThisExecutable:false,availability:'registration-incomplete'})).title,/未完成通知注册/);
- const first=notificationStatusCopy('native',status({permissionState:'not-initialized',permissionReason:'first-notification',availability:'first-notification'}));assert.equal(first.title,'等待首次通知');assert.match(first.detail,/不代表通知被禁用/);
+ assert.match(notificationStatusCopy('native',status({registeredForThisExecutable:false,availability:'registration-incomplete'})).title,/通知注册待完成/);
+ const first=notificationStatusCopy('native',status({permissionState:'not-initialized',permissionReason:'first-notification',availability:'first-notification'}));assert.equal(first.title,'等待首次通知');assert.match(first.detail,/静音测试.*通知中心/);
  assert.equal(notificationStatusCopy('native',status()).title,'Windows 允许通知');
  assert.match(notificationStatusCopy('native',status({activation:{state:'failed',error:'故障'}})).title,/点击服务/);
  const reasons=['application-disabled','user-disabled','policy-disabled','manifest-disabled'];const titles=reasons.map(reason=>notificationStatusCopy('native',status({permissionState:'disabled',permissionReason:reason,availability:'disabled',canTest:false})).title);assert.equal(new Set(titles).size,reasons.length);
@@ -35,10 +35,10 @@ test('native status parsing and test submission never imply visible delivery',()
  for(const value of ['sent','shown','success',true,null,undefined])assert.throws(()=>notificationTestFeedback(value),/未确认接收/);
 });
 
-test('settings render the exact preference values, escape errors and explain preview restrictions',()=>{
+test('settings render the exact preference values, escape errors and label previews',()=>{
  const html=renderNotificationSettings({...defaults,disconnected:false},'native',{...state(),error:'<script>bad</script>',feedback:'<submitted>'});
  assert.match(html,/id="notification-pref-connected"[^>]* checked/);assert.doesNotMatch(html,/id="notification-pref-disconnected"[^>]* checked/);
  assert.ok(html.includes('&lt;script&gt;bad&lt;/script&gt;'));assert.ok(html.includes('&lt;submitted&gt;'));assert.equal((html.match(/role="switch"/g)||[]).length,3);
  assert.match(html,/id="notification-test"[^>]* disabled/);
- for(const environment of ['preview','browser'] as const){const preview=renderNotificationSettings(defaults,environment,state());assert.match(preview,/不会发送/);assert.match(preview,/id="notification-test"[^>]* disabled/);assert.match(preview,/id="notification-open-settings"[^>]* disabled/);}
+ for(const environment of ['preview','browser'] as const){const preview=renderNotificationSettings(defaults,environment,state());assert.match(preview,/预览|Windows 版耳畔/);assert.match(preview,/id="notification-test"[^>]* disabled/);assert.match(preview,/id="notification-open-settings"[^>]* disabled/);}
 });

@@ -2,6 +2,7 @@ import {localizeDiagnostic} from './diagnostic-copy.ts';
 import {localizedLabels,t} from './i18n.ts';
 import {escapeHtml as esc} from './ui/html.ts';
 import {settingRow} from './ui/setting-row.ts';
+import {settingIcon} from './ui/setting-icons.ts';
 import {numericSelectControl} from './setting-control.ts';
 import type {Setting} from './features.ts';
 
@@ -82,7 +83,7 @@ export function restoreStudioExtraValue(state:StudioExtra|undefined,tag:string):
 }
 function extraItem(key:string,states:StudioExtra[],busy:boolean,connected:boolean,pending?:string):string{
  const label=studioExtraSources[key],state=states.find(s=>s.key===key),working=pending===key;
- const heading=settingRow({label,description:working?t('studio_extra.1fcce1cdd9'):state?.error?undefined:key==='anc_cycle'?(state?.confirmed?t('studio_extra.a28ae29d5f'):state?t('studio_extra.a514ff5d63'):t('studio_extra.f00f101e68')):state?.feedback?t('studio_extra.4b8f63ec73'):state?t('studio_extra.f31f5a7e82'):t('studio_extra.1628fa411f'),readOnly:true,content:`<button id="studio-extra-read-${key}" data-studio-extra-read="${key}" ${busy||!connected?'disabled':''}>${working?t('studio_extra.d3d21191f3'):state?t('studio_extra.df7392cc96'):t('studio_extra.534cb3fa8f')}</button>`});
+ const heading=settingRow({label,icon:settingIcon(key),description:working?t('studio_extra.1fcce1cdd9'):state?.error?undefined:key==='anc_cycle'?(state?.confirmed?t('studio_extra.a28ae29d5f'):state?t('studio_extra.a514ff5d63'):t('studio_extra.f00f101e68')):state?.feedback?t('studio_extra.4b8f63ec73'):state?t('studio_extra.f31f5a7e82'):t('studio_extra.1628fa411f'),readOnly:true,content:`<button id="studio-extra-read-${key}" data-studio-extra-read="${key}" ${busy||!connected?'disabled':''}>${working?t('studio_extra.d3d21191f3'):state?t('studio_extra.df7392cc96'):t('studio_extra.534cb3fa8f')}</button>`});
  const guidance:Record<string,string>={
   anc_cycle:t('studio_extra.d4021873a8'),
   double:t('studio_extra.6b8618cc5c'),
@@ -102,13 +103,13 @@ function extraItem(key:string,states:StudioExtra[],busy:boolean,connected:boolea
  const languages=key==='language'&&state?.fields['3']?new TextDecoder().decode(new Uint8Array(state.fields['3'])):'';
  return `<div class="studio-extra-item">${heading}${guidance[key]?`<p class="muted">${guidance[key]}</p>`:''}${state?.feedback?`<p class="setting-feedback" role="status">${esc(localizeDiagnostic(state.feedback))}</p>`:''}${controls}${absent.length?`<p class="muted">${t('studio_extra.6ccb6c9176', {p0: esc(absent.join(t('common.listSeparator')))})}</p>`:''}${key==='long'?`<details class="diagnostics"><summary>${t('studio_extra.b808bb8653')}</summary><p>${t('studio_extra.099ae8b0e3')}</p><p>${t('studio_extra.a8bc40cc56')}</p></details>`:''}${key==='language'&&state&&!state.error?`<p class="muted">${t('studio_extra.281fcef48b', {p0: languages?t('studio_extra.a563282f94', {p0: esc(languages)}):t('studio_extra.5f8a166faa')})}</p>`:''}${state&&Object.keys(state.fields).length?`<details class="diagnostics"><summary>${t('studio_extra.062c458825', {p0: esc(label)})}</summary><pre>${esc(JSON.stringify(state.fields,null,2))}</pre></details>`:''}</div>`;
 }
-export function studioAncCard(states:StudioExtra[],busy:boolean,connected:boolean,pending?:string){
+export function studioAncCard(states:StudioExtra[],busy:boolean,connected:boolean,pending?:string,refreshing=false){
  const state=states.find(s=>s.key==='anc_cycle'),control=ancCycleChannel(state),working=pending==='anc_cycle';
- const status=!connected?t('studio_extra.202665367e'):!state?t('studio_extra.86b6d0d630'):'';
+ const status=!connected?t('studio_extra.202665367e'):!state?t(refreshing?'studio_extra.86b6d0d630':'studio_extra.ancUnavailable'):'';
  return `<section class="card feature-card" id="studio-anc-settings" aria-busy="${working}"><div class="section-heading studio-anc-heading"><h2>${t('studio_extra.7d09c25182')}</h2></div>${control?ancCycleControl(state!,control,busy||!connected):''}<p id="studio-anc-status" class="muted studio-anc-status" role="status">${status}</p></section>`;
 }
 export function studioExtraCards(states:StudioExtra[],busy:boolean,connected:boolean,pending?:string,refreshing=false){
- return `${studioAncCard(states,busy,connected,pending)}<section class="card feature-card" id="studio-interaction"><h2>${t('studio_extra.50b6cc6787')}</h2><p class="muted">${t('studio_extra.80264f06fb')}</p>${primary.map(key=>extraItem(key,states,busy||refreshing,connected,pending)).join('')}</section><section class="card feature-card" id="studio-extras"><h2>${t('studio_extra.e0a178d3fe')}</h2><p class="muted">${t('studio_extra.754b9800e4')}</p>${Object.keys(studioExtraSources).filter(key=>key!=='anc_cycle'&&!primary.includes(key)).map(key=>extraItem(key,states,busy||refreshing,connected,pending)).join('')}</section>`;
+ return `${studioAncCard(states,busy,connected,pending,refreshing)}<section class="card feature-card" id="studio-interaction"><h2>${t('studio_extra.50b6cc6787')}</h2><p class="muted">${t('studio_extra.80264f06fb')}</p>${primary.map(key=>extraItem(key,states,busy||refreshing,connected,pending)).join('')}</section><section class="card feature-card" id="studio-extras"><h2>${t('studio_extra.e0a178d3fe')}</h2><p class="muted">${t('studio_extra.754b9800e4')}</p>${Object.keys(studioExtraSources).filter(key=>key!=='anc_cycle'&&!primary.includes(key)).map(key=>extraItem(key,states,busy||refreshing,connected,pending)).join('')}</section>`;
 }
 export function demoStudioExtra(key:string):StudioExtra{
  const values=key==='language'?[]:key==='swipe'?['1']:key==='latency'||key==='quality'?['2']:key==='anc_cycle'?['1','2']:['1','2','4'];

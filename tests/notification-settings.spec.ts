@@ -40,7 +40,7 @@ test('missing registration, first notification and Windows restrictions remain d
  await setup(page);await page.goto('/');await page.locator('#settings').click();
  await expect(page.locator('.notification-permission')).toContainText('Windows 允许通知');
  await page.evaluate(()=>{Object.assign((window as any).notificationStatus,{registeredForThisExecutable:false,availability:'registration-incomplete',permissionState:'not-initialized',permissionReason:'first-notification',canTest:false})});
- await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.locator('.notification-permission')).toContainText('当前程序尚未完成通知注册');await expect(page.locator('#notification-test')).toBeDisabled();
+ await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.locator('.notification-permission')).toContainText('通知注册待完成');await expect(page.locator('#notification-test')).toBeDisabled();
  await page.evaluate(()=>{Object.assign((window as any).notificationStatus,{registeredForThisExecutable:true,availability:'first-notification',canTest:true})});
  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));await expect(page.locator('.notification-permission')).toContainText('等待首次通知');await expect(page.locator('#notification-test')).toBeEnabled();
  for(const [permissionReason,text] of [['application-disabled','耳畔通知已被关闭'],['user-disabled','Windows 通知已被关闭'],['policy-disabled','通知受组织策略限制'],['manifest-disabled','当前安装不支持通知'],['unknown-setting','通知状态尚未确认']]){

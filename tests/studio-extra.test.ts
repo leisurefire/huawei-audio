@@ -10,17 +10,17 @@ test('Studio has no inert control placeholders and seven explicit experiment rea
  const extra=studioExtraCards([],false,true);
  assert.equal((extra.match(/data-studio-extra-read=/g)??[]).length,7);
  assert.doesNotMatch(extra,/<select/);
- assert.match(extra,/尚未确认 Studio 支持/);
+ assert.match(extra,/按需读取各项功能/);
 });
 test('only read controls are exposed and disconnect/busy disables experiments',()=>{
  const states=[demoStudioExtra('double')];
  const html=studioExtraCards(states,false,true);
  assert.equal((html.match(/<select/g)??[]).length,3);
  assert.doesNotMatch(html,/aria-label="[^"]*(左耳|右耳)/);
- assert.equal(extraOption('double','1',3),'切换降噪（参考码 3，待实测）');
- assert.equal(extraOption('double','1',4),'下一曲（参考码 4，待实测）');
+ assert.equal(extraOption('double','1',3),'切换降噪（参考码 3）');
+ assert.equal(extraOption('double','1',4),'下一曲（参考码 4）');
  assert.match(extraOption('triple','1',3),/设备动作/);
- assert.match(extraOption('long','1',4),/含义待确认/);
+ assert.match(extraOption('long','1',4),/设备动作 \d+/);
  for(const [busy,connected] of [[true,true],[false,false]]){
   const blocked=studioExtraCards(states,busy,connected);
   assert.equal((blocked.match(/<select[^>]* disabled/g)??[]).length,3);
@@ -83,19 +83,19 @@ test('missing call field is explained without an inert dropdown',()=>{
  const state=demoStudioExtra('double');state.controls[2].value=null;state.controls[2].options=[];
  const html=studioExtraCards([state],false,true);
  assert.equal((html.match(/<select/g)??[]).length,2);
- assert.match(html,/设备未返回通话设置/);
+ assert.match(html,/通话设置暂无数据/);
 });
 
 test('long-press references remain conditional and incompatible codes stay numeric',()=>{
  for(const [code,label] of [[0,'语音助手'],[10,'切换降噪'],[18,'音量增加'],[19,'音量减小'],[255,'关闭']] as const){
   assert.match(extraOption('long','1',code),new RegExp(label));
-  assert.match(extraOption('long','1',code),/参考编码.*待实测/);
+  assert.match(extraOption('long','1',code),new RegExp(`参考码 ${code}）`));
  }
- for(const code of [1,2,3,4,5,6,7,8,9])assert.match(extraOption('long','1',code),/含义待确认/);
- assert.match(extraOption('long','4',0),/含义待确认/);
+ for(const code of [1,2,3,4,5,6,7,8,9])assert.match(extraOption('long','1',code),/设备动作 \d+/);
+ assert.match(extraOption('long','4',0),/设备动作 \d+/);
  const html=studioExtraCards([demoStudioExtra('long')],false,true);
  assert.doesNotMatch(html,/<option value="(?:18|19|255)"/);
- assert.match(html,/另一套组合式协议/);
+ assert.match(html,/分离式协议/);
 });
 
 test('confirmed ANC is an ordinary feature, while gestures remain experimental',()=>{
@@ -111,7 +111,7 @@ test('confirmed ANC is an ordinary feature, while gestures remain experimental',
  assert.equal(restoreStudioExtraValue({...state,original:{'1':1}},'1'),undefined);
  assert.equal(mergeStudioExtra([],state)[0].original,undefined);
  assert.doesNotMatch(regular,/待测试|待实测/);
- assert.match(html,/双击与长按尚待实际测试/);
+ assert.match(html,/按通道读取和调整手势/);
  assert.doesNotMatch(regular.split('<details')[0],/当前回读|初始值|通道/);
 });
 
@@ -133,7 +133,7 @@ test('automatic ANC refresh preserves unsent drafts only for the same device sna
 test('control center gets ordinary ANC only and read-only recovery never claims successful apply',()=>{
  const recovered={...demoStudioExtra('anc_cycle'),feedback:'原操作未确认；已重新读取当前组合，没有重发设置。'};
  const html=studioAncCard([recovered],false,true);
- assert.doesNotMatch(html,/已读取当前组合/);assert.match(deviceAlerts('','','',[recovered]),/已读取当前组合/);assert.doesNotMatch(html,/已保存/);
+ assert.doesNotMatch(html,/已重新读取当前组合/);assert.match(deviceAlerts('','','',[recovered]),/已重新读取当前组合/);assert.doesNotMatch(html,/已保存/);
  assert.doesNotMatch(html,/data-studio-extra-read=|<button|刷新/);
  assert.equal((html.match(/type="checkbox"/g)??[]).length,3);
  assert.doesNotMatch(html,/手势测试|双击|长按动作/);
@@ -194,9 +194,11 @@ test('ANC compact surface has one heading, native checkboxes and no protocol det
  assert.match(studioAncCard(state,true,true,'anc_cycle'),/aria-busy="true"/);
  assert.doesNotMatch(studioAncCard(state,true,true,'anc_cycle'),/正在同步/);
  assert.match(studioAncCard([],false,false),/耳机未连接/);
+ assert.match(studioAncCard([],false,true,undefined,true),/正在读取/);
+ assert.doesNotMatch(studioAncCard([],false,true),/正在读取/);
  const failed=[{...state[0],error:'<bad>'}];
  assert.doesNotMatch(studioAncCard(failed,false,true),/读取未确认/);
- assert.match(deviceAlerts('','','',failed),/ANC 键循环.*读取未确认/);
+ assert.match(deviceAlerts('','','',failed),/ANC 键循环.*读取失败/);
  assert.equal(deviceAlerts('','','',state),'');
 });
 

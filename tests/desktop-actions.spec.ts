@@ -34,6 +34,24 @@ async function setup(page:Page,paired=false){
  await expect(page.locator('.empty-devices,.device-summary')).toBeVisible();
 }
 
+test('local diagnostic details stay open during status and release checks',async({page})=>{
+ await setup(page);
+ await page.locator('#about').click();
+ const details=page.locator('#diagnostics-details');
+ await expect(details.locator('.diagnostic-path')).toBeHidden();
+ await details.locator('summary').click();
+ await expect(details).toContainText('3 MiB');
+ await page.locator('#diagnostics-refresh').click();
+ await expect(details.locator('.diagnostic-path')).toHaveText('Test');
+ await page.locator('#check-app-updates').click();
+ await page.locator('#catalog-search').fill('freeclip');
+ await page.evaluate(()=>(window as any).release('v0.1.0'));
+ await expect(page.locator('#check-app-updates')).toBeEnabled();
+ await expect(page.locator('#catalog-search')).toBeFocused();
+ await expect(page.locator('#catalog-search')).toHaveValue('freeclip');
+ await expect(details.locator('.diagnostic-path')).toBeVisible();
+});
+
 test('updates require an explicit click, keep one request and offer a release link after errors',async({page})=>{
  await setup(page);
  await page.locator('#about').click();

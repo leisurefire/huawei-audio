@@ -465,7 +465,7 @@ async function studioExtraAction(key:string,tag?:string,value?:number,restore=fa
   if(demo){update=structuredClone(states.find(s=>s.key===key)??demoStudioExtra(key));if(tag){for(const c of update.controls.filter(c=>key==='anc_cycle'||c.key===tag)){c.value=value!;update.fields[c.key]=[value!];}}}
   else update=await invoke<StudioExtra>(tag?'set_studio_extra':'read_studio_extra',{id:d.id,key,...(tag?{tag:Number(tag),value,expected:control!.value,expectedFields:state!.fields}:{})});
   if(update.key!==key)throw Error(t('main.76b83b38e0'));
-  if(g===generation&&current()?.id===d.id&&current()?.connected)studioExtras.set(d.id,mergeStudioExtra(studioExtras.get(d.id)??[],{...update,confirmed:!!tag,feedback:tag?t('main.faddd27dc9', {p0: restore?t('main.31eb3f8fb6'):t('main.dcaee44404'), p1: extraOption(key,tag,value!), p2: update.notice??'', p3: key==='anc_cycle'?'':t('main.2bf18a0d93')}):undefined}));
+  if(g===generation&&current()?.id===d.id&&current()?.connected)studioExtras.set(d.id,mergeStudioExtra(studioExtras.get(d.id)??[],{...update,confirmed:!!tag,feedback:tag?t('main.faddd27dc9', {p0: restore?t('main.31eb3f8fb6'):t('main.dcaee44404'), p1: extraOption(key,tag,value!), p2: update.notice??''}):undefined}));
  }catch(e){if(g===generation&&current()?.id===d.id&&current()?.connected){
   studioExtras.set(d.id,invalidateStudioExtra(studioExtras.get(d.id)??[],key,localizeDiagnostic(String(e))));
   if(key==='anc_cycle'&&tag&&!demo){try{
