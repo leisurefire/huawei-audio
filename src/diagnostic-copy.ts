@@ -11,8 +11,8 @@ type Template=Copy&{prefix:string;slots:string[];pattern:RegExp;weight:number};
 function buildIndex(){
  const exact=new Map<string,Copy>();
  const templates:Template[]=[];
- function add(pair:Copy){
-  for(const source of [pair.zh,pair.en]){
+ function add(pair:Copy,raw?:string){
+  for(const source of new Set(raw?[raw,pair.zh,pair.en]:[pair.zh,pair.en])){
    if(!source.includes('{')){
     if(!exact.has(source))exact.set(source,pair);
     continue;
@@ -23,7 +23,11 @@ function buildIndex(){
    templates.push({...pair,slots,pattern,prefix:parts[0],weight:source.replace(/\{\w+\}/g,'').length});
   }
  }
- for(const {source,translation} of messages)add({zh:positional(source),en:positional(translation)});
+ // Native strings remain intact as lookup keys. Display text can be shorter
+ // and can still be translated again after the user changes language.
+ for(const {source,display,translation} of messages){
+  add({zh:positional(display??source),en:positional(translation)},positional(source));
+ }
  for(const [key,value] of Object.entries(zh))add({zh:value,en:en[key as keyof typeof en]});
  templates.sort((a,b)=>b.weight-a.weight);
  return {exact,templates};

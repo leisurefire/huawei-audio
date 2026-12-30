@@ -25,7 +25,7 @@ test('manual priority can be cleared without choosing a replacement or changing 
 });
 test('incomplete clear-priority readback stays uncertain and only performs read-only recovery',async({page})=>{
  await setup(page);await page.goto('/');await page.locator('#peer-card-001122334455').click();const action=page.locator('#studio-peer-001122334455-preferred');await action.click();await expect(action).toHaveAttribute('aria-checked','true');await page.evaluate(()=>{(window as any).partial=true});await action.click();
- await expect(page.getByRole('alert')).toContainText('自动优先状态待确认');await expect.poll(()=>page.evaluate(()=>(window as any).refreshes)).toBe(1);expect(await page.evaluate(()=>(window as any).writes.map((w:any)=>w.action))).toEqual(['preferred','clear_preferred']);
+ await expect(page.getByRole('alert')).toContainText('等待列表确认自动选择状态');await expect.poll(()=>page.evaluate(()=>(window as any).refreshes)).toBe(1);expect(await page.evaluate(()=>(window as any).writes.map((w:any)=>w.action))).toEqual(['preferred','clear_preferred']);
 });
 test('device sheet deletes only after confirmation and keeps last records on failure and reload',async({page})=>{
  await setup(page);await page.goto('/');await expect(page.locator('[data-open-peer]')).toHaveCount(4);

@@ -43,7 +43,7 @@ for(const kind of ['studio','freeclip']){
  });
  test(`${kind}: bounded timeout followed by late success clears only the matching failure`,async({page})=>{
   await setup(page,kind,'timeout');await page.clock.runFor(10000);
-  await expect(page.getByRole('alert')).toContainText('暂未确认');expect(await page.evaluate(()=>(window as any).freshReads)).toBe(3);
+  await expect(page.getByRole('alert')).toContainText('请检查目标设备的蓝牙开关');expect(await page.evaluate(()=>(window as any).freshReads)).toBe(3);
   await page.evaluate(()=>{(window as any).phoneConnected=true});await page.clock.runFor(21000);
   await expect(page.locator('.peer-sheet-status')).toContainText('已连接');await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await page.evaluate(()=>(window as any).freshReads)).toBe(3);
@@ -55,6 +55,6 @@ for(const kind of ['studio','freeclip']){
  });
  test(`${kind}: a deferred write does not start connection verification`,async({page})=>{
   await setup(page,kind,'deferred');await page.clock.runFor(10000);
-  expect(await page.evaluate(()=>(window as any).freshReads)).toBe(0);await expect(page.getByRole('alert')).toContainText('本次未修改');
+  expect(await page.evaluate(()=>(window as any).freshReads)).toBe(0);await expect(page.getByRole('alert')).toContainText('设备忙，请稍后重试');
  });
 }

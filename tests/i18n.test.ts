@@ -57,10 +57,23 @@ test('already-loaded label tables and setting renderers follow repeated live lan
 test('existing feedback relocalizes in both directions without losing values or unknown OS details',()=>{
  const original='写入后未能回读，请勿重复操作；响应超时';
  setLocale('en');const translated=localizeDiagnostic(original);
- setLocale('zh-CN');assert.equal(localizeDiagnostic(translated),original);
+ setLocale('zh-CN');assert.equal(localizeDiagnostic(translated),'设置已发送，请先核对耳机当前状态。响应超时');
  setLocale('en');const saved=localizeDiagnostic('原操作未确认，已读取当前组合');
  setLocale('zh-CN');assert.equal(localizeDiagnostic(saved),'原操作未确认，已读取当前组合');
  assert.equal(localizeDiagnostic('Vendor-specific error 0xDEAD'),'Vendor-specific error 0xDEAD');
+ setLocale('en');
+});
+
+test('every short native message can be shown in either language without losing diagnostic values',()=>{
+ for(const {source,display,translation} of native){
+  if(!display)continue;
+  const fill=(text:string)=>{let n=321;return text.replace(/\{[^{}]*\}/g,()=>String(++n))};
+  setLocale('zh-CN');const initial=localizeDiagnostic(fill(source));
+  assert.equal(initial,fill(display),source);
+  setLocale('en');const english=localizeDiagnostic(initial);
+  assert.equal(english,fill(translation),source);
+  setLocale('zh-CN');assert.equal(localizeDiagnostic(english),initial,source);
+ }
  setLocale('en');
 });
 
@@ -81,7 +94,14 @@ test('catalogs have identical keys, nonempty English, no untranslated copy or mi
   assert.ok(value.trim(),key);assert.doesNotMatch(value,/\p{Script=Han}/u,key);
   assert.deepEqual(slots(value),slots(zh[key as keyof typeof zh]),key);
  }
- for(const {source,translation} of native){assert.doesNotMatch(translation,/\p{Script=Han}/u,source);}
+ const fields=(s:string)=>s.match(/\{[^{}]*\}/g)??[];
+ for(const {source,translation,display} of native){
+  assert.doesNotMatch(translation,/\p{Script=Han}/u,source);
+  if(display){
+   assert.deepEqual(fields(display),fields(source),source);
+   assert.deepEqual(fields(translation),fields(source),source);
+  }
+ }
 });
 
 test('language resolution uses explicit choices, the first system language, and a stable fallback',()=>{
@@ -109,8 +129,8 @@ test('English renderers cover every device profile, experimental states, prefere
 test('native diagnostics translate nested errors and formatted codes without losing unknown details',()=>{
  setLocale('en');
  assert.equal(localizeDiagnostic('响应超时'),'Response timed out');
- assert.equal(localizeDiagnostic('写入后未能回读，请勿重复操作；响应超时'),'Could not read back after writing. Do not repeat the operation; Response timed out');
- assert.equal(localizeDiagnostic('耳机控制通道接收失败 (WSA 10054，已接收 2/9 字节)；蓝牙音频连接状态单独显示'),'Headphone control channel receive failed (WSA 10054, received 2/9 bytes). Bluetooth audio connection status is shown separately.');
+ assert.equal(localizeDiagnostic('写入后未能回读，请勿重复操作；响应超时'),'Setting sent. Check the current headphone state before trying again. Response timed out');
+ assert.equal(localizeDiagnostic('耳机控制通道接收失败 (WSA 10054，已接收 2/9 字节)；蓝牙音频连接状态单独显示'),'Headphone control channel receive failed (WSA 10054, received 2/9 bytes).');
  assert.equal(localizeDiagnostic('Vendor-specific error 0xDEAD'),'Vendor-specific error 0xDEAD');
  assert.equal(localizeMetadata('我的耳机'),'我的耳机');
 });

@@ -36,7 +36,7 @@ test('FreeClip events merge charging and wear, coalesce peer reads, reject stale
  expect(await page.evaluate(()=>(window as any).peerReads)).toBe(1);
  const readsBeforeDisconnect=await page.evaluate(()=>(window as any).peerReads);
  await page.evaluate(()=>{const w=window as any;w.connected=false;w.emitDevices();w.publish({battery:[12,12,12,12],charging:false,in_ear:0,peers_changed:true})});
- await expect(page.locator('.charging-status')).toHaveText('充电状态未知');await expect(page.locator('.wear-status')).toContainText('未知');
+ await expect(page.locator('.charging-status')).toHaveText('充电状态未知');await expect(page.locator('.wear-status')).toHaveText('佩戴状态待更新');
  await page.clock.runFor(31000);expect(await page.evaluate(()=>(window as any).peerReads)).toBe(readsBeforeDisconnect);await expect(page.locator('.batteries')).not.toContainText('12%');
  await page.evaluate(()=>{const w=window as any;w.connected=true;w.emitDevices();w.publish({sampled:Date.now()-10000,battery:[12,12,12,12],charging:true,in_ear:1})});
  await expect(page.locator('.batteries')).toContainText('80');await page.waitForTimeout(1200);await expect(page.locator('.charging-status')).toHaveText('充电状态未知');
