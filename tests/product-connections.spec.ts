@@ -57,7 +57,13 @@ test('product gallery covers every product with default artwork and only opens a
   else if(product.fallback)await expect(exact.locator('img')).toHaveAttribute('src',product.fallback.image);
   else await expect(exact.locator('.product-symbol')).toHaveCount(1);
  }
- const target=page.locator('[data-product-name="HUAWEI Eyewear 2"]');await target.getByRole('button',{name:'查看设备'}).click();
+ const labels=await page.locator('.catalog-card').evaluateAll(cards=>cards.map(card=>({
+  name:card.querySelector('strong')?.textContent,
+  action:card.querySelector('[data-catalog-device]')?.getAttribute('aria-label'),
+ })));
+ for(const {name,action} of labels)expect(action).toBe('查看 '+name);
+ const target=page.locator('[data-product-name="HUAWEI Eyewear 2"]');
+ await target.getByRole('button',{name:'查看 HUAWEI Eyewear 2',exact:true}).click();
  await expect(page.locator('[data-device="HUAWEI Eyewear 2"]')).toHaveAttribute('aria-current','page');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(740);
  await page.evaluate(()=>{const w=window as any;w.emit({Ok:[]})});
