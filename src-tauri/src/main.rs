@@ -3,6 +3,8 @@ mod bluetooth;
 mod i18n;
 mod center;
 mod reconnect;
+mod desktop;
+mod public_json;
 mod autostart;
 #[tauri::command]
 fn autostart_status()->Result<bool,String>{if UI_PREVIEW.load(Ordering::Relaxed){return Err("预览环境不访问启动项".into())}autostart::status()}
@@ -303,6 +305,7 @@ fn main() {
             center_ready, center_composition, center_drag_regions, center_appearance, close_center, finish_center_close, connect_device, list_devices, lookup_color, device_events, refresh_freeclip_connections, probe_supported, set_supported,
             preview_mode, diagnostic_status, set_diagnostic_logging, open_diagnostic_directory, probe_clip2_extra,
             autostart_status, set_autostart, i18n::set_display_language,
+            desktop::open_bluetooth_settings, desktop::check_app_update, desktop::open_app_releases,
             read_device,
             set_eq,
             read_studio_extra, set_studio_extra, probe_features, probe_studio, set_studio, read_studio_setting, manage_studio_peer,refresh_studio_connections,

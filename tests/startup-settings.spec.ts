@@ -49,13 +49,14 @@ test('failed writes show unknown state and retry reads actual state without writ
  expect(await page.evaluate(()=>(window as any).startupCalls)).toEqual([true]);
 });
 
-test('preview cannot register startup; about shows build version and pending updates',async({page})=>{
+test('preview shows the local version and keeps Windows actions unavailable',async({page})=>{
  await setup(page,true);
  await expect(page.getByRole('switch',{name:'开机自启',exact:true})).toBeDisabled();
  await expect(page.locator('.aside-bottom,#center,#quit')).toHaveCount(0);
  await page.locator('#about').click();
  await expect(page.locator('#app-version')).toHaveText(version);
  await expect(page.locator('#check-app-updates')).toBeDisabled();
- await expect(page.locator('#app-updates-status')).toHaveText('更新功能准备中');
+ await expect(page.locator('#app-updates-status')).toHaveText('可在 Windows 版耳畔中检查更新');
+ await expect(page.locator('#open-app-releases')).toHaveCount(0);
  expect(await page.evaluate(()=>(window as any).startupCalls)).toEqual([]);
 });

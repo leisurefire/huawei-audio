@@ -194,7 +194,6 @@ button.peer-tile{display:flex;flex-direction:column;align-items:flex-start;flex:
 .peer-icon{display:inline-grid;place-items:center;border-radius:50%;color:var(--muted);flex-shrink:0}.peer-tile .peer-icon{align-self:flex-end;margin-top:auto}
 .peer-tile.connected strong{color:var(--blue)}
 .record-status{font-size:12px}
-.system-card{padding:20px!important}.system-card button{width:100%;justify-content:center;border-radius:24px;min-height:44px}
 .shell:not(.compact) .nav .ui-icon,.shell:not(.compact) .nav [data-glyph]{background:transparent!important;color:inherit!important}
 .shell:not(.compact) .summary-card{border-radius:16px}.shell:not(.compact) .device-summary .product{width:64px;height:64px}.shell:not(.compact) .device-summary{padding:16px 0;gap:16px}
 .shell:not(.compact) .group-label{font-size:13px;margin:20px 20px 8px}.shell:not(.compact) .line-copy h2{font-size:18px;line-height:1.4;overflow-wrap:anywhere}
@@ -238,8 +237,6 @@ button.peer-tile:focus-visible{outline-offset:-3px}.peer-tile strong{font-size:1
 .catalog-status{display:block;font-size:11px;margin-top:12px}
 .catalog-status.connected{color:var(--success)}
 .catalog-card button{margin-top:8px;font-size:12px;min-height:32px}
-.empty-device-icon{display:grid;place-items:center;height:96px;color:var(--muted);margin:12px auto}
-.empty-device-icon .ui-icon{width:56px;height:56px}
 .catalog-grid strong{font-size:13px;font-weight:500;color:var(--text)}
 .catalog-grid small{display:block;font-size:11px;line-height:1.6;margin-top:3px}
 .validation-badge{display:inline-block;border-radius:6px;padding:2px 6px;margin:0 6px 3px 0;background:var(--control);color:var(--muted);font-size:11px;white-space:nowrap}

@@ -1,7 +1,6 @@
 use crate::protocol::Fields;
 use serde::{Serialize,Deserialize};
-use windows_sys::Win32::Networking::WinHttp::*;
-use std::{ffi::c_void,ptr::{null,null_mut}};
+use crate::public_json::{self, FetchError, Resource};
 #[derive(Clone,Debug,Serialize,Deserialize,PartialEq)]
 pub struct Identity{pub model_id:String,pub color_id:String}
 // Explicit CLI only. A single identity query; no serial/name/MAC in the report.
@@ -40,10 +39,6 @@ pub fn color_name(json:&str,kind:&str,id:&Identity)->Result<String,String>{
  let name=root["resourceMap"][&id.color_id]["resourceDesc"].as_str().filter(|s|!s.is_empty()&&s.chars().count()<=80&&!s.chars().any(char::is_control)).ok_or("未收录此配色")?;
  Ok(name.strip_suffix("产品资源").filter(|s|!s.is_empty()).unwrap_or(name).into())
 }
-struct Handle(*mut c_void);
-impl Drop for Handle{fn drop(&mut self){unsafe{WinHttpCloseHandle(self.0);}}}
-fn handle(p:*mut c_void)->Result<Handle,String>{if p.is_null(){Err("无法连接配色资源".into())}else{Ok(Handle(p))}}
-fn wide(s:&str)->Vec<u16>{s.encode_utf16().chain(Some(0)).collect()}
 // Only a public model/color pair leaves the machine; no MAC, serial or device name.
 pub fn lookup(kind:&str,id:&Identity)->Result<String,String>{
  // Exact entries verified against Huawei's 00003B.json (configUpdateTime 2024101801).
@@ -54,22 +49,17 @@ pub fn lookup(kind:&str,id:&Identity)->Result<String,String>{
 fn lookup_remote(kind:&str,id:&Identity)->Result<String,String>{
  if !crate::catalog::by_kind(kind).is_some_and(|p|p.resource_ids.contains(&id.model_id)){return Err("机型与配色身份尚未核实".into())}
  if id.model_id.len()!=6||id.color_id.len()!=2||!id.model_id.bytes().chain(id.color_id.bytes()).all(|b|b.is_ascii_hexdigit()){return Err("配色代号无效".into())}
- unsafe{
-  let session=handle(WinHttpOpen(wide("Earpan/0.1").as_ptr(),WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY,null(),null(),0))?;
-  if WinHttpSetTimeouts(session.0,3000,3000,3000,3000)==0{return Err("配色查询初始化失败".into())}
-  let connection=handle(WinHttpConnect(session.0,wide("smarthome-drcn.dbankcdn.cn").as_ptr(),443,0))?;
-  let path=format!("/device/guide/AAM001/{0}/{0}.json",id.model_id);
-  let request=handle(WinHttpOpenRequest(connection.0,wide("GET").as_ptr(),wide(&path).as_ptr(),null(),null(),null(),WINHTTP_FLAG_SECURE))?;
-  let policy=WINHTTP_OPTION_REDIRECT_POLICY_NEVER;
-  if WinHttpSetOption(request.0,WINHTTP_OPTION_REDIRECT_POLICY,(&policy as *const u32).cast(),4)==0{return Err("配色查询初始化失败".into())}
-  if WinHttpSendRequest(request.0,null(),0,null(),0,0,0)==0{return Err(format!("配色资源请求失败 (WinHTTP {})",windows_sys::Win32::Foundation::GetLastError()))}
-  if WinHttpReceiveResponse(request.0,null_mut())==0{return Err(format!("配色资源响应失败 (WinHTTP {})",windows_sys::Win32::Foundation::GetLastError()))}
-  let mut status=0u32;let mut size=4;
-  if WinHttpQueryHeaders(request.0,WINHTTP_QUERY_STATUS_CODE|WINHTTP_QUERY_FLAG_NUMBER,null(),(&mut status as *mut u32).cast(),&mut size,null_mut())==0||status!=200{return Err("未找到官方配色资源".into())}
-  let mut bytes=vec![];let started=std::time::Instant::now();
-  loop{let mut buffer=[0u8;8192];let mut read=0;if started.elapsed().as_secs()>10{return Err("配色查询超时".into())}if WinHttpReadData(request.0,buffer.as_mut_ptr().cast(),buffer.len() as u32,&mut read)==0{return Err("配色资源读取失败".into())}if read==0{break}bytes.extend_from_slice(&buffer[..read as usize]);if bytes.len()>512*1024{return Err("配色资源过大".into())}}
-  color_name(std::str::from_utf8(&bytes).map_err(|_|"配色资源编码无效")?.trim_start_matches('\u{feff}'),kind,id)
- }
+ let bytes=public_json::get(Resource::Palette(&id.model_id)).map_err(|err| match err {
+  FetchError::Connect=>"无法连接配色资源".into(),
+  FetchError::Setup=>"配色查询初始化失败".into(),
+  FetchError::Send(code)=>format!("配色资源请求失败 (WinHTTP {code})"),
+  FetchError::Receive(code)=>format!("配色资源响应失败 (WinHTTP {code})"),
+  FetchError::Status(_)=>"未找到官方配色资源".into(),
+  FetchError::Timeout=>"配色查询超时".into(),
+  FetchError::Read=>"配色资源读取失败".into(),
+  FetchError::Size=>"配色资源过大".into(),
+ })?;
+ color_name(std::str::from_utf8(&bytes).map_err(|_|"配色资源编码无效")?.trim_start_matches('\u{feff}'),kind,id)
 }
 #[cfg(test)]mod tests{use super::*;
  #[test]fn expanded_color_requires_exact_catalog_product_and_name(){

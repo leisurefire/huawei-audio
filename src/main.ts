@@ -8,6 +8,8 @@ const studioExtras=new Map<string,StudioExtra[]>();
 let studioExtraPending:string|undefined;
 let ancCycleRevision=0;
 import './ui/text-interaction.ts';
+import {compareRelease,renderAppInfo,type UpdateCheck} from './app-updates.ts';
+import {emptyDevices,offlineActions} from './ui/connection-actions.ts';
 import {version as appVersion} from '../src-tauri/tauri.conf.json';
 import {renderStartupSettings,type StartupState} from './startup-settings.ts';
 import {renderDiagnostics,type DiagnosticStatus,type DiagnosticView} from './diagnostics.ts';
@@ -70,6 +72,32 @@ let prefs=preferences(localStorage.getItem('preferences')),devices:Device[]=[],s
 const sidebarCollapsedKey='sidebar-collapsed-v1';
 let sidebarCollapsed=localStorage.getItem(sidebarCollapsedKey)==='true',settingSearch='';
 let refreshBusy=false;
+let updateCheck:UpdateCheck={state:'idle'},releaseOpenFailed=false;
+async function checkForUpdates(){
+ if(!native||demo||!about||updateCheck.state==='busy')return;
+ updateCheck={state:'busy'};releaseOpenFailed=false;render(false);
+ try{
+  updateCheck=compareRelease(appVersion,await invoke('check_app_update'));
+ }catch(e){
+  updateCheck={state:e==='limited'?'limited':e==='missing'||e==='invalid'?'missing':'error'};
+ }
+ if(about){
+  const restore=document.activeElement===document.body;
+  render(false);
+  if(restore)document.getElementById('check-app-updates')?.focus({preventScroll:true});
+ }
+}
+async function openReleases(){
+ if(!native||demo||!about)return;
+ try{await invoke('open_app_releases');releaseOpenFailed=false}
+ catch{releaseOpenFailed=true}
+ if(about)render(false);
+}
+async function openBluetoothSettings(){
+ if(!native||demo)return;
+ try{await invoke('open_bluetooth_settings')}
+ catch{error=t('bluetooth.openError');render(false)}
+}
 let diagnosticView:DiagnosticView={status:null,busy:false,error:''};
 async function diagnosticAction(action:'refresh'|'set'|'open',enabled?:boolean){
  if(!native||demo||diagnosticView.busy)return;
@@ -108,13 +136,27 @@ function reorderDevice(move:DeviceOrderMove){
  const status=document.getElementById('device-order-status');if(status)status.textContent=t('main.61d7a0a741');
 }
 function visibleDevices(){return panel?(scanError?[]:panelDevices(devices)):devices}
-async function reconnectDevice(id:string){
- if(connecting||!history.some(d=>d.id===id))return;connecting=id;error='';render();
- try{if(!native||demo)throw Error(t('main.514403ff61'));await invoke('connect_device',{id});await scan();if(devices.some(d=>d.id===id&&d.connected)){connecting='';render();return}
- connectionTimer=setTimeout(()=>{if(connecting===id){connecting='';error=t('main.6395db4bdc');render()}},20000);
- }catch(e){connecting='';error=localizeDiagnostic(String(e));render()}
+function knownProduct(device:Device){
+ return history.some(d=>d.id===device.id&&d.kind===device.kind&&d.name.trim().toLowerCase()===device.name.trim().toLowerCase());
 }
-function historyCards(){return history.length?`<section class="known-products" id="recent-devices"><h2>${t('main.0b290c6600')}</h2>${orderedDevices(history,deviceOrder).map(d=>`<button class="known-product" data-reconcile-key="recent-${esc(d.id)}" data-sort-device="${esc(d.id)}" data-reconnect="${esc(d.id)}" title="${esc(d.name)}" ${connecting?'disabled':''}>${productImage(d.kind,undefined,d.name)}<span><strong>${esc(d.name.replace('HUAWEI ',''))}</strong><small>${connecting===d.id?starRing()+t('main.8be0ea36a9'):t('main.a5574109f0')}</small></span></button>`).join('')}</section>`:`<section class="card empty"><h2>${t('main.c378a35eab')}</h2><p class="muted">${t('main.89540f13c8')}</p></section>`}
+async function reconnectDevice(id:string){
+ const last=history.find(d=>d.id===id);
+ const device=devices.find(d=>d.id===id);
+ if(!native||demo||connecting||!last||device?.connected||(!panel&&(!device||!knownProduct(device)||busy||scanning||scanError)))return;
+ connecting=id;error='';render();
+ try{
+  await invoke('connect_device',{id});
+  if(connecting!==id)return;
+  await scan();
+  if(connecting!==id)return;
+  connectionTimer=setTimeout(()=>{
+   if(connecting===id){connecting='';error=t('bluetooth.connectError',{name:last.name});render()}
+  },20000);
+ }catch(e){
+  if(connecting===id){connecting='';error=localizeDiagnostic(String(e));render()}
+ }
+}
+function historyCards(){return history.length?`<section class="known-products" id="recent-devices"><h2>${t('main.0b290c6600')}</h2>${orderedDevices(history,deviceOrder).map(d=>`<button class="known-product" data-reconcile-key="recent-${esc(d.id)}" data-sort-device="${esc(d.id)}" data-reconnect="${esc(d.id)}" title="${esc(d.name)}" ${connecting?'disabled':''}>${productImage(d.kind,undefined,d.name)}<span><strong>${esc(d.name.replace('HUAWEI ',''))}</strong><small>${connecting===d.id?starRing()+t('main.8be0ea36a9'):t('main.a5574109f0')}</small></span></button>`).join('')}</section>`:emptyDevices(true,native&&!demo)}
 const tracker=new EventTracker(!demo);
 const notificationEnvironment=demo?'preview':native?'native':'browser';
 const startupState:StartupState={enabled:null,busy:false,error:''};
@@ -533,7 +575,7 @@ function render(ensureDevice=true){if(ensureDevice)queueMicrotask(()=>{void ensu
  root.innerHTML=`<div data-busy="${busy}" class="shell ${panel?'compact':''}">${!panel?renderSidebar(orderedDevices(visibleDevices(),deviceOrder),d?.id,about?'about':settings?'settings':'devices',sidebarCollapsed):''}<main class="${about?'about-page':settings?'preferences-page':'devices-page'}"><header data-tauri-drag-region="deep"><div><h1>${about?t('main.c946c05ffe'):settings?t('main.57907a69fc'):panel?t('main.51da9693e6'):t('main.0542b7f634')}</h1></div></header>
  ${demo?`<div class="banner" data-tone="neutral">${t('main.7684d243f0', {p0: native&&!panel?`<button id="preview-center" class="preview-center-button">${t('main.779dbc8328')}</button>`:''})}</div>`:!native?`<div class="banner" data-tone="neutral">${t('main.d9ec9f1a38')}</div>`:''}
  ${deviceAlerts(scanError,error,notificationError,showStudioAlerts?(studioExtras.get(d!.id)??[]):[],showStudioAlerts&&studioFeedback?.id===d?.id?studioFeedback:null)}
- ${about?`<section class="card about-card"><img src="/app-icon.png" alt="" width="64" height="64"><div><h2>${t('main.e06ddf8080')}</h2><p class="muted">${t('main.5f76b2bf82')} <span id="app-version">${esc(appVersion)}</span></p></div></section><section class="card system-card" aria-labelledby="app-updates-title"><h2 id="app-updates-title">${t('main.651f274470')}</h2><p class="muted" id="app-updates-status">${t('main.46f28c1561')}</p><button id="check-app-updates" disabled aria-describedby="app-updates-status">${t('main.7f68ebad19')}</button></section>${renderDiagnostics(diagnosticView,native&&!demo)}${catalogPanel()}`:settings?`${renderLanguageSettings(busy||refreshBusy)}${renderStartupSettings(startupState,native&&!demo)}${renderNotificationSettings(prefs,notificationEnvironment,notificationSettings)}`:`<div class="device-content">${d?'':`<section class="card empty"><div class="empty-device-icon" data-glyph="bluetooth"></div><h2>${t('main.2b1e4d36e3')}</h2><p>${t('main.8fe58272d0')}</p></section>`}
+ ${about?`${renderAppInfo(appVersion,updateCheck,native&&!demo,releaseOpenFailed)}${renderDiagnostics(diagnosticView,native&&!demo)}${catalogPanel()}`:settings?`${renderLanguageSettings(busy||refreshBusy)}${renderStartupSettings(startupState,native&&!demo)}${renderNotificationSettings(prefs,notificationEnvironment,notificationSettings)}`:`<div class="device-content">${d?'':emptyDevices(false,native&&!demo)}
  </div>${demo?`<section class="demo-controls"><button id="simulate-connect">${t('main.a50e428e63')}</button><button id="simulate-low">${t('main.27ddbfa1c4')}</button><button id="simulate-fail">${t('main.c545027a07')}</button></section>`:''}`}
  <div id="device-order-status" class="visually-hidden" role="status" aria-live="polite"></div></main></div>
  ${notice?`<div class="toast" role="status"><strong>${esc(notice.title)}</strong><p>${esc(notice.detail)}</p><button id="dismiss">${t('main.27413c3156')}</button></div>`:''}
@@ -543,6 +585,7 @@ function render(ensureDevice=true){if(ensureDevice)queueMicrotask(()=>{void ensu
  if(settings&&!panel)root.querySelector('main')?.insertAdjacentHTML('beforeend',`<p id="preferences-search-empty" class="preferences-search-empty" role="status" hidden>${t('main.d6f233acb7')}</p>`);
  if(d?.connected&&busy&&pendingControl)markSettingPending(root.querySelector('#'+pendingControl.id)?.closest('.feature-row,.setting-line')??null);
  if(d&&batterySlots(d.kind).length===1){const ring=root.querySelector('.device-content .battery-ring'),tile=root.querySelector(panel?'.device-tile':'.device-summary');if(ring&&tile){tile.append(ring);tile.classList.add('has-battery-ring');root.querySelector(panel?'.quick-battery':'.battery-line')?.remove();}}
+ if(d&&!d.connected&&!panel&&native&&!demo)root.querySelector('.summary-card')?.insertAdjacentHTML('beforeend',offlineActions(d,knownProduct(d),connecting,busy||scanning||!!scanError));
  root.querySelectorAll('.quick-battery>.muted').forEach(n=>n.remove());
  if(!settings&&!about&&(scanning||d?.connected&&(refreshBusy||(busy&&studioExtraPending!=='anc_cycle'))||connecting)){
   const label=scanning?t('main.4e3ee256c6'):connecting?t('main.6cea2c0e09'):busy?t('main.57c4ab324f'):t('main.f8a97d790e');
@@ -607,6 +650,15 @@ function bind(){
  if(language)language.onchange=()=>{try{saveLanguagePreference(languagePreference(language.value));applyLanguage()}catch{error=t('language.saveError');render(false)}};
 
  document.querySelectorAll<HTMLButtonElement>('[data-clip2-probe]').forEach(button=>button.onclick=()=>void probeClip2Extra(button.dataset.clip2Probe!));
+ on('check-app-updates',()=>void checkForUpdates());
+ on('open-app-releases',()=>void openReleases());
+ on('open-bluetooth',()=>void openBluetoothSettings());
+ on('browse-products',()=>{
+  about=true;settings=false;catalogOpen=true;settingSearch='';
+  render(false);void diagnosticAction('refresh');
+  const target=document.getElementById('catalog-toggle');
+  target?.focus({preventScroll:true});target?.scrollIntoView({block:'start'});
+ });
  on('diagnostics-refresh',()=>void diagnosticAction('refresh'));
  on('diagnostics-open',()=>void diagnosticAction('open'));
  const diagnosticSwitch=document.getElementById('diagnostics-enabled') as HTMLInputElement|null;if(diagnosticSwitch)diagnosticSwitch.onchange=()=>void diagnosticAction('set',diagnosticSwitch.checked);
